@@ -623,7 +623,9 @@ class Engine:
         except Conflict:
             return self.store.get(task_id)
 
-    def acknowledge_incident(self, incident_id, by, approver_kind):
+    def acknowledge_incident(self, incident_id, by, approver_kind, *, actual_cents):
+        """Accept spend already seen. It authorizes no further spend."""
         if approver_kind != "human" or not by.strip():
             raise Rejected("only a person can acknowledge a spend incident")
-        self.store.acknowledge(incident_id, redact(by))
+        if not self.store.acknowledge(incident_id, redact(by), actual_cents):
+            raise Rejected("no open incident with that amount; read it again")

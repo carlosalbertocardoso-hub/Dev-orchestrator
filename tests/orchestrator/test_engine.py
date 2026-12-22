@@ -275,8 +275,8 @@ class CostTests(Base):
         self.assertEqual(self.calls(), (1, 0))
         incident = self.engine.store.open_incidents()[0]["id"]
         with self.assertRaises(Rejected):
-            self.engine.acknowledge_incident(incident, "dot", "dot")
-        self.engine.acknowledge_incident(incident, "owner", "human")
+            self.engine.acknowledge_incident(incident, "dot", "dot", actual_cents=5)
+        self.engine.acknowledge_incident(incident, "owner", "human", actual_cents=5)
         self.assertEqual(self.engine.submit(self.spec("T-3")).state, "awaiting_approval")
 
     def test_recorded_or_planned_spend_blocks(self):

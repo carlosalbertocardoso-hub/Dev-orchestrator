@@ -127,7 +127,11 @@ El intento se guarda en SQLite antes de llamar al adaptador, con clave única y 
 
 ### Costes e incidentes
 
-El importe observado (`actual_cents`) se guarda aparte del consumo de suscripción y de las estimaciones; `null` = desconocido. Un importe mayor que 0 crea un incidente, bloquea la tarea y **bloquea toda activación nueva** hasta que una persona lo reconozca. Una tarea cuya `TaskSpec` ya registra gasto se bloquea.
+El importe observado (`actual_cents`) se guarda aparte del consumo de suscripción y de las estimaciones; `null` = desconocido. Un importe mayor que 0 crea un incidente, bloquea la tarea y **bloquea toda activación nueva** hasta que una persona lo reconozca. El reconocimiento vale solo para el importe visto (`acknowledge_incident(..., actual_cents=...)`): si el gasto del intento sube, el incidente se reabre y vuelve a bloquear; repetir el mismo importe o uno menor no lo reabre. No autoriza gasto adicional. Una tarea cuya `TaskSpec` ya registra gasto se bloquea.
+
+### Requisito pendiente antes de cualquier despacho real
+
+`timeout_seconds` cubre el envío y la recogida del resultado, **no la verificación local**: un verificador lento no se interrumpe y la tarea puede completarse después del plazo. Antes de conectar un adaptador o verificador real hay que acotar también ese tiempo.
 
 ### Supuestos y límites
 

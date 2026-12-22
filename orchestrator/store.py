@@ -190,8 +190,27 @@ class Store:
                 "subscription_units=COALESCE(?3, subscription_units) WHERE key=?4",
                 (actual_cents, turns, subscription_units, key))
             if actual_cents:
-                db.execute("INSERT OR IGNORE INTO incidents (attempt_key, actual_cents) VALUES (?,?)",
-                           (key, actual_cents))
+                self._raise_incident(db, key)
+
+    def _raise_incident(self, db, key):
+        """Open the incident, or reopen it if the recorded spend grew past it."""
+        total = db.execute("SELECT actual_cents FROM attempts WHERE key=?", (key,)).fetchone()[0]
+        row = db.execute("SELECT actual_cents, acknowledged_by FROM incidents WHERE attempt_key=?",
+                         (key,)).fetchone()
+        if row and total <= row["actual_cents"]:
+            return
+        db.execute(
+            "INSERT INTO incidents (attempt_key, actual_cents) VALUES (?,?) ON CONFLICT(attempt_key) "
+            "DO UPDATE SET actual_cents=excluded.actual_cents, acknowledged_by=NULL", (key, total))
+        self._incident_event(db, key, "incident_increased" if row else "incident_opened", {
+            "key": key, "actual_cents": total,
+            **({"previous_cents": row["actual_cents"],
+                "previously_acknowledged_by": row["acknowledged_by"]} if row else {})})
+
+    def _incident_event(self, db, key, kind, detail):
+        task = db.execute("SELECT t.task_id, t.state, t.version FROM tasks t "
+                          "JOIN attempts a ON a.task_id=t.task_id WHERE a.key=?", (key,)).fetchone()
+        self._event(db, task["task_id"], kind, task["state"], task["version"], detail)
 
     def adopt_receipt(self, key, job_id, session_id):
         """Keep a job id however late it arrives. Returns the status it replaced;
@@ -208,10 +227,17 @@ class Store:
             rows = db.execute("SELECT * FROM incidents WHERE acknowledged_by IS NULL ORDER BY id")
             return [dict(r) for r in rows]
 
-    def acknowledge(self, incident_id, by):
+    def acknowledge(self, incident_id, by, actual_cents):
+        """Acknowledge exactly the amount the person saw. False if it no longer matches."""
         with self.tx() as db:
-            db.execute("UPDATE incidents SET acknowledged_by=? WHERE id=? AND acknowledged_by IS NULL",
-                       (by, incident_id))
+            row = db.execute("SELECT attempt_key FROM incidents WHERE id=? AND actual_cents=? "
+                             "AND acknowledged_by IS NULL", (incident_id, actual_cents)).fetchone()
+            if not row:
+                return False
+            db.execute("UPDATE incidents SET acknowledged_by=? WHERE id=?", (by, incident_id))
+            self._incident_event(db, row["attempt_key"], "incident_acknowledged", {
+                "key": row["attempt_key"], "actual_cents": actual_cents, "by": by})
+        return True
 
     def events(self, task_id):
         with self.tx() as db:

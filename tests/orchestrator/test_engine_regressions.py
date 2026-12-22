@@ -1,10 +1,12 @@
 """Reproductions of the five review findings on the Phase 2B engine (PR #10)."""
 
 import sqlite3
+import threading
 import unittest
 from unittest.mock import patch
 
 from orchestrator.adapters import Report
+from orchestrator.engine import Rejected
 from test_engine import Base, Crash, done, failing, reviewed
 
 
@@ -86,6 +88,107 @@ class AtomicSpendTests(Helpers):
                 self.assertEqual(self.attempt(role=role)["actual_cents"], 5)
                 self.assertEqual(len(self.engine.store.open_incidents()), 1)
                 self.assertEqual(self.engine.submit(self.spec("NEXT")).state, "blocked")
+
+
+class IncidentIncreaseTests(Helpers):
+    """Spend that grows after a person acknowledged the incident (PR #10)."""
+
+    def pending_cancel(self):
+        """A blocked task whose job could not be confirmed stopped, at 5 cents."""
+        self.claude.reports = [Report("running", actual_cents=5)]
+        self.approved()
+        self.approved(task_id="OTHER")
+        self.engine.dispatch("T-1")
+        with self.observing(5):
+            self.assertEqual(self.engine.advance("T-1").state, "blocked")
+
+    def observing(self, cents):
+        return patch.object(self.claude, "cancel",
+                            return_value=Report("running", actual_cents=cents))
+
+    def incident(self):
+        db = sqlite3.connect(self.db)
+        try:
+            return db.execute("SELECT id, actual_cents, acknowledged_by FROM incidents").fetchone()
+        finally:
+            db.close()
+
+    def acknowledge(self, cents):
+        self.engine.acknowledge_incident(self.incident()[0], "owner", "human", actual_cents=cents)
+
+    def recover(self, cents):
+        with self.observing(cents):
+            self.engine.recover("T-1")
+
+    def test_increase_reopens_and_blocks_another_task(self):
+        self.pending_cancel()
+        self.acknowledge(5)
+        self.engine = self.restart()
+        self.recover(10)
+        self.assertEqual(self.incident()[1:], (10, None))
+        self.assertEqual(self.attempt()["actual_cents"], 10)
+        calls = self.calls()
+        task = self.engine.dispatch("OTHER")
+        self.assertEqual((task.state, task.reason), ("blocked", "unacknowledged spend incident"))
+        self.assertEqual(self.calls(), calls)
+        audit = {e["kind"]: e["detail"] for e in self.engine.store.events("T-1")
+                 if e["kind"].startswith("incident")}
+        self.assertEqual(audit["incident_acknowledged"]["actual_cents"], 5)
+        self.assertEqual(audit["incident_increased"],
+                         {"key": "T-1:execute:1", "actual_cents": 10, "previous_cents": 5,
+                          "previously_acknowledged_by": "owner"})
+
+    def test_same_or_lower_amount_stays_acknowledged(self):
+        self.pending_cancel()
+        self.acknowledge(5)
+        self.recover(10)
+        self.acknowledge(10)
+        for cents in (10, 7, 0, None):
+            self.recover(cents)
+            self.assertEqual(self.incident()[1:], (10, "owner"), cents)
+            self.assertEqual(self.attempt()["actual_cents"], 10, cents)
+        self.assertEqual(self.engine.dispatch("OTHER").state, "running")
+
+    def test_acknowledging_a_stale_amount_is_refused(self):
+        self.pending_cancel()
+        self.recover(10)  # arrives while the person is still looking at 5
+        with self.assertRaises(Rejected):
+            self.acknowledge(5)
+        self.assertEqual(self.incident()[1:], (10, None))
+
+    def test_increase_is_atomic(self):
+        self.pending_cancel()
+        self.acknowledge(5)
+        db = sqlite3.connect(self.db)
+        db.execute("CREATE TRIGGER boom BEFORE UPDATE ON incidents "
+                   "BEGIN SELECT RAISE(ABORT, 'crash'); END")
+        db.commit()
+        db.close()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.recover(10)
+        self.assertEqual((self.attempt()["actual_cents"], self.incident()[1:]), (5, (5, "owner")))
+        self.assertNotIn("incident_increased", self.kinds())
+
+    def test_concurrent_observations_keep_the_highest(self):
+        self.pending_cancel()
+        self.acknowledge(5)
+        start, errors = threading.Barrier(8), []
+
+        def record(cents):
+            try:
+                start.wait(5)
+                self.restart().store.record_usage(
+                    "T-1:execute:1", actual_cents=cents, subscription_units=None, turns=None)
+            except BaseException as error:
+                errors.append(error)
+
+        threads = [threading.Thread(target=record, args=(c,)) for c in (6, 12, 7, 11, 8, 10, 9, 5)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(10)
+        self.assertEqual(errors, [])
+        self.assertEqual((self.attempt()["actual_cents"], self.incident()[1:]), (12, (12, None)))
 
 
 class SchemaTests(Helpers):

@@ -26,7 +26,7 @@ class PolicyTests(unittest.TestCase):
             self.check_blocked(prompt_version=value)
 
     def test_economics(self):
-        for budget in (Budget(1), Budget(None), Budget(api_used_cents=True),
+        for budget in (Budget(1), Budget(None), Budget(api_used_cents=True), Budget(api_used_cents=-1),
                        Budget(claude_subscription_units=-1), Budget(additional_usage_cents=1)):
             self.check_blocked(budget=budget)
 
@@ -109,7 +109,8 @@ class PolicyTests(unittest.TestCase):
         other = ProviderCost("openai")
         for costs in ((), (other,), (other, other), (ProviderCost("other"), other)):
             self.check_blocked(provider_costs=costs)
-        for value in (1, -1, True, 0.5):
+        self.check_blocked(provider_costs=(ProviderCost("anthropic", estimated_cents=1), other))
+        for value in (-1, True, 0.5):
             self.check_blocked(provider_costs=(ProviderCost("anthropic", estimated_cents=value), other))
             self.check_blocked(provider_costs=(ProviderCost("anthropic", actual_cents=value), other))
 
@@ -117,3 +118,32 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(validate(task(artifact_references=("issue-7",)), claude_available=True), ())
         for value in ((" ",), ["issue-7"], ("a\nb",)):
             self.check_blocked(artifact_references=value)
+
+    def test_reversibility(self):
+        for value in ("reversible", "partially-reversible", "irreversible"):
+            self.assertEqual(validate(task(reversibility=value), claude_available=True), ())
+        for value in ("unknown", "Reversible", "", None):
+            self.check_blocked(reversibility=value)
+
+    def test_iteration_limit(self):
+        for value in (True, 0, -1, 0.5, 4):
+            self.check_blocked(max_iterations=value)
+            self.assertEqual(validate(task(), limits=Limits(max_iterations=value)), ("invalid limits",))
+        self.assertEqual(validate(task(), claude_available=True, limits=Limits(max_iterations=2)),
+                         ("max_iterations exceeds limit",))
+
+    def test_past_costs_are_history_not_authorization(self):
+        spent = (ProviderCost("anthropic", actual_cents=7), ProviderCost("openai"))
+        history = dict(provider_costs=spent, budget=Budget(api_used_cents=7))
+        self.assertEqual(validate(task(**history), claude_available=True), ())
+        for budget in (Budget(7, api_used_cents=7), Budget(api_used_cents=7, additional_usage_cents=1)):
+            self.check_blocked(provider_costs=spent, budget=budget)
+
+    def test_multiline_context_only(self):
+        spec = task(context="Line one\n\n\t- item\r\nLine two")
+        self.assertEqual(validate(spec, claude_available=True), ())
+        for value in ("a\x00b", "a\x1b[2Jb", "a\rb", "a\u2028b", "a\u202eb", "\n\t"):
+            self.check_blocked(context=value)
+        for changes in (dict(task_id="a\nb"), dict(branch="a\nb"), dict(repository="owner/repo\n"),
+                        dict(allowed_paths=("src\n",)), dict(objective="a\nb")):
+            self.check_blocked(**changes)

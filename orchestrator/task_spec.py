@@ -20,6 +20,8 @@ class Budget:
 PROVIDERS = ("anthropic", "openai")
 MAX_TURNS = 50
 MAX_TIMEOUT_SECONDS = 14_400
+# One initial attempt plus two repair rounds. Unrelated to prompt revisions.
+MAX_ITERATIONS = 3
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ class Limits:
 
     max_turns: int = MAX_TURNS
     timeout_seconds: int = MAX_TIMEOUT_SECONDS
+    max_iterations: int = MAX_ITERATIONS
 
 
 @dataclass(frozen=True)
@@ -59,6 +62,8 @@ class TaskSpec:
     timeout_seconds: int
     stop_conditions: tuple[str, ...]
     expected_result: str
+    reversibility: str
+    max_iterations: int
     artifact_references: tuple[str, ...] = ()
     preferred_model: str | None = None
     fallback_policy: str = "block"

@@ -27,8 +27,20 @@ class CompilerTests(unittest.TestCase):
         for line in prompt.splitlines():
             if line.startswith("{"):
                 data.update(json.loads(line))
+        self.assertEqual(data.pop("recipient_agent"), "claude-code")
         self.assertEqual(data, json.loads(spec.serialize()))
         self.assertIn("Claude Code | Implementation", prompt)
+
+    def test_recipient(self):
+        for agent, result in (
+            ("claude-code", compile_prompt(task(), claude_available=True)),
+            ("codex", compile_prompt(task(task_type="review", permissions=("read",)))),
+        ):
+            self.assertEqual(result.recipient, agent)
+            self.assertIn(f'## Recipient\n{{"recipient_agent":"{agent}"}}', result.prompt)
+        for policy in ("block", "escalate-to-dot"):
+            blocked = compile_prompt(task(fallback_policy=policy))
+            self.assertEqual((blocked.recipient, blocked.prompt), (None, None))
 
     def test_review(self):
         result = compile_prompt(task(task_type="review", permissions=("read",)))
@@ -38,8 +50,9 @@ class CompilerTests(unittest.TestCase):
         hashes = {compile_prompt(spec, claude_available=True).fingerprint for spec in
                   (task(), task(expected_result="Other"), task(artifact_references=("issue-7",)),
                    task(preferred_model="claude-sonnet-5-6"),
-                   task(fallback_policy="escalate-to-dot"))}
-        self.assertEqual(len(hashes), 5)
+                   task(fallback_policy="escalate-to-dot"),
+                   task(reversibility="irreversible"), task(max_iterations=2))}
+        self.assertEqual(len(hashes), 7)
 
     def test_configured_limits_apply(self):
         result = compile_prompt(task(), claude_available=True, limits=Limits(max_turns=1))

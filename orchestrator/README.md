@@ -56,13 +56,25 @@ Con este catálogo, depuración, investigación, planificación, arquitectura, p
 
 `compile_prompt(spec, claude_available=..., limits=Limits())` valida y compila localmente. No despacha nada.
 
-- **Límites**: como máximo 50 turnos y 14.400 segundos. Quien llama puede bajarlos con `Limits`, nunca subirlos; la tarea no puede cambiarlos. Cero y negativos se rechazan.
+- **Límites**: como máximo 50 turnos, 14.400 segundos y 3 iteraciones de ejecución (`max_iterations`: un intento y dos correcciones). Las 2 revisiones del prompt se cuentan aparte. Quien llama puede bajarlos con `Limits`, nunca subirlos; la tarea no puede cambiarlos. Cero y negativos se rechazan.
 - **Roles**: Claude Code ejecuta siempre el desarrollo y Codex revisa. Si Claude Code no está disponible, se bloquea. `fallback_policy` solo admite `block` o `escalate-to-dot`; ninguna sustituye de agente.
+- **Destinatario**: `Result.recipient` y la sección `Recipient` del prompt: `claude-code` en desarrollo, `codex` en revisión; `None` si se bloquea. Dot coordina.
+- **Reversibilidad**: obligatoria: `reversible`, `partially-reversible` o `irreversible`. Solo se clasifica; no autoriza ni impide nada.
+- **Contexto**: admite saltos de línea y tabuladores; el resto de campos no. JSON y el prompt delimitan datos, no imponen seguridad.
 - **Modelo preferido**: opcional e informativo; debe pertenecer al agente asignado (`claude-*` en desarrollo, `gpt-*` o `codex-*` en revisión). No se comprueba que exista.
-- **Costes**: estimado y real por proveedor (`anthropic`, `openai`), en céntimos. `null` = desconocido. Cualquier importe mayor que 0 se rechaza.
+- **Costes**: estimado y real por proveedor (`anthropic`, `openai`), en céntimos. `null` = desconocido. `actual_cents` y `budget.api_used_cents` son histórico ya incurrido y pueden ser mayores que 0. No autorizan gasto nuevo: `estimated_cents`, `budget.api_budget_cents` y `budget.additional_usage_cents` mayores que 0 se rechazan.
 - **Artefactos**: `artifact_references` son textos opacos; no se abren, resuelven ni verifican.
 
-`router.py` y `catalog.json` (Fase 1) todavía listan a Codex como preferencia secundaria de desarrollo. Hoy su ruta de desarrollo es `partial` y no se selecciona, pero la garantía de no sustitución solo la impone el compilador. Un despachador debe exigir un `compile_prompt` correcto y el agente `spec.executor`.
+`router.py` y `catalog.json` (Fase 1) todavía listan a Codex como preferencia secundaria de desarrollo. Hoy su ruta de desarrollo es `partial` y no se selecciona, pero la garantía de no sustitución solo la impone el compilador. Ver las condiciones de Fase 2B.
+
+### Condiciones para Fase 2B
+
+Nada de esto está implementado: un `compile_prompt` correcto **no autoriza el despacho**.
+
+- El despachador debe bloquear y escalar a Dot si algún coste o cuota relevante es `null` o no se puede comprobar.
+- Debe bloquear ante un incidente de gasto (coste real mayor que 0 no previsto, uso adicional o exceso sobre la suscripción) hasta que el propietario lo revise. El compilador admite ese histórico y no detecta incidentes.
+- El agente elegido por el router debe coincidir con `Result.recipient`; si no, se bloquea. Una ruta Codex nunca sustituye automáticamente a Claude Code en desarrollo.
+- Debe contar las iteraciones y detenerse en `max_iterations`.
 
 ### Seguridad de rutas: limitaciones
 
@@ -83,4 +95,4 @@ Un prompt no es un control de acceso.
 3. Aislar la ejecución (contenedor o sandbox) con solo lo autorizado, en modo lectura para revisiones, sin red ni secretos salvo autorización.
 4. Ejecutar `verification_commands` dentro del mismo aislamiento; son datos no confiables.
 5. Partir de `base_sha` y, antes de aceptar el resultado, revisar el diff completo (incluidos renombrados, enlaces y modos) contra las rutas y permisos.
-6. Aplicar `max_turns` y `timeout_seconds` desde fuera del agente.
+6. Aplicar `max_turns`, `max_iterations` y `timeout_seconds` desde fuera del agente.

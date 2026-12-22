@@ -3,11 +3,12 @@
 import re
 from dataclasses import fields
 
-from .task_spec import (MAX_TIMEOUT_SECONDS, MAX_TURNS, PROVIDERS, Budget,
-                        Limits, ProviderCost, TaskSpec)
+from .task_spec import (MAX_ITERATIONS, MAX_TIMEOUT_SECONDS, MAX_TURNS, PROVIDERS,
+                        Budget, Limits, ProviderCost, TaskSpec)
 
 # Neither value changes the agent: there is deliberately no substitution option.
 FALLBACK_POLICIES = ("block", "escalate-to-dot")
+REVERSIBILITY = ("reversible", "partially-reversible", "irreversible")
 MODEL_PATTERNS = {
     "development": r"claude-[a-z0-9.-]+",
     "review": r"(gpt|codex)-[a-z0-9.-]+",
@@ -16,6 +17,12 @@ MODEL_PATTERNS = {
 
 def _text(value):
     return type(value) is str and bool(value.strip()) and value.isprintable()
+
+
+def _multiline(value):
+    """Ordinary prose: newlines and tabs, but no other non-printable character."""
+    return type(value) is str and _text(
+        value.replace("\r\n", " ").replace("\n", " ").replace("\t", " "))
 
 
 def _path(value):
@@ -40,12 +47,15 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
         return ("invalid TaskSpec",)
     if not (type(limits) is Limits
             and _bounded(limits.max_turns, MAX_TURNS)
-            and _bounded(limits.timeout_seconds, MAX_TIMEOUT_SECONDS)):
+            and _bounded(limits.timeout_seconds, MAX_TIMEOUT_SECONDS)
+            and _bounded(limits.max_iterations, MAX_ITERATIONS)):
         return ("invalid limits",)
     errors = []
     for field in fields(spec):
         value = getattr(spec, field.name)
-        if field.type is str:
+        if field.name == "context":
+            valid = _multiline(value)
+        elif field.type is str:
             valid = _text(value)
         elif field.name == "preferred_model":
             valid = value is None or _text(value)
@@ -71,9 +81,11 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
     if errors:
         return tuple(errors)
 
-    for name in ("max_turns", "timeout_seconds"):
+    for name in ("max_turns", "timeout_seconds", "max_iterations"):
         if getattr(spec, name) > getattr(limits, name):
             errors.append(name + " exceeds limit")
+    if spec.reversibility not in REVERSIBILITY:
+        errors.append("invalid reversibility")
     if spec.fallback_policy not in FALLBACK_POLICIES:
         errors.append("invalid fallback_policy")
     pattern = MODEL_PATTERNS.get(spec.task_type)
@@ -120,7 +132,9 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
         errors.append("prohibited capability")
     if spec.task_type == "review" and "write" in capabilities:
         errors.append("review is read-only; write is not allowed")
-    if (spec.budget.api_budget_cents or spec.budget.additional_usage_cents or spec.budget.api_used_cents
-            or any(c.estimated_cents or c.actual_cents for c in spec.provider_costs)):
+    # Only new spend is checked. api_used_cents and actual_cents are history:
+    # recording them authorizes nothing.
+    if (spec.budget.api_budget_cents or spec.budget.additional_usage_cents
+            or any(c.estimated_cents for c in spec.provider_costs)):
         errors.append("paid usage prohibited")
     return tuple(errors)

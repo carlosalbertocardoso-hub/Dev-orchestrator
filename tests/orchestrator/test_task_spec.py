@@ -15,6 +15,7 @@ def task(**changes):
         required_capabilities=("code",), acceptance_criteria=("All tests pass",),
         verification_commands=("python -m unittest",), max_turns=4, timeout_seconds=90,
         stop_conditions=("missing approval",), expected_result="Tests added and passing",
+        reversibility="reversible", max_iterations=3,
     )
     return replace(spec, **changes)
 

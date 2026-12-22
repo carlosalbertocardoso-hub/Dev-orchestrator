@@ -1,0 +1,560 @@
+"""The single orchestration entry point. Simulation only: adapters are fakes.
+
+Every check fails closed. Claude Code develops, Codex reviews, and nothing here
+ever replaces one with the other.
+"""
+
+import json
+import time
+from dataclasses import asdict, dataclass, replace
+from hashlib import sha256
+
+from .adapters import DispatchRejected, Receipt, Report, Request, Verdict
+from .policies import _path, validate
+from .prompt_compiler import compile_prompt
+from .redaction import has_secret, redact
+from .router import load_catalog, route
+from .store import TERMINAL, Conflict, Store, load_spec
+from .task_spec import Limits, TaskSpec, canonical_json
+
+_REPORT_STATUS = ("running", "succeeded", "failed", "cancelled")
+
+
+class Rejected(ValueError):
+    """The request was refused and nothing was stored or changed."""
+
+
+@dataclass(frozen=True)
+class Approval:
+    """An authorization for exactly one digest. The caller is trusted to say who
+    gave it; this package cannot authenticate people."""
+
+    digest: str
+    approver: str
+    approver_kind: str  # "human" or "dot"
+    accept_unknown_usage: bool = False
+    authorize_high_impact: bool = False
+
+
+def review_spec(spec):
+    """The read-only Codex review that follows a development task."""
+    return replace(spec, task_type="review", permissions=("read",),
+                   required_capabilities=("review",), preferred_model=None)
+
+
+def _context_size(text):
+    return "small" if len(text) <= 4_000 else "medium" if len(text) <= 20_000 else "large"
+
+
+def _digest(value):
+    return sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def _within(path, roots):
+    return any((path + "/").startswith(root + "/") for root in roots)
+
+
+def _strings(value):
+    return type(value) is tuple and all(type(item) is str for item in value)
+
+
+def _count(value):
+    return value is None or (type(value) is int and value >= 0)
+
+
+def _well_formed(report):
+    return (type(report) is Report and report.status in _REPORT_STATUS
+            and _count(report.actual_cents) and _count(report.subscription_units)
+            and _count(report.turns) and type(report.output) is str
+            and type(report.feedback) is str and _strings(report.evidence)
+            and _strings(report.changed_paths))
+
+
+class Engine:
+    def __init__(self, path, adapters, verifier, *, catalog=None, limits=Limits(), clock=time.time):
+        if set(adapters) != {"claude-code", "codex"} or any(
+                adapter.agent != name for name, adapter in adapters.items()):
+            raise Rejected("exactly one adapter each for claude-code and codex is required")
+        self.adapters, self.verifier = dict(adapters), verifier
+        self.catalog = catalog if catalog is not None else load_catalog()
+        self.limits, self.clock = limits, clock
+        self.store = Store(path, clock)
+
+    # -- planning: reuse the compiler and the router, then make them agree -----
+
+    def _plan(self, spec):
+        """Return (prompt result, route id, blockers) for one agent assignment."""
+        claude = self.adapters["claude-code"].available() is True
+        result = compile_prompt(spec, claude_available=claude, limits=self.limits)
+        if result.prompt is None:
+            return result, None, list(result.incidents)
+        decision = route({
+            "id": spec.task_id,
+            "type": spec.task_type,
+            "difficulty": spec.complexity,
+            "risk": spec.risk,
+            "context": _context_size(spec.context),
+            "required_capabilities": sorted({c.strip().casefold() for c in spec.required_capabilities}),
+            "acceptance_criteria": list(spec.acceptance_criteria),
+        }, self.catalog)
+        selected = decision["selected"]
+        if not selected:
+            return result, None, [f"router: {decision['block_reason']}"]
+        if selected["agent"] != result.recipient:
+            return result, None, [f"router selected {selected['agent']}, prompt is for {result.recipient}"]
+        adapter = self.adapters[result.recipient]
+        if adapter.available() is not True:
+            return result, None, [f"{result.recipient} unavailable"]
+        return result, selected["route_id"], []
+
+    def _gate(self, spec):
+        """Everything that must hold right before any activation."""
+        result, route_id, blockers = self._plan(spec)
+        review, review_route = None, None
+        if not blockers and spec.task_type == "development":
+            review, review_route, blockers = self._plan(review_spec(spec))
+        if not blockers:
+            head = self.adapters[result.recipient].head_sha(spec.repository, spec.branch)
+            if head != spec.base_sha:
+                blockers = ["base_sha does not match the branch head"]
+        if spec.budget.api_used_cents or any(c.actual_cents for c in spec.provider_costs):
+            blockers = blockers + ["task records spent money; escalate to Dot"]
+        if self.store.open_incidents():
+            blockers = blockers + ["unacknowledged spend incident"]
+        if blockers:
+            return None, None, blockers
+        request = {
+            "task_id": spec.task_id,
+            "fingerprint": result.fingerprint,
+            "agent": result.recipient,
+            "route_id": route_id,
+            "review_fingerprint": review.fingerprint if review else None,
+            "review_route_id": review_route,
+            "scope": {key: getattr(spec, key) for key in
+                      ("repository", "branch", "allowed_paths", "excluded_paths", "permissions")},
+            "base_sha": spec.base_sha,
+            "budget": {
+                "money": asdict(spec.budget),
+                "providers": [asdict(c) for c in spec.provider_costs],
+                "max_turns": spec.max_turns,
+                "timeout_seconds": spec.timeout_seconds,
+                "max_iterations": spec.max_iterations,
+            },
+        }
+        return {"request": request, "digest": _digest(request), "result": result,
+                "review": review}, route_id, []
+
+    # -- submission and authorization ----------------------------------------
+
+    def _check_input(self, spec):
+        if type(spec) is not TaskSpec or type(spec.task_id) is not str or not spec.task_id.strip():
+            raise Rejected("a TaskSpec with a task_id is required")
+        try:
+            text = spec.serialize()
+        except (TypeError, ValueError):
+            raise Rejected("TaskSpec is not serializable") from None
+        try:  # everything stored must be readable after a restart
+            intact = load_spec(text).serialize() == text
+        except (TypeError, KeyError, ValueError):
+            intact = False
+        if not intact:
+            raise Rejected("TaskSpec is malformed")
+        if has_secret(text):
+            raise Rejected("TaskSpec looks like it contains a secret")
+
+    def submit(self, spec):
+        """Queue and validate a task. Resubmitting the same spec is a no-op."""
+        self._check_input(spec)
+        if not self.store.create(spec):
+            task = self.store.get(spec.task_id)
+            if task.spec.serialize() != spec.serialize():
+                raise Rejected("task_id already used by a different TaskSpec; use revise")
+            return self._specify(task)
+        return self._specify(self.store.get(spec.task_id))
+
+    def revise(self, spec):
+        """Replace a spec that is waiting for approval. Old approvals stop counting."""
+        self._check_input(spec)
+        task = self.store.get(spec.task_id)
+        if task.state != "awaiting_approval":
+            raise Rejected("only a task awaiting approval can be revised")
+        return self._specify(self.store.move(task, "specified", spec=spec, approval=None))
+
+    def _specify(self, task):
+        """Advance queued -> awaiting_approval, resuming wherever it stopped."""
+        try:
+            claude = self.adapters["claude-code"].available() is True
+            errors = validate(task.spec, claude_available=claude, limits=self.limits)
+            if task.state in ("queued", "specified", "prompt_validated") and errors:
+                return self.store.move(task, "blocked", reason="; ".join(errors))
+            if task.state == "queued":
+                task = self.store.move(task, "specified")
+            if task.state == "specified":
+                gate, _, blockers = self._gate(task.spec)
+                if blockers:
+                    return self._block(task, "; ".join(blockers))
+                task = self.store.move(task, "prompt_validated",
+                                       detail={"fingerprint": gate["result"].fingerprint})
+            if task.state == "prompt_validated":
+                task = self.store.move(task, "awaiting_approval")
+        except Conflict:
+            task = self.store.get(task.task_id)
+        return task
+
+    def approval_request(self, task_id):
+        """What an approver is being asked to authorize, with its digest."""
+        task = self.store.get(task_id)
+        if task.state != "awaiting_approval":
+            raise Rejected("task is not awaiting approval")
+        gate, _, blockers = self._gate(task.spec)
+        if blockers:
+            raise Rejected("; ".join(blockers))
+        return {"digest": gate["digest"], **gate["request"]}
+
+    def approve(self, task_id, approval):
+        task = self.store.get(task_id)
+        current = self.approval_request(task_id)["digest"]
+        spec = task.spec
+        if (type(approval) is not Approval or approval.approver_kind not in ("human", "dot")
+                or type(approval.approver) is not str or not approval.approver.strip()):
+            raise Rejected("invalid approval")
+        if approval.digest != current:
+            raise Rejected("approval does not match the current request")
+        # Quota is never observable in this phase, so usage is always unknown.
+        if approval.accept_unknown_usage is not True:
+            raise Rejected("unknown cost and quota must be accepted explicitly")
+        if spec.risk == "critical" or spec.reversibility == "irreversible":
+            if approval.approver_kind != "human" or approval.authorize_high_impact is not True:
+                raise Rejected("critical or irreversible work needs specific human authorization")
+        record = dict(asdict(approval), approver=redact(approval.approver), at=self.clock())
+        return self.store.move(task, "awaiting_approval", approval=record, detail={"approval": record})
+
+    # -- activation -----------------------------------------------------------
+
+    def dispatch(self, task_id):
+        """Activate the approved agent. A no-op unless the task awaits approval."""
+        task = self.store.get(task_id)
+        if task.state != "awaiting_approval" or not task.approval:
+            return task
+        spec = task.spec
+        try:
+            gate, _, blockers = self._gate(spec)
+            if blockers:
+                return self._block(task, "; ".join(blockers))
+            if task.approval["digest"] != gate["digest"]:
+                return self.store.move(task, "awaiting_approval", approval=None,
+                                       reason="approval invalidated: the request changed")
+            done = self.store.attempts(task_id, "execute")
+            if len(done) >= min(spec.max_iterations, self.limits.max_iterations):
+                return self.store.move(task, "failed", reason="iteration limit reached")
+            attempt = self._attempt(task_id, "execute", len(done) + 1, gate["result"].recipient)
+            task = self.store.move(task, "dispatched", attempt=attempt,
+                                   detail={"key": attempt["key"], "digest": gate["digest"],
+                                           "prompt_version": spec.prompt_version,
+                                           "catalog_version": self.catalog.get("version")})
+        except Conflict:
+            return self.store.get(task_id)
+        feedback = done[-1]["feedback"] if done else None
+        return self._send(task, attempt, spec, gate["result"], feedback)
+
+    @staticmethod
+    def _attempt(task_id, role, number, agent):
+        return {"key": f"{task_id}:{role}:{number}", "role": role, "number": number, "agent": agent}
+
+    def _send(self, task, attempt, spec, result, feedback, review_of=None):
+        """The intent is already durable. Call the adapter exactly once."""
+        key, adapter = attempt["key"], self.adapters[attempt["agent"]]
+        write = "write" in spec.permissions and attempt["role"] == "execute"
+        request = Request(
+            key=key, agent=attempt["agent"], role=attempt["role"], prompt=result.prompt,
+            fingerprint=result.fingerprint, repository=spec.repository, branch=spec.branch,
+            base_sha=spec.base_sha, max_turns=spec.max_turns, timeout_seconds=spec.timeout_seconds,
+            writable_paths=spec.allowed_paths if write else (),
+            excluded_paths=spec.excluded_paths, verification_commands=spec.verification_commands,
+            feedback=feedback, review_of=review_of, sandbox="workspace-write" if write else "read-only",
+        )
+        try:
+            receipt = adapter.dispatch(request)
+            if type(receipt) is not Receipt or type(receipt.job_id) is not str or not receipt.job_id:
+                raise TypeError("malformed receipt")
+        except DispatchRejected:
+            self.store.set_attempt(key, status="rejected")
+            return self._settle(task, "failed", reason="adapter rejected the dispatch")
+        except Exception as error:  # ambiguous: the job may exist. Never resend.
+            self.store.set_attempt(key, status="unknown")
+            return self._settle(task, "dispatch_unknown",
+                                reason=f"ambiguous dispatch ({type(error).__name__})")
+        # "not_found" means a reconciliation gave up on this activation meanwhile.
+        superseded = any(a["key"] == key and a["status"] == "not_found"
+                         for a in self.store.attempts(task.task_id))
+        self.store.set_attempt(key, status="sent", job_id=receipt.job_id,
+                               session_id=receipt.session_id)
+        state = "running" if attempt["role"] == "execute" else "review"
+        moved = self._settle(task, state, detail={"key": key, "job_id": receipt.job_id,
+                                                  "session_id": receipt.session_id})
+        # Cancelled, or given up as never accepted, while we were still sending.
+        if superseded or moved.state in TERMINAL or moved.state == "awaiting_approval":
+            self._stop_job(moved.task_id,
+                           next(a for a in self.store.attempts(moved.task_id) if a["key"] == key))
+        return moved
+
+    def _settle(self, task, state, **changes):
+        try:
+            return self.store.move(task, state, **changes)
+        except Conflict:
+            self.store.note(task.task_id, "late_result", {"intended_state": state})
+            return self.store.get(task.task_id)
+
+    # -- progress -------------------------------------------------------------
+
+    def advance(self, task_id):
+        """Take at most one step. Safe to call again after a restart."""
+        task = self.store.get(task_id)
+        try:
+            if task.state in ("queued", "specified", "prompt_validated"):
+                return self._specify(task)
+            if task.state == "awaiting_approval":
+                return self.dispatch(task_id)
+            if task.state == "running":
+                return self._collect(task)
+            if task.state == "verifying":
+                return self._verify(task)
+            if task.state == "review":
+                return self._review(task)
+        except Conflict:
+            return self.store.get(task_id)
+        return task
+
+    def run(self, task_id, max_steps=20):
+        task = self.store.get(task_id)
+        for _ in range(max_steps):
+            before = task.version
+            task = self.advance(task_id)
+            if task.version == before or task.state in TERMINAL:
+                break
+        return task
+
+    def _poll(self, task, attempt):
+        """Return (task, report). report is None when the step is already settled."""
+        late = self.clock() - attempt["started_at"] > task.spec.timeout_seconds
+        try:
+            report = self.adapters[attempt["agent"]].poll(attempt["job_id"])
+        except Exception as error:
+            if late:
+                return self._block(task, "timeout; job state unknown", state="failed"), None
+            self.store.note(task.task_id, "poll_error", {"error": type(error).__name__})
+            return task, None
+        if not _well_formed(report):
+            return self._block(task, "malformed adapter report"), None
+        # Record what was spent before judging anything else.
+        self._record_usage(attempt["key"], report)
+        if report.actual_cents:
+            return self._block(task, "spend incident: observed cost exceeds policy"), None
+        if late:
+            return self._block(task, "timeout", state="failed"), None
+        if report.status == "running":
+            return task, None
+        self.store.set_attempt(attempt["key"], status=report.status)
+        if report.status == "cancelled":
+            return self.store.move(task, "failed", reason="job was cancelled by the provider"), None
+        problem = self._problem(task.spec, attempt["role"], report)
+        if problem:
+            return self.store.move(task, "blocked", reason=problem), None
+        return task, report
+
+    def _record_usage(self, key, report):
+        """Store what was observed; unknown (None) never erases an earlier figure."""
+        seen = {name: getattr(report, name) for name in ("actual_cents", "subscription_units")
+                if getattr(report, name) is not None}
+        if seen:
+            self.store.set_attempt(key, **seen)
+        if report.actual_cents:
+            self.store.add_incident(key, report.actual_cents)
+
+    def _problem(self, spec, role, report):
+        """Checks on what the adapter reports. Self-reported, so not a sandbox."""
+        succeeded = report.status == "succeeded"
+        # A failed job may omit SHA and turns, but may not break a limit or the scope.
+        if (succeeded or report.base_sha) and report.base_sha != spec.base_sha:
+            return "result was produced from a different SHA"
+        if (succeeded and report.turns is None) or (report.turns or 0) > spec.max_turns:
+            return "turn limit exceeded or not verifiable"
+        if role == "review" or "write" not in spec.permissions:
+            return "read-only work reported changes" if report.changed_paths else None
+        if not all(_path(p) and _within(p, spec.allowed_paths) and not _within(p, spec.excluded_paths)
+                   for p in report.changed_paths):
+            return "changes outside the approved scope"
+        return None
+
+    def _collect(self, task):
+        attempt = self.store.attempts(task.task_id, "execute")[-1]
+        task, report = self._poll(task, attempt)
+        if report is None:
+            return task
+        if report.status == "failed":
+            return self._repair(task, attempt, report.output, report.feedback)
+        kept = replace(report, output=redact(report.output), feedback=redact(report.feedback),
+                       evidence=tuple(map(redact, report.evidence)))
+        self.store.set_attempt(attempt["key"], report=canonical_json(asdict(kept)))
+        return self.store.move(task, "verifying", detail={"key": attempt["key"]})
+
+    def _verify(self, task):
+        attempt = self.store.attempts(task.task_id, "execute")[-1]
+        data = json.loads(attempt["report"])
+        report = Report(**{k: tuple(v) if type(v) is list else v for k, v in data.items()})
+        try:
+            verdict = self.verifier.verify(task.spec.verification_commands, report)
+        except Exception as error:
+            return self.store.move(task, "blocked", reason=f"verifier error ({type(error).__name__})")
+        if type(verdict) is not Verdict or not _strings(verdict.evidence) or type(verdict.feedback) is not str:
+            return self.store.move(task, "blocked", reason="malformed verdict")
+        detail = {"key": attempt["key"], "passed": verdict.passed,
+                  "evidence": [redact(e) for e in verdict.evidence]}
+        if verdict.passed is False:
+            return self._repair(task, attempt, report.output, verdict.feedback, detail)
+        if verdict.passed is not True or not verdict.evidence:
+            return self.store.move(task, "blocked", reason="verification is inconclusive", detail=detail)
+        state = "review" if task.spec.task_type == "development" else "completed"
+        return self.store.move(task, state, detail=detail)
+
+    def _review(self, task):
+        number = self.store.attempts(task.task_id, "execute")[-1]["number"]
+        current = [a for a in self.store.attempts(task.task_id, "review") if a["number"] == number]
+        if not current:
+            gate, _, blockers = self._gate(task.spec)
+            if not blockers and (not task.approval or task.approval["digest"] != gate["digest"]):
+                blockers = ["approval invalidated before review"]
+            if blockers:
+                return self.store.move(task, "blocked", reason="; ".join(blockers))
+            attempt = self._attempt(task.task_id, "review", number, gate["review"].recipient)
+            task = self.store.move(task, "review", attempt=attempt, detail={"key": attempt["key"]})
+            execution = self.store.attempts(task.task_id, "execute")[-1]
+            return self._send(task, attempt, review_spec(task.spec), gate["review"], None,
+                              execution["job_id"])
+        attempt = current[0]
+        if not attempt["job_id"]:
+            return task  # interrupted while sending: needs recover()
+        task, report = self._poll(task, attempt)
+        if report is None:
+            return task
+        execution = self.store.attempts(task.task_id, "execute")[-1]
+        detail = {"key": attempt["key"], "approved": report.approved,
+                  "evidence": [redact(e) for e in report.evidence]}
+        if report.status == "succeeded" and report.approved is True and report.evidence:
+            return self.store.move(task, "completed", detail=detail)
+        if report.status == "failed" or report.approved is False:
+            output = json.loads(execution["report"])["output"]
+            return self._repair(task, execution, output, report.feedback, detail)
+        return self.store.move(task, "blocked", reason="review is inconclusive", detail=detail)
+
+    def _repair(self, task, attempt, output, feedback, detail=None):
+        """Allow another bounded attempt only if the last one changed something."""
+        feedback = redact(feedback)
+        signature = _digest([redact(output), feedback])
+        earlier = [a for a in self.store.attempts(task.task_id, "execute")
+                   if a["number"] < attempt["number"] and a["signature"]]
+        self.store.set_attempt(attempt["key"], signature=signature, feedback=feedback)
+        detail = dict(detail or {}, key=attempt["key"])
+        if any(a["signature"] == signature or (feedback and a["feedback"] == feedback) for a in earlier):
+            return self.store.move(task, "blocked", reason="no progress: repeated result", detail=detail)
+        if attempt["number"] >= min(task.spec.max_iterations, self.limits.max_iterations):
+            return self.store.move(task, "failed", reason="iteration limit reached", detail=detail)
+        return self.store.move(task, "awaiting_approval", reason="repair pending", detail=detail)
+
+    # -- interruption ---------------------------------------------------------
+
+    def _stop_job(self, task_id, attempt):
+        if not attempt["job_id"]:
+            self.store.note(task_id, "cancel_unconfirmed",
+                            {"key": attempt["key"], "warning": "an activation may still be live"})
+            return
+        try:
+            report = self.adapters[attempt["agent"]].cancel(attempt["job_id"])
+            if not _well_formed(report):
+                raise TypeError("malformed report")
+        except Exception as error:
+            self.store.note(task_id, "cancel_unconfirmed",
+                            {"key": attempt["key"], "error": type(error).__name__})
+            return
+        self._record_usage(attempt["key"], report)
+        self.store.note(task_id, "cancel", {"key": attempt["key"], "status": report.status})
+
+    def _block(self, task, reason, *, state="blocked"):
+        """Stop the task and ask the provider to stop any job still in flight."""
+        task = self.store.move(task, state, reason=reason)
+        for attempt in self.store.attempts(task.task_id):
+            if attempt["status"] == "sent":
+                self._stop_job(task.task_id, attempt)
+        return task
+
+    def cancel(self, task_id, by):
+        for _ in range(3):
+            task = self.store.get(task_id)
+            if task.state in TERMINAL:
+                return task
+            try:
+                task = self.store.move(task, "cancelled", reason=f"cancelled by {redact(by)}")
+            except Conflict:
+                continue
+            for attempt in self.store.attempts(task_id):
+                if attempt["status"] in ("intent", "unknown", "sent"):
+                    self._stop_job(task_id, attempt)
+            return task
+        raise Conflict(task_id)
+
+    def recover(self, task_id):
+        """Call after a restart, when no other process is sending this task."""
+        task = self.store.get(task_id)
+        attempts = self.store.attempts(task_id)
+        if task.state not in ("dispatched", "review") or not attempts:
+            return task
+        last = attempts[-1]
+        if task.state == "review" and last["role"] != "review":
+            return task
+        try:
+            if last["status"] == "intent":
+                self.store.set_attempt(last["key"], status="unknown")
+                return self.store.move(task, "dispatch_unknown", reason="interrupted while dispatching")
+            if task.state == "dispatched" and last["job_id"]:
+                return self.store.move(task, "running", detail={"key": last["key"]})
+            if last["status"] == "unknown":
+                return self.store.move(task, "dispatch_unknown", reason="ambiguous dispatch")
+            if last["status"] == "rejected":
+                return self.store.move(task, "failed", reason="adapter rejected the dispatch")
+        except Conflict:
+            return self.store.get(task_id)
+        return task
+
+    def reconcile(self, task_id, by):
+        """Ask the provider about an ambiguous activation. Never resends by itself."""
+        task = self.store.get(task_id)
+        if task.state != "dispatch_unknown":
+            return task
+        attempt = self.store.attempts(task_id)[-1]
+        try:
+            receipt = self.adapters[attempt["agent"]].find(attempt["key"])
+            if receipt is not None and (type(receipt) is not Receipt or not receipt.job_id):
+                raise TypeError("malformed receipt")
+        except Exception as error:
+            self.store.note(task_id, "reconcile_inconclusive", {"error": type(error).__name__})
+            return task
+        detail = {"key": attempt["key"], "by": redact(by), "found": receipt is not None}
+        try:
+            if receipt:
+                self.store.set_attempt(attempt["key"], status="sent", job_id=receipt.job_id,
+                                       session_id=receipt.session_id)
+                state = "running" if attempt["role"] == "execute" else "review"
+                return self.store.move(task, state, detail=detail)
+            self.store.set_attempt(attempt["key"], status="not_found")
+            if attempt["role"] == "review":
+                return self.store.move(task, "blocked", detail=detail,
+                                       reason="review was never accepted; escalate to Dot")
+            return self.store.move(task, "awaiting_approval", approval=None, detail=detail,
+                                   reason="not accepted by the provider; approve again to retry")
+        except Conflict:
+            return self.store.get(task_id)
+
+    def acknowledge_incident(self, incident_id, by, approver_kind):
+        if approver_kind != "human" or not by.strip():
+            raise Rejected("only a person can acknowledge a spend incident")
+        self.store.acknowledge(incident_id, redact(by))

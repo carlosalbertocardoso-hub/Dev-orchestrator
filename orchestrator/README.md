@@ -1,4 +1,4 @@
-# Orquestador — Fase 1 (simulación)
+# Orquestador (simulación)
 
 Decide qué agente/modelo **se usaría** para un encargo. No lanza nada, no usa red ni credenciales. Python 3.11, solo librería estándar.
 
@@ -96,3 +96,46 @@ Un prompt no es un control de acceso.
 4. Ejecutar `verification_commands` dentro del mismo aislamiento; son datos no confiables.
 5. Partir de `base_sha` y, antes de aceptar el resultado, revisar el diff completo (incluidos renombrados, enlaces y modos) contra las rutas y permisos.
 6. Aplicar `max_turns`, `max_iterations` y `timeout_seconds` desde fuera del agente.
+
+## Fase 2B — motor de ejecución simulado
+
+`Engine` es la entrada única: valida la `TaskSpec`, la compila, consulta al router y exige que ambos coincidan. **No hay adaptadores reales**: solo `FakeAgent` y `FakeVerifier`. No usa red, no gasta, no ejecuta `verification_commands` ni toca Git.
+
+```bash
+python -m orchestrator.demo                       # todos los escenarios
+python -m orchestrator.demo --scenario ambiguous  # happy, repair, ambiguous, spend, no-claude
+```
+
+Las aprobaciones de la demo son simuladas.
+
+### Estados
+
+`queued → specified → prompt_validated → awaiting_approval → dispatched → running → verifying → review → completed`
+
+- Terminales: `completed`, `blocked`, `failed`, `cancelled`. Una tarea terminal no se reabre; hace falta otro `task_id`.
+- `dispatch_unknown`: el envío fue ambiguo. No se reintenta. `reconcile` pregunta al proveedor: si el job existe, se continúa; si confirma que no, la ejecución vuelve a pedir aprobación y la revisión se bloquea; si no responde, no cambia nada.
+- Una reparación vuelve a `awaiting_approval` conservando la aprobación; `dispatch` la revalida. Máximo un intento y dos reparaciones. Un resultado o feedback repetido bloquea.
+- Las tareas de tipo `review` terminan tras la verificación; las de desarrollo necesitan además la revisión de Codex con evidencia.
+
+### Aprobación
+
+Siempre es necesaria. Se liga a un digest de `task_id`, fingerprints de ejecución y revisión, agente, rutas del router, alcance, SHA y presupuesto. Si algo cambia, deja de valer. Como la cuota no es observable, exige `accept_unknown_usage`. El riesgo `critical` o la reversibilidad `irreversible` exigen además una persona y `authorize_high_impact`. El motor **no autentica** a quien aprueba: confía en el llamador.
+
+### Reinicio y concurrencia
+
+El intento se guarda en SQLite antes de llamar al adaptador, con clave única y control de versión. Tras un reinicio, `recover` convierte un envío interrumpido en `dispatch_unknown`; úsalo solo si ningún otro proceso está enviando esa tarea. `advance` y `run` continúan desde el estado guardado. No se promete exactly-once frente a un proveedor externo.
+
+### Costes e incidentes
+
+El importe observado (`actual_cents`) se guarda aparte del consumo de suscripción y de las estimaciones; `null` = desconocido. Un importe mayor que 0 crea un incidente, bloquea la tarea y **bloquea toda activación nueva** hasta que una persona lo reconozca. Una tarea cuya `TaskSpec` ya registra gasto se bloquea.
+
+### Supuestos y límites
+
+- El router recibe `context` según su longitud: hasta 4.000 caracteres `small`, hasta 20.000 `medium`, más `large`.
+- El router no escala de nivel entre reparaciones: se repite la ruta aprobada.
+- Con el catálogo actual, el desarrollo de dificultad o riesgo alto o crítico queda bloqueado: faltan rutas `high` verificadas para Claude Code y para la revisión de Codex.
+- El tiempo se mide desde el envío hasta la consulta; un resultado recogido tarde cuenta como timeout.
+- Turnos no informados bloquean. El control de rutas cambiadas se basa en lo que declara el adaptador: **no es un sandbox**.
+- `sandbox`, `writable_paths`, `network` y `secrets` en `Request` son requisitos para adaptadores futuros; nada los impone todavía.
+- La detección de secretos es heurística. La base de datos guarda la `TaskSpec` en claro y no está cifrada.
+- No hay Prompt Critic ni ningún LLM en la orquestación.

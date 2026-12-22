@@ -1,0 +1,188 @@
+"""Durable task state in SQLite. One short transaction per change."""
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+from .task_spec import Budget, ProviderCost, TaskSpec, canonical_json
+
+SCHEMA_VERSION = 1
+TERMINAL = frozenset({"completed", "blocked", "failed", "cancelled"})
+_STOP = {"blocked", "failed", "cancelled"}
+TRANSITIONS = {
+    "queued": {"specified"},
+    "specified": {"prompt_validated"},
+    "prompt_validated": {"awaiting_approval"},
+    # "specified" is a revision; it discards the approval.
+    "awaiting_approval": {"specified", "dispatched"},
+    "dispatched": {"running", "dispatch_unknown"},
+    "running": {"verifying", "awaiting_approval"},
+    "verifying": {"review", "completed", "awaiting_approval"},
+    "review": {"completed", "awaiting_approval", "dispatch_unknown"},
+    "dispatch_unknown": {"running", "review", "awaiting_approval"},
+}
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS tasks (
+    task_id TEXT PRIMARY KEY, spec TEXT NOT NULL, state TEXT NOT NULL,
+    version INTEGER NOT NULL, approval TEXT, reason TEXT,
+    created_at REAL NOT NULL, updated_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS attempts (
+    key TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES tasks(task_id),
+    role TEXT NOT NULL, number INTEGER NOT NULL, agent TEXT NOT NULL,
+    status TEXT NOT NULL, job_id TEXT, session_id TEXT, report TEXT,
+    signature TEXT, feedback TEXT, actual_cents INTEGER, subscription_units INTEGER,
+    started_at REAL NOT NULL, UNIQUE (task_id, role, number));
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY, task_id TEXT NOT NULL, at REAL NOT NULL,
+    kind TEXT NOT NULL, state TEXT NOT NULL, version INTEGER NOT NULL, detail TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS incidents (
+    id INTEGER PRIMARY KEY, attempt_key TEXT NOT NULL UNIQUE, actual_cents INTEGER NOT NULL,
+    acknowledged_by TEXT);
+"""
+
+
+class Conflict(Exception):
+    """Somebody else changed the task first."""
+
+
+@dataclass(frozen=True)
+class Task:
+    task_id: str
+    spec: TaskSpec
+    state: str
+    version: int
+    approval: dict | None
+    reason: str | None
+
+
+def load_spec(text):
+    data = json.loads(text)
+    data["budget"] = Budget(**data["budget"])
+    data["provider_costs"] = tuple(ProviderCost(**item) for item in data["provider_costs"])
+    return TaskSpec(**{k: tuple(v) if type(v) is list else v for k, v in data.items()})
+
+
+class Store:
+    """Opens a connection per transaction, so it is safe across threads and processes."""
+
+    def __init__(self, path, clock):
+        if str(path) == ":memory:":
+            raise ValueError("a database file is required for durability")
+        self.path, self.clock = str(path), clock
+        db = sqlite3.connect(self.path, timeout=10)
+        try:
+            found = db.execute("PRAGMA user_version").fetchone()[0]
+            if found not in (0, SCHEMA_VERSION):
+                raise ValueError("unsupported database schema version")
+            db.executescript(_SCHEMA + f"PRAGMA user_version = {SCHEMA_VERSION};")
+        finally:
+            db.close()
+
+    @contextmanager
+    def tx(self):
+        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+            except BaseException:
+                db.execute("ROLLBACK")
+                raise
+            db.execute("COMMIT")
+        finally:
+            db.close()
+
+    def _event(self, db, task_id, kind, state, version, detail):
+        db.execute(
+            "INSERT INTO events (task_id, at, kind, state, version, detail) VALUES (?,?,?,?,?,?)",
+            (task_id, self.clock(), kind, state, version, canonical_json(detail)),
+        )
+
+    def create(self, spec):
+        """Insert a queued task. Returns False if the task_id already exists."""
+        now = self.clock()
+        with self.tx() as db:
+            done = db.execute(
+                "INSERT OR IGNORE INTO tasks VALUES (?,?,'queued',1,NULL,NULL,?,?)",
+                (spec.task_id, spec.serialize(), now, now),
+            ).rowcount
+            if done:
+                self._event(db, spec.task_id, "transition", "queued", 1, {})
+        return bool(done)
+
+    def get(self, task_id):
+        with self.tx() as db:
+            row = db.execute("SELECT * FROM tasks WHERE task_id=?", (task_id,)).fetchone()
+        if row is None:
+            raise KeyError("unknown task")
+        approval = json.loads(row["approval"]) if row["approval"] else None
+        return Task(task_id, load_spec(row["spec"]), row["state"], row["version"],
+                    approval, row["reason"])
+
+    def move(self, task, state, *, detail=None, reason=None, approval=..., spec=None, attempt=None):
+        """Compare-and-swap on the version. A new attempt is inserted atomically."""
+        allowed = TRANSITIONS.get(task.state, set()) | (_STOP | {task.state})
+        if task.state in TERMINAL or state not in allowed:
+            raise ValueError(f"illegal transition {task.state} -> {state}")
+        approval = task.approval if approval is ... else approval
+        spec = spec or task.spec
+        version = task.version + 1
+        with self.tx() as db:
+            changed = db.execute(
+                "UPDATE tasks SET spec=?, state=?, version=?, approval=?, reason=?, updated_at=? "
+                "WHERE task_id=? AND version=?",
+                (spec.serialize(), state, version,
+                 canonical_json(approval) if approval else None, reason, self.clock(),
+                 task.task_id, task.version),
+            ).rowcount
+            if not changed:
+                raise Conflict(task.task_id)
+            if attempt:
+                db.execute(
+                    "INSERT INTO attempts (key, task_id, role, number, agent, status, started_at) "
+                    "VALUES (?,?,?,?,?,'intent',?)",
+                    (attempt["key"], task.task_id, attempt["role"], attempt["number"],
+                     attempt["agent"], self.clock()),
+                )
+            kind = "transition" if state != task.state else "update"
+            info = dict(detail or {}, reason=reason) if reason else dict(detail or {})
+            self._event(db, task.task_id, kind, state, version, info)
+        return Task(task.task_id, spec, state, version, approval, reason)
+
+    def note(self, task_id, kind, detail):
+        with self.tx() as db:
+            row = db.execute("SELECT state, version FROM tasks WHERE task_id=?", (task_id,)).fetchone()
+            self._event(db, task_id, kind, row["state"], row["version"], detail)
+
+    def attempts(self, task_id, role=None):
+        with self.tx() as db:
+            rows = db.execute("SELECT * FROM attempts WHERE task_id=? ORDER BY rowid", (task_id,))
+            return [dict(r) for r in rows if role in (None, r["role"])]
+
+    def set_attempt(self, key, **values):
+        columns = ", ".join(f"{name}=?" for name in values)  # names come from this package
+        with self.tx() as db:
+            db.execute(f"UPDATE attempts SET {columns} WHERE key=?", (*values.values(), key))
+
+    def add_incident(self, key, cents):
+        with self.tx() as db:
+            db.execute("INSERT OR IGNORE INTO incidents (attempt_key, actual_cents) VALUES (?,?)",
+                       (key, cents))
+
+    def open_incidents(self):
+        with self.tx() as db:
+            rows = db.execute("SELECT * FROM incidents WHERE acknowledged_by IS NULL ORDER BY id")
+            return [dict(r) for r in rows]
+
+    def acknowledge(self, incident_id, by):
+        with self.tx() as db:
+            db.execute("UPDATE incidents SET acknowledged_by=? WHERE id=? AND acknowledged_by IS NULL",
+                       (by, incident_id))
+
+    def events(self, task_id):
+        with self.tx() as db:
+            rows = db.execute("SELECT * FROM events WHERE task_id=? ORDER BY id", (task_id,))
+            return [dict(r, detail=json.loads(r["detail"])) for r in rows]

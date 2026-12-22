@@ -1,0 +1,39 @@
+name: Claude targeted fix for PR 6
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+jobs:
+  claude:
+    if: >-
+      github.event.issue.number == 6 &&
+      github.event.issue.pull_request &&
+      github.actor == github.repository_owner &&
+      startsWith(github.event.comment.body, '@claude fix-codex-findings')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: claude-pr6-fix
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+      actions: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 20
+          persist-credentials: true
+      - name: Run targeted Claude fix
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: |
+            --model claude-sonnet-5-6
+            --max-turns 8
+            --allowedTools "Bash(python -m unittest:*)"
+            --system-prompt "Address only the two Codex P2 findings on PR #6. Modify only orchestrator/router.py and tests/orchestrator/test_router.py. Preserve the existing PR scope. Run python -m unittest discover -s tests/orchestrator -v. Push a focused commit to the existing PR branch. Do not edit workflows, catalog, README, pilots or any other files. Do not merge, install dependencies, access other repositories, use Kaggle or invoke paid APIs."

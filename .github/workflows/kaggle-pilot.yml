@@ -1,5 +1,8 @@
 name: Kaggle compute pilot
 on:
+  push:
+    branches: [main]
+    paths: [kaggle/start-pilot.txt]
   workflow_dispatch:
     inputs:
       accelerator:
@@ -28,8 +31,7 @@ jobs:
       - name: Launch and collect private benchmark
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_OWNER: ${{ vars.KAGGLE_USERNAME }}
-          ACCELERATOR: ${{ inputs.accelerator }}
+          ACCELERATOR: ${{ inputs.accelerator || 'gpu' }}
         run: |
           python kaggle/run_pilot.py
       - uses: actions/upload-artifact@v4

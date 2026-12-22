@@ -44,6 +44,7 @@ def _check_catalog(catalog):
     _require(isinstance(routes, list), "routes must be a list")
     tiers, levels = policy.get("tiers"), policy.get("context_levels")
     _require(_is_str_list(tiers) and tiers, "policy.tiers must be a list of names")
+    _require(len(set(tiers)) == len(tiers), "policy.tiers must not contain duplicates")
     _require(_is_str_list(levels) and levels, "policy.context_levels must be a list of names")
     _require(_is_positive_int(policy.get("max_attempts")), "policy.max_attempts must be >= 1")
     for key in ("task_types", "difficulty_tier", "risk_tier"):
@@ -190,11 +191,10 @@ def route(task, catalog, attempts=()):
             return _blocked(decision, "already_succeeded")
         previous = routes[route_id]
         tried.add(route_id)
-        effect = "use_alternative"
-        if outcome in ESCALATING:
-            required_index = max(required_index, tiers.index(previous["tier"]) + 1)
-            effect = "raise_tier"
-        elif outcome == "quota_exhausted":
+        # The next attempt never drops below the previous tier; only escalation raises it.
+        step, effect = (1, "raise_tier") if outcome in ESCALATING else (0, "use_alternative")
+        required_index = max(required_index, tiers.index(previous["tier"]) + step)
+        if outcome == "quota_exhausted":
             exhausted.add(previous["quota_pool"])
         decision["escalations"].append(
             {"attempt": number, "route_id": route_id, "outcome": outcome, "effect": effect}

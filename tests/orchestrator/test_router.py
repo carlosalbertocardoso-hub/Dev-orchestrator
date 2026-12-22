@@ -139,6 +139,13 @@ class SafetyTests(unittest.TestCase):
         catalog["routes"].append(dict(catalog["routes"][0]))
         self.assertEqual(route(task(), catalog)["block_reason"], "invalid_catalog")
 
+    def test_duplicate_tier_names_invalidate_the_catalog(self):
+        catalog = load_catalog()
+        catalog["policy"]["tiers"] = ["light", "balanced", "balanced", "high"]
+        decision = route(task(), catalog, [failed("claude-code-balanced")])
+        self.assertEqual(decision["block_reason"], "invalid_catalog")
+        self.assertIn("policy.tiers must not contain duplicates", decision["reasons"])
+
 
 class EscalationTests(unittest.TestCase):
     def test_failure_raises_the_tier(self):
@@ -148,6 +155,34 @@ class EscalationTests(unittest.TestCase):
                 decision = route(task(), validated_catalog(), attempts)
                 self.assertEqual(chosen(decision), "claude-code-high")
                 self.assertEqual(decision["escalations"][0]["effect"], "raise_tier")
+
+    def test_rerouting_never_drops_below_the_previous_tier(self):
+        for outcome in ("model_unavailable", "quota_exhausted"):
+            with self.subTest(outcome=outcome):
+                catalog = validated_catalog()
+                entry(catalog, "claude-code-balanced")["available"] = False
+                self.assertEqual(chosen(route(task(), catalog)), "claude-code-high")
+                attempts = [failed("claude-code-high", outcome)]
+                decision = route(task(), catalog, attempts)
+                self.assertEqual(decision["required_tier"], "high")
+                self.assertEqual(decision["block_reason"], "no_eligible_route")
+                self.assertIn("insufficient_tier", rejected(decision, "codex-cloud-dev"))
+                self.assertEqual(decision["escalations"][0]["effect"], "use_alternative")
+
+    def test_rerouting_uses_an_alternative_at_the_previous_tier(self):
+        for outcome in ("model_unavailable", "quota_exhausted"):
+            with self.subTest(outcome=outcome):
+                catalog = validated_catalog()
+                alternative = {
+                    **entry(catalog, "codex-cloud-dev"),
+                    "id": "codex-cloud-high",
+                    "tier": "high",
+                }
+                catalog["routes"].append(alternative)
+                attempts = [failed("claude-code-high", outcome)]
+                decision = route(task(), catalog, attempts)
+                self.assertEqual(chosen(decision), "codex-cloud-high")
+                self.assertEqual(decision["required_tier"], "high")
 
     def test_top_tier_failure_blocks(self):
         decision = route(task(), validated_catalog(), [failed("claude-code-high")])

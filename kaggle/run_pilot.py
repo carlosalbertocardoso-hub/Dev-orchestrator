@@ -16,9 +16,15 @@ def cli(*args):
     return result.stdout
 
 def main():
-    owner = os.environ.get("KAGGLE_OWNER", "")
-    if not re.fullmatch(r"[A-Za-z0-9_-]+", owner) or not os.environ.get("KAGGLE_API_TOKEN"):
-        raise SystemExit("Configure repository secret KAGGLE_API_TOKEN and variable KAGGLE_USERNAME.")
+    if not os.environ.get("KAGGLE_API_TOKEN"):
+        raise SystemExit("Configure repository secret KAGGLE_API_TOKEN.")
+    # The official CLI resolves the authenticated username from the API token.
+    # Do not print or persist the raw configuration output.
+    config = cli("config", "view")
+    match = re.search(r"(?im)^\s*(?:-\s*)?username\s*:\s*([A-Za-z0-9_-]+)\s*$", config)
+    if not match:
+        raise SystemExit("Could not resolve the Kaggle username from the token.")
+    owner = match.group(1)
     accelerator = os.environ.get("ACCELERATOR", "gpu")
     if accelerator not in ("cpu", "gpu"):
         raise SystemExit("Invalid accelerator")

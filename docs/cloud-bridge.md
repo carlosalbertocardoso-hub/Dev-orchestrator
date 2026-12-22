@@ -19,7 +19,9 @@ Lo que la API **no** ofrece, según su documentación:
 - El token no permite consultar, buscar ni cancelar sesiones.
 - La respuesta no incluye resultado, pruebas, cuota ni modelo efectivo.
 
-Fuentes: [disparador API](https://platform.claude.com/docs/en/api/claude-code/routines-fire), [tareas programadas](https://code.claude.com/docs/en/routines), [Claude Code en la web](https://code.claude.com/docs/en/claude-code-on-the-web), [revisión de Codex](https://developers.openai.com/codex/cloud/code-review.md). Las páginas de OpenAI se consultaron solo mediante resúmenes de búsqueda. No se encontró una API documentada para lanzar tareas en Codex Cloud, y no se supone ninguna.
+Fuentes: [disparador API](https://platform.claude.com/docs/en/api/claude-code/routines-fire), [tareas programadas](https://code.claude.com/docs/en/routines), [Claude Code en la web](https://code.claude.com/docs/en/claude-code-on-the-web), [reglas de revisión de Codex](https://developers.openai.com/blog/custom-code-review-rules-for-codex), [Codex como plataforma](https://developers.openai.com/blog/codex-as-a-platform).
+
+El blog de plataforma describe `codex exec`, el SDK y `app-server`, no una API para lanzar tareas en Codex Cloud; por eso no se supone ninguna. OpenAI presenta la revisión de Codex como un revisor adicional: las pruebas y las aprobaciones siguen siendo el control obligatorio.
 
 ## Flujo
 

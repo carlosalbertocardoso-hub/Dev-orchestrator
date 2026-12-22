@@ -158,5 +158,7 @@ python -m orchestrator.bridge   # preflight local, sin red; termina con código 
 
 - `model_policy.py`: elige familia y esfuerzo con reglas fijas a partir de `complexity`, `risk`, `traits` y los intentos fallidos. Nunca cambia de agente. `xhigh` exige `xhigh_justification`. La elección forma parte del digest: si cambia, la aprobación se invalida.
 - `operators.py`: aprobaciones firmadas (HMAC), de un solo uso y con caducidad de una hora como máximo. Obligatorias con cualquier adaptador que no sea simulado.
-- `bridge.py` y `bridge.json`: adaptadores para la tarea Cloud de Claude Code y la revisión de Codex en GitHub, con transporte inyectado y desactivados.
+- `bridge.py` y `bridge.json`: adaptadores para la tarea Cloud de Claude Code y la revisión de Codex en GitHub, desactivados. Solo funcionan con `Simulation` (`bridge_simulation.py`).
 - `confirm_stopped`: si una tarea terminada puede tener un trabajo vivo, no se envía nada nuevo hasta que se confirme su parada o una persona lo compruebe en el proveedor.
+- **Caducidad antes de la revisión**: si la aprobación vence con el trabajo ya hecho, la tarea espera en `review`, conserva el resultado y necesita otra aprobación (`approval_request` y `approve`). Una ejecución larga puede superar la hora de validez.
+- **Bases anteriores (v1 y v2)**: sus informes no dicen a qué resultado se refieren. No se inventa la referencia: la tarea se bloquea y hace falta evidencia nueva con otro `task_id`. Lo que diga una revisión ya enviada se guarda como evento `unusable_review`.

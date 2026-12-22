@@ -9,8 +9,9 @@ from unittest.mock import patch
 from orchestrator import load_catalog
 from orchestrator.adapters import DispatchRejected, Report, Verdict
 from orchestrator.bridge import (ATTESTATIONS, CODEX_BOT_ID, PENDING, BridgeError, CodexReviewBridge,
-                                 Response, RoutineBridge, check_record, delivery_branch,
-                                 expected_record, load_config, main)
+                                 RoutineBridge, check_record, delivery_branch, expected_record,
+                                 load_config, main)
+from orchestrator.bridge_simulation import Response, Simulation
 from orchestrator.engine import Engine, Rejected
 from orchestrator.operators import Operator, Operators, sign
 from test_engine import SHA, Base, done, reviewed
@@ -21,30 +22,6 @@ SESSION = "session_01ABC"
 FIRED = Response(200, json.dumps({
     "type": "routine_fire", "claude_code_session_id": SESSION,
     "claude_code_session_url": "https://claude.ai/code/" + SESSION}))
-
-
-class FakeHttp:
-    """Scripted answers by method and URL fragment. It never opens a connection."""
-
-    simulated = True
-
-    def __init__(self):
-        self.answers, self.calls = [], []
-
-    def on(self, method, fragment, answer):
-        self.answers.insert(0, (method, fragment, answer))
-
-    def __call__(self, method, url, headers, body):
-        self.calls.append((method, url, headers, body))
-        for wanted, fragment, answer in self.answers:
-            if wanted == method and fragment in url:
-                if isinstance(answer, BaseException):
-                    raise answer
-                return answer if isinstance(answer, Response) else Response(200, json.dumps(answer))
-        raise AssertionError(f"unexpected call {method} {url}")
-
-    def posts(self):
-        return [c for c in self.calls if c[0] == "POST"]
 
 
 def routine(**changes):
@@ -68,15 +45,14 @@ def cloud_catalog():
 class BridgeBase(Base):
     def setUp(self):
         super().setUp()
-        self.http, self.config = FakeHttp(), config()
+        self.http, self.config = Simulation(), config()
         self.http.on("GET", "/git/ref/heads/", {"object": {"sha": SHA}})
         self.http.on("POST", "/fire", FIRED)
         self.nonce = 0
         self.engine = self.bridged()
 
     def bridged(self, **options):
-        secrets = {"ROUTINE": "routine-value", "GITHUB": "github-value"}.__getitem__
-        self.bridge = RoutineBridge(self.config, http=self.http, secrets=secrets, clock=lambda: self.now)
+        self.bridge = RoutineBridge(self.config, simulation=self.http, clock=lambda: self.now)
         options.setdefault("catalog", cloud_catalog())
         options.setdefault("operators", Operators({
             "owner": Operator("human", HUMAN), "dot": Operator("dot", DOT)}))
@@ -119,13 +95,56 @@ class InactiveTests(BridgeBase):
         self.assertEqual(json.loads(output.getvalue())["activation"], "blocked")
 
     def test_configuration_cannot_waive_pending_controls(self):
-        self.http.simulated = False  # as any real client would be
-        blockers = self.bridge.blockers()
-        self.assertEqual(len(blockers), len(PENDING))
-        self.blocked("Claude Code unavailable")
+        self.http = None  # fully configured, but not a simulation
+        self.engine = self.bridged()
+        self.assertEqual([b.split(":")[0] for b in self.bridge.blockers()],
+                         [f"pending control {name}" for name in PENDING])
+        self.assertEqual(len(PENDING), 10)
+        self.blocked_without_calls()
+
+    def blocked_without_calls(self):
+        task = self.engine.submit(self.spec())
+        self.assertEqual((task.state, task.reason), ("blocked", "Claude Code unavailable"))
         with self.assertRaises(DispatchRejected):
             self.bridge.head_sha(REPO, "main")
-        self.assertEqual(self.http.calls, [])
+
+    def test_nothing_can_pose_as_the_simulation(self):
+        calls = []
+
+        def impostor(*args):
+            calls.append(args)
+
+        impostor.simulated, impostor.request = True, impostor
+
+        class Wrapper(Simulation):
+            simulated = True
+
+            def request(self, *args):
+                calls.append(args)
+
+        for adapter in (RoutineBridge, CodexReviewBridge):
+            for fake in (impostor, Wrapper()):
+                with self.assertRaises(TypeError):
+                    adapter(self.config, simulation=fake)
+            with self.assertRaises(TypeError):  # no way to hand over a client or credentials
+                adapter(self.config, http=impostor, secrets=impostor)
+        with self.assertRaises(AttributeError):
+            Simulation().request = impostor
+        for fake in (impostor, Wrapper()):  # swapped in later
+            with self.subTest(fake=fake):
+                self.setUp()
+                self.bridge.simulation = fake
+                self.assertEqual(len(self.bridge.blockers()), len(PENDING))
+                self.blocked_without_calls()
+                self.bridge.blockers = list  # even if the blockers are overridden
+                with self.assertRaises(DispatchRejected):
+                    self.bridge.head_sha(REPO, "main")
+        self.assertEqual(calls, [])
+
+    def test_adapter_cannot_declare_itself_simulated(self):
+        self.bridge.simulated = True
+        with self.assertRaisesRegex(Rejected, "authenticated operators"):
+            Engine(self.db, {"claude-code": self.bridge, "codex": self.codex}, self.verifier)
 
     def test_disabling_after_approval_blocks(self):
         self.ready()
@@ -243,7 +262,7 @@ class FireTests(BridgeBase):
         self.assertEqual(self.engine.dispatch("T-1").state, "running")
         (method, url, headers, body), = self.http.posts()
         self.assertEqual(url, "https://api.anthropic.com/v1/claude_code/routines/trig_01A/fire")
-        self.assertEqual(headers["Authorization"], "Bearer routine-value")
+        self.assertEqual(headers["Authorization"], "Bearer synthetic-ROUTINE")
         sent = json.loads(json.loads(body)["text"])
         attempt = self.engine.store.attempts("T-1")[0]
         event = [e for e in self.engine.store.events("T-1") if e["state"] == "running"][0]["detail"]
@@ -251,8 +270,8 @@ class FireTests(BridgeBase):
                          (SHA, "T-1", "claude-sonnet-5-6", "medium"))
         self.assertEqual(sent["delivery_branch"], delivery_branch("T-1:execute:1", sent["digest"]))
         self.assertEqual((attempt["session_id"], event["url"]), (SESSION, "https://claude.ai/code/" + SESSION))
-        self.assertNotIn(b"routine-value", self.db.read_bytes())
-        self.assertNotIn("routine-value", body)
+        self.assertNotIn(b"synthetic-ROUTINE", self.db.read_bytes())
+        self.assertNotIn("synthetic-ROUTINE", body)
 
     def test_definite_refusals_fail_without_retry(self):
         for number, (status, kind) in enumerate((
@@ -368,10 +387,62 @@ class ResultTests(BridgeBase):
         self.assertEqual(self.engine.dispatch("T-2").state, "running")
 
 
+class ReviewExpiryTests(BridgeBase):
+    def executed(self):
+        """Work finished and verified; the approval expires at 1005."""
+        self.engine.submit(self.spec())
+        self.engine.approve("T-1", *self.signed(expires=5))
+        with patch.object(self.bridge, "poll", lambda job: done(result_ref="r@1")):
+            for state in ("running", "verifying", "review"):
+                self.assertEqual(self.engine.advance("T-1").state, state)
+        self.codex.reports = [reviewed(result_ref="r@1")]
+
+    def test_expired_approval_holds_the_review_and_keeps_the_work(self):
+        self.executed()
+        report = self.engine.store.attempts("T-1")[0]["report"]
+        self.now += 5
+        task = self.engine.run("T-1")
+        self.assertEqual((task.state, task.reason, task.approval), ("review", "approval expired", None))
+        self.engine = self.bridged()  # restart
+        self.engine.recover("T-1")
+        self.assertEqual(self.engine.run("T-1").state, "review")
+        self.assertEqual((self.codex.requests, len(self.engine.store.attempts("T-1"))), ([], 1))
+        with self.assertRaises(Rejected):
+            self.engine.approve("T-1", self.approval())  # unsigned
+        self.engine.approve("T-1", *self.signed())
+        self.assertEqual(self.engine.run("T-1").state, "completed")
+        self.assertEqual((len(self.http.posts()), len(self.codex.requests)), (1, 1))
+        self.assertEqual(self.engine.store.attempts("T-1")[0]["report"], report)
+
+    def expire_before_send(self):
+        begin = self.engine.store.begin_send
+
+        def late(key):
+            self.now += 5
+            return begin(key)
+
+        with patch.object(self.engine.store, "begin_send", late):
+            task = self.engine.advance("T-1")
+        self.assertEqual((task.state, task.reason), ("blocked", "approval expired before sending"))
+        self.assertEqual(self.engine.store.attempts("T-1")[-1]["status"], "withheld")
+
+    def test_final_check_before_the_review(self):
+        self.executed()
+        self.expire_before_send()
+        self.assertEqual(self.codex.requests, [])
+        self.assertTrue(self.engine.store.attempts("T-1")[0]["report"])
+
+    def test_final_check_before_the_execution(self):
+        self.engine.submit(self.spec())
+        self.engine.approve("T-1", *self.signed(expires=5))
+        self.expire_before_send()
+        self.assertEqual(self.http.posts(), [])
+
+
 class CodexTests(BridgeBase):
     def setUp(self):
         super().setUp()
-        self.review = CodexReviewBridge(self.config, http=self.http, secrets=lambda name: "github-value")
+        self.review = CodexReviewBridge(self.config, simulation=self.http)
         self.http.on("POST", "/comments", Response(201, json.dumps({"id": 99})))
 
     def request(self, **changes):
@@ -475,6 +546,33 @@ class EngineControlTests(Base):
                     self.assertEqual(self.engine.dispatch("T-1").state, state)
                 self.assertEqual(self.calls(), (1, 0))
                 self.assertEqual(self.engine.store.attempts("T-1")[0]["status"], "withheld")
+
+    def test_unconfirmed_cancellation_of_another_task_before_send(self):
+        for role in ("execute", "review"):
+            with self.subTest(role):
+                self.setUp()
+                self.claude.reports = [Report("running"), done()]
+                self.approved(task_id="A")
+                self.engine.dispatch("A")
+                self.approved(task_id="B")
+                if role == "review":
+                    for state in ("running", "verifying", "review"):
+                        self.assertEqual(self.engine.advance("B").state, state)
+                before = self.calls()
+                begin, other = self.engine.store.begin_send, self.restart()
+
+                def late(key):  # B is already reserved here
+                    with patch.object(self.claude, "cancel", side_effect=TimeoutError):
+                        self.assertEqual(other.cancel("A", "owner").state, "cancelled")
+                    return begin(key)
+
+                with patch.object(self.engine.store, "begin_send", late):
+                    task = self.engine.advance("B")
+                self.assertEqual((task.state, task.reason),
+                                 ("blocked", "a stopped task may still have a live job"))
+                self.assertEqual(self.calls(), before)
+                self.assertEqual(self.engine.store.attempts("A")[0]["status"], "sent")
+                self.assertEqual(self.engine.store.attempts("B")[-1]["status"], "withheld")
 
     def test_recovered_intent_is_not_sent_later(self):
         self.approved()

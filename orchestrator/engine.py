@@ -10,17 +10,20 @@ import time
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 
-from .adapters import DispatchRejected, Receipt, Report, Request, Verdict
+from .adapters import DispatchRejected, FakeAgent, Receipt, Report, Request, Verdict
 from .model_policy import candidates
 from .operators import AuthenticationError
 from .policies import _path, validate
 from .prompt_compiler import compile_prompt
 from .redaction import has_secret, redact
 from .router import load_catalog, route
-from .store import TERMINAL, Conflict, IncidentOpen, Replayed, Store, Unaccounted, load_spec
+from .store import TERMINAL, Conflict, IncidentOpen, Replayed, Store, Unaccounted, expired, load_spec
 from .task_spec import Limits, TaskSpec, canonical_json
 
 _REPORT_STATUS = ("running", "succeeded", "failed", "cancelled")
+
+
+_LEGACY = "stored report has no result reference; new verifiable evidence is needed"
 
 
 class Rejected(ValueError):
@@ -82,7 +85,7 @@ class Engine:
                 adapter.agent != name for name, adapter in adapters.items()):
             raise Rejected("exactly one adapter each for claude-code and codex is required")
         if operators is None and any(
-                getattr(adapter, "simulated", False) is not True for adapter in adapters.values()):
+                type(adapter) is not FakeAgent for adapter in adapters.values()):
             raise Rejected("adapters that are not simulated need authenticated operators")
         self.operators, self.verify_timeout = operators, verify_timeout_seconds
         self.adapters, self.verifier = dict(adapters), verifier
@@ -117,7 +120,7 @@ class Engine:
             return result, None, [f"{result.recipient} unavailable"]
         options = candidates(spec, failures)
         selection = options[0]
-        if getattr(adapter, "simulated", False) is not True:
+        if type(adapter) is not FakeAgent:  # an adapter cannot declare itself simulated
             if selected["surface"] != adapter.surface:
                 return result, None, [f"route is for {selected['surface']}, not {adapter.surface}"]
             selection, blockers = adapter.resolve(options, spec)
@@ -226,7 +229,8 @@ class Engine:
     def approval_request(self, task_id):
         """What an approver is being asked to authorize, with its digest."""
         task = self.store.get(task_id)
-        if task.state != "awaiting_approval":
+        # A review whose approval expired waits in "review", keeping the finished work.
+        if task.state != "awaiting_approval" and not (task.state == "review" and not task.approval):
             raise Rejected("task is not awaiting approval")
         gate, _, blockers = self._gate(task.spec)
         if blockers:
@@ -267,7 +271,7 @@ class Engine:
         record = dict(asdict(approval), approver=redact(approval.approver), at=self.clock(),
                       expires_at=credential.expires_at if nonce else None)
         try:
-            return self.store.move(task, "awaiting_approval", approval=record,
+            return self.store.move(task, task.state, approval=record,
                                    detail={"approval": record}, nonce=nonce)
         except Replayed as error:
             raise Rejected(str(error)) from None
@@ -287,8 +291,7 @@ class Engine:
             if task.approval["digest"] != gate["digest"]:
                 return self.store.move(task, "awaiting_approval", approval=None,
                                        reason="approval invalidated: the request changed")
-            expires_at = task.approval.get("expires_at")
-            if expires_at is not None and self.clock() >= expires_at:
+            if expired(task.approval, self.clock()):
                 return self.store.move(task, "awaiting_approval", approval=None,
                                        reason="approval expired")
             done = self.store.attempts(task_id, "execute")
@@ -486,6 +489,12 @@ class Engine:
                 return "turn limit exceeded or not verifiable"
         if attempt["role"] == "review" and succeeded:
             execution = self.store.attempts(attempt["task_id"], "execute")[-1]
+            if self._legacy(execution):
+                # Keep what the review said, but it proves nothing about which result.
+                self.store.note(attempt["task_id"], "unusable_review", {
+                    "key": attempt["key"], "approved": report.approved,
+                    "result_ref": report.result_ref, "evidence": [redact(e) for e in report.evidence]})
+                return _LEGACY
             if report.result_ref != json.loads(execution["report"])["result_ref"]:
                 return "review is about a different result"
         if attempt["role"] == "review" or "write" not in spec.permissions:
@@ -509,8 +518,15 @@ class Engine:
             "key": attempt["key"], "result_ref": report.result_ref,
             "model_effective": report.model_effective, "effort_effective": report.effort_effective})
 
+    @staticmethod
+    def _legacy(attempt):
+        """Reports stored before schema 3 never said which result they describe."""
+        return "result_ref" not in json.loads(attempt["report"])
+
     def _verify(self, task):
         attempt = self.store.attempts(task.task_id, "execute")[-1]
+        if self._legacy(attempt):
+            return self.store.move(task, "blocked", reason=_LEGACY)
         data = json.loads(attempt["report"])
         report = Report(**{k: tuple(v) if type(v) is list else v for k, v in data.items()})
         try:
@@ -563,11 +579,17 @@ class Engine:
         number = self.store.attempts(task.task_id, "execute")[-1]["number"]
         current = [a for a in self.store.attempts(task.task_id, "review") if a["number"] == number]
         if not current:
+            if self._legacy(self.store.attempts(task.task_id, "execute")[-1]):
+                return self.store.move(task, "blocked", reason=_LEGACY)
+            if not task.approval:
+                return task  # expired: the review needs a new approval
             gate, _, blockers = self._gate(task.spec)
-            if not blockers and (not task.approval or task.approval["digest"] != gate["digest"]):
+            if not blockers and ( task.approval["digest"] != gate["digest"]):
                 blockers = ["approval invalidated before review"]
             if blockers:
                 return self.store.move(task, "blocked", reason="; ".join(blockers))
+            if expired(task.approval, self.clock()):
+                return self.store.move(task, "review", approval=None, reason="approval expired")
             used = self._turns_used(task.task_id)
             if used is None or used >= task.spec.max_turns:
                 return self.store.move(task, "blocked", reason="turn budget exhausted"

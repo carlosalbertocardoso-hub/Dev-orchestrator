@@ -38,16 +38,15 @@ Una issue o un comentario sirven como registro, no como aprobación: las sesione
 
 ## Controles
 
-**Impuestos por el código** (probados con transportes falsos):
+**Impuestos por el código** (probados con respuestas simuladas):
 
-- Desactivado por defecto. La configuración no puede eliminar los bloqueos pendientes.
+- Desactivado por defecto. Ni la configuración ni un objeto inyectado pueden eliminar los bloqueos pendientes: los adaptadores solo aceptan `Simulation`, que guarda respuestas como datos y fabrica credenciales sintéticas. No hay ningún parámetro para un cliente HTTP o un secreto.
 - Bloqueo si se desconoce el modelo, la cuota, el coste, la identidad o la autorización de la tarea Cloud, y si la observación de cuota tiene más de una hora.
-- Aprobación firmada, de un solo uso, con caducidad y ligada a tarea, SHA, agente, modelo, esfuerzo y alcance.
+- Aprobación firmada, de un solo uso, con caducidad y ligada a tarea, SHA, agente, modelo, esfuerzo y alcance. Debe seguir vigente al reservar y al enviar, también para la revisión.
 - Sin reenvíos tras una respuesta ambigua o un reinicio. Una búsqueda vacía nunca prueba ausencia.
-- Comprobación de incidentes y cancelaciones justo antes del envío.
+- Comprobación de incidentes, cancelaciones, caducidad y trabajos sin parada confirmada justo antes del envío. Si algo falla ahí, la tarea se bloquea y conserva su evidencia.
 - Ningún envío nuevo mientras una tarea terminada pueda tener un trabajo vivo.
 - Límite de tiempo para la verificación local.
-- El token se pide al almacén en el momento de la llamada y no se guarda ni se registra.
 
 **Pendientes: cada uno impide la activación**
 
@@ -64,7 +63,7 @@ Una issue o un comentario sirven como registro, no como aprobación: las sesione
 | `secret_store` | Un almacén que los agentes no puedan leer, para el token y las claves de firma |
 | `verified_route` | Una ruta `cloud-routine` verificada en `catalog.json` |
 
-Queda una ventana mínima entre la última comprobación y el `POST`. No se puede cerrar sin idempotencia en el proveedor.
+Queda una ventana mínima entre la última comprobación y el `POST`: una cancelación, un incidente o una caducidad posteriores ya no detienen ese envío. No se promete exactly-once, porque el proveedor no ofrece idempotencia.
 
 Quitar un bloqueo de `PENDING` exige un cambio de código revisado que aporte el control.
 

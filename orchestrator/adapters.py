@@ -93,7 +93,6 @@ class FakeAgent:
     are raised in order, "lost" ones after the job was accepted.
     """
 
-    simulated = True  # anything without this is treated as a real provider
     agent: str
     head: str
     reports: list = field(default_factory=list)

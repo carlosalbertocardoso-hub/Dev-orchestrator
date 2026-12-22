@@ -1,9 +1,8 @@
 """Inactive bridge: orchestrator -> Claude Code cloud task -> Codex GitHub review.
 
-There is no HTTP client in this package. The adapters build requests and judge
-responses through an injected ``http(method, url, headers, body)`` callable, and
-stay blocked while the configuration is disabled or any control in PENDING is
-unresolved. See docs/cloud-bridge.md.
+There is no HTTP client in this package, and no parameter that accepts one or a
+source of credentials. The adapters only run against a ``Simulation``; without it
+every control in PENDING blocks them. See docs/cloud-bridge.md.
 
     python -m orchestrator.bridge      # local preflight; exit 2 = blocked
 """
@@ -11,11 +10,12 @@ unresolved. See docs/cloud-bridge.md.
 import json
 import re
 import time
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 
 from .adapters import DispatchRejected, Receipt, Report
+from .bridge_simulation import Response, Simulation
 from .redaction import has_secret
 from .task_spec import canonical_json
 
@@ -27,8 +27,8 @@ MAX_FILES = 300  # GitHub truncates a comparison here
 MAX_QUOTA_AGE_SECONDS = 3_600
 CODEX_BOT_ID = 199175422  # chatgpt-codex-connector[bot], seen on PR #10
 
-# Controls that nothing here can guarantee. A real http client stays blocked until
-# a reviewed change removes each entry. Configuration cannot.
+# Controls that nothing here can guarantee. Connecting a real client needs a reviewed
+# change that provides each one. Neither configuration nor an injected object can.
 PENDING = {
     "http_client": "no real HTTP client is included",
     "usage_observation": "neither provider reports quota, extra usage or turns to this package",
@@ -53,12 +53,6 @@ class BridgeError(Exception):
     """Something could not be established. Never read it as success or absence."""
 
 
-@dataclass(frozen=True)
-class Response:
-    status: int
-    body: str
-
-
 def load_config(path=DEFAULT_CONFIG):
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
@@ -77,10 +71,10 @@ def delivery_branch(key, digest):
 
 
 class _Adapter:
-    simulated = False  # even with a fake http: operators must be authenticated
-
-    def __init__(self, config, *, http=None, secrets=None, clock=time.time):
-        self.config, self.http, self.secrets, self.clock = config, http, secrets, clock
+    def __init__(self, config, *, simulation=None, clock=time.time):
+        if simulation is not None and type(simulation) is not Simulation:
+            raise TypeError("only a Simulation can be connected")
+        self.config, self.simulation, self.clock = config, simulation, clock
 
     def blockers(self):
         """Every reason why nothing may be sent."""
@@ -93,9 +87,7 @@ class _Adapter:
             found.append("owner identity is not configured")
         if not self.config.get("github_token_ref"):
             found.append("GitHub credential reference is not configured")
-        if self.http is None or self.secrets is None:
-            found.append("no transport or secret store is connected")
-        if getattr(self.http, "simulated", False) is not True:
+        if type(self.simulation) is not Simulation:  # exact type: nothing can claim to be one
             found += [f"pending control {name}: {why}" for name, why in PENDING.items()]
         return found
 
@@ -103,11 +95,11 @@ class _Adapter:
         return not self.blockers()
 
     def _call(self, method, url, token_ref, body=None, headers=None):
-        if self.blockers():
+        # The type is checked here too, so overriding blockers() opens nothing.
+        if type(self.simulation) is not Simulation or self.blockers():
             raise DispatchRejected("bridge is blocked")
-        headers = {**(headers or {}), "Authorization": "Bearer " + self.secrets(token_ref),
-                   "Content-Type": "application/json"}
-        return self.http(method, url, headers, body)
+        return self.simulation.request(method, url, token_ref, {
+            **(headers or {}), "Content-Type": "application/json"}, body)
 
     def _github(self, method, path, body=None):
         return self._call(method, GITHUB + path, self.config["github_token_ref"], body,

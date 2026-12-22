@@ -1,5 +1,6 @@
 """Reproductions of the five review findings on the Phase 2B engine (PR #10)."""
 
+import json
 import sqlite3
 import threading
 import unittest
@@ -204,6 +205,57 @@ class SchemaTests(Helpers):
         self.engine = self.restart()
         self.assertEqual([a["turns"] for a in self.engine.store.attempts("T-1")], [None, None])
         self.assertEqual(self.engine.store.get("T-1").state, "completed")
+
+
+class LegacyReportTests(Helpers):
+    """A version 2 database: reports have no result_ref at all."""
+
+    def downgrade(self, state, steps):
+        self.approved()
+        for _ in range(steps):
+            task = self.engine.advance("T-1")
+        self.assertEqual(task.state, state)
+        db = sqlite3.connect(self.db)
+        report = json.loads(db.execute("SELECT report FROM attempts WHERE role='execute'").fetchone()[0])
+        spec = json.loads(db.execute("SELECT spec FROM tasks").fetchone()[0])
+        for name in ("result_ref", "model_effective", "effort_effective"):
+            del report[name]
+        for name in ("traits", "xhigh_justification"):
+            del spec[name]
+        db.execute("UPDATE attempts SET report=? WHERE role='execute'", (json.dumps(report),))
+        db.execute("UPDATE tasks SET spec=?", (json.dumps(spec),))
+        db.commit()
+        db.executescript("DROP TABLE nonces; PRAGMA user_version = 2;")
+        db.close()
+        self.engine = self.restart()
+        self.engine.recover("T-1")
+
+    def assert_blocked(self):
+        task = self.engine.run("T-1")
+        self.assertEqual(task.state, "blocked")
+        self.assertIn("new verifiable evidence is needed", task.reason)
+
+    def test_review_already_sent(self):
+        for result_ref in (None, "r@1"):
+            with self.subTest(result_ref):
+                self.setUp()
+                self.codex.reports = [reviewed(result_ref=result_ref, subscription_units=2)]
+                self.downgrade("review", 4)
+                self.assertEqual(self.calls(), (1, 1))
+                self.assert_blocked()
+                note, = [e["detail"] for e in self.engine.store.events("T-1") if e["kind"] == "unusable_review"]
+                self.assertEqual((note["approved"], note["evidence"]), (True, ["review log"]))
+                review = self.engine.store.attempts("T-1")[-1]
+                self.assertEqual((review["status"], review["subscription_units"]), ("succeeded", 2))
+                self.assertEqual(self.calls(), (1, 1))
+
+    def test_not_yet_reviewed(self):
+        for state, steps in (("verifying", 2), ("review", 3)):
+            with self.subTest(state):
+                self.setUp()
+                self.downgrade(state, steps)
+                self.assert_blocked()
+                self.assertEqual(self.calls(), (1, 0))
 
 
 class CancelDuringReconcileTests(Helpers):

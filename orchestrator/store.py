@@ -64,6 +64,22 @@ class Replayed(Exception):
 _LIVE = ("intent", "unknown", "sent")
 
 
+def expired(approval, now):
+    """Signed approvals carry an expiry; simulated ones do not."""
+    expires_at = (approval or {}).get("expires_at")
+    return expires_at is not None and now >= expires_at
+
+
+def _refuse_activation(db, task_id):
+    """What forbids any new activation, both when reserving and right before sending."""
+    if db.execute("SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
+        raise IncidentOpen(task_id)
+    if db.execute("SELECT 1 FROM attempts a JOIN tasks t ON t.task_id=a.task_id WHERE "
+                  "t.state IN ('completed','blocked','failed','cancelled') AND "
+                  "a.status IN ('intent','unknown','sent') LIMIT 1").fetchone():
+        raise Unaccounted(task_id)
+
+
 @dataclass(frozen=True)
 class Task:
     task_id: str
@@ -152,14 +168,8 @@ class Store:
         version = task.version + 1
         with self.tx() as db:
             # Same transaction as the intent, so no incident can slip in between.
-            if attempt and db.execute(
-                    "SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
-                raise IncidentOpen(task.task_id)
-            if attempt and db.execute(
-                    "SELECT 1 FROM attempts a JOIN tasks t ON t.task_id=a.task_id WHERE "
-                    "t.state IN ('completed','blocked','failed','cancelled') AND "
-                    "a.status IN ('intent','unknown','sent') LIMIT 1").fetchone():
-                raise Unaccounted(task.task_id)
+            if attempt:
+                _refuse_activation(db, task.task_id)
             self._consume(db, nonce, state)
             changed = db.execute(
                 "UPDATE tasks SET spec=?, state=?, version=?, approval=?, reason=?, updated_at=? "
@@ -193,18 +203,27 @@ class Store:
     def begin_send(self, key):
         """Last check before calling a provider. Returns why not to send, or None.
 
-        Catches an incident, cancellation or recovery committed after the intent.
+        Catches whatever was committed after the intent: an incident, a cancellation
+        (of this task or an unconfirmed one of another), a recovery, or an approval
+        that expired. What happens after this check can no longer stop the send.
         """
         with self.tx() as db:
-            row = db.execute("SELECT a.status, a.role, t.state FROM attempts a JOIN tasks t "
-                             "ON t.task_id=a.task_id WHERE a.key=?", (key,)).fetchone()
+            row = db.execute("SELECT a.status, a.role, t.task_id, t.state, t.approval FROM attempts a "
+                             "JOIN tasks t ON t.task_id=a.task_id WHERE a.key=?", (key,)).fetchone()
             if row["status"] != "intent":
                 return "superseded"  # recovered elsewhere; leave that record alone
             problem = None
             if row["state"] != ("dispatched" if row["role"] == "execute" else "review"):
                 problem = "task was stopped before sending"
-            elif db.execute("SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
-                problem = "unacknowledged spend incident"
+            elif expired(json.loads(row["approval"]) if row["approval"] else None, self.clock()):
+                problem = "approval expired before sending"
+            else:
+                try:
+                    _refuse_activation(db, row["task_id"])
+                except IncidentOpen:
+                    problem = "unacknowledged spend incident"
+                except Unaccounted:
+                    problem = "a stopped task may still have a live job"
             if problem:
                 db.execute("UPDATE attempts SET status='withheld' WHERE key=?", (key,))
         return problem

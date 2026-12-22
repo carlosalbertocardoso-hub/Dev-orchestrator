@@ -1,1 +1,1 @@
-Initial authorized GPU benchmark; one run only on this marker change.
+Second pilot after credential normalization; authenticate before allocating GPU.

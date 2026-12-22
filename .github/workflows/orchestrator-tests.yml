@@ -1,0 +1,31 @@
+name: Orchestrator tests
+on:
+  pull_request:
+    paths:
+      - "orchestrator/**"
+      - "tests/orchestrator/**"
+      - ".github/workflows/orchestrator-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "orchestrator/**"
+      - "tests/orchestrator/**"
+      - ".github/workflows/orchestrator-tests.yml"
+permissions:
+  contents: read
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+          cache: false
+      - name: Run unit tests
+        run: python -m unittest discover -s tests/orchestrator -v
+      - name: Verify CLI entry point
+        run: python -m orchestrator --help

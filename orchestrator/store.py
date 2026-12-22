@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .task_spec import Budget, ProviderCost, TaskSpec, canonical_json
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2 added attempts.turns
 TERMINAL = frozenset({"completed", "blocked", "failed", "cancelled"})
 _STOP = {"blocked", "failed", "cancelled"}
 TRANSITIONS = {
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS attempts (
     role TEXT NOT NULL, number INTEGER NOT NULL, agent TEXT NOT NULL,
     status TEXT NOT NULL, job_id TEXT, session_id TEXT, report TEXT,
     signature TEXT, feedback TEXT, actual_cents INTEGER, subscription_units INTEGER,
+    turns INTEGER,
     started_at REAL NOT NULL, UNIQUE (task_id, role, number));
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY, task_id TEXT NOT NULL, at REAL NOT NULL,
@@ -45,6 +46,10 @@ CREATE TABLE IF NOT EXISTS incidents (
 
 class Conflict(Exception):
     """Somebody else changed the task first."""
+
+
+class IncidentOpen(Exception):
+    """An unacknowledged spend incident forbids reserving a new activation."""
 
 
 @dataclass(frozen=True)
@@ -74,8 +79,10 @@ class Store:
         db = sqlite3.connect(self.path, timeout=10)
         try:
             found = db.execute("PRAGMA user_version").fetchone()[0]
-            if found not in (0, SCHEMA_VERSION):
+            if found not in (0, 1, SCHEMA_VERSION):
                 raise ValueError("unsupported database schema version")
+            if found == 1:
+                db.execute("ALTER TABLE attempts ADD COLUMN turns INTEGER")
             db.executescript(_SCHEMA + f"PRAGMA user_version = {SCHEMA_VERSION};")
         finally:
             db.close()
@@ -131,6 +138,10 @@ class Store:
         spec = spec or task.spec
         version = task.version + 1
         with self.tx() as db:
+            # Same transaction as the intent, so no incident can slip in between.
+            if attempt and db.execute(
+                    "SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
+                raise IncidentOpen(task.task_id)
             changed = db.execute(
                 "UPDATE tasks SET spec=?, state=?, version=?, approval=?, reason=?, updated_at=? "
                 "WHERE task_id=? AND version=?",
@@ -167,10 +178,30 @@ class Store:
         with self.tx() as db:
             db.execute(f"UPDATE attempts SET {columns} WHERE key=?", (*values.values(), key))
 
-    def add_incident(self, key, cents):
+    def record_usage(self, key, *, actual_cents, subscription_units, turns):
+        """One transaction: a positive cost is never stored without its incident.
+
+        None is unknown and erases nothing; turns and cost never decrease.
+        """
         with self.tx() as db:
-            db.execute("INSERT OR IGNORE INTO incidents (attempt_key, actual_cents) VALUES (?,?)",
-                       (key, cents))
+            db.execute(
+                "UPDATE attempts SET actual_cents=MAX(COALESCE(actual_cents, ?1), COALESCE(?1, actual_cents)), "
+                "turns=MAX(COALESCE(turns, ?2), COALESCE(?2, turns)), "
+                "subscription_units=COALESCE(?3, subscription_units) WHERE key=?4",
+                (actual_cents, turns, subscription_units, key))
+            if actual_cents:
+                db.execute("INSERT OR IGNORE INTO incidents (attempt_key, actual_cents) VALUES (?,?)",
+                           (key, actual_cents))
+
+    def adopt_receipt(self, key, job_id, session_id):
+        """Keep a job id however late it arrives. Returns the status it replaced;
+        a finished status is never overwritten."""
+        with self.tx() as db:
+            before = db.execute("SELECT status FROM attempts WHERE key=?", (key,)).fetchone()[0]
+            after = "sent" if before in ("intent", "unknown", "not_found") else before  # still live
+            db.execute("UPDATE attempts SET status=?, job_id=?, session_id=? WHERE key=?",
+                       (after, job_id, session_id, key))
+        return before
 
     def open_incidents(self):
         with self.tx() as db:

@@ -134,7 +134,11 @@ El importe observado (`actual_cents`) se guarda aparte del consumo de suscripci�
 - El router recibe `context` según su longitud: hasta 4.000 caracteres `small`, hasta 20.000 `medium`, más `large`.
 - El router no escala de nivel entre reparaciones: se repite la ruta aprobada.
 - Con el catálogo actual, el desarrollo de dificultad o riesgo alto o crítico queda bloqueado: faltan rutas `high` verificadas para Claude Code y para la revisión de Codex.
-- El tiempo se mide desde el envío hasta la consulta; un resultado recogido tarde cuenta como timeout.
+- El tiempo se mide desde el envío hasta que responde la consulta; no incluye la verificación local.
+- `max_turns` es un presupuesto por tarea: suma ejecuciones, reparaciones y revisión. Cada petición recibe lo que queda. Se comprueba también en informes `running`; un valor desconocido no cuenta como cero y, si un intento terminado no informó turnos, no hay más activaciones.
+- Un resultado cuenta como tardío si el reloj, leído después de `poll`, supera el plazo; se conserva como evidencia.
+- El bloqueo por incidente se comprueba en la misma transacción que reserva el envío. No detiene un envío ya reservado.
+- Una cancelación sin evidencia queda pendiente; `cancel` o `recover` la reintentan. No se da por cancelado nada que el adaptador no confirme.
 - Turnos no informados bloquean. El control de rutas cambiadas se basa en lo que declara el adaptador: **no es un sandbox**.
 - `sandbox`, `writable_paths`, `network` y `secrets` en `Request` son requisitos para adaptadores futuros; nada los impone todavía.
 - La detección de secretos es heurística. La base de datos guarda la `TaskSpec` en claro y no está cifrada.

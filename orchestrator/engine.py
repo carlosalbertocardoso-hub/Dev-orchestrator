@@ -14,7 +14,7 @@ from .policies import _path, validate
 from .prompt_compiler import compile_prompt
 from .redaction import has_secret, redact
 from .router import load_catalog, route
-from .store import TERMINAL, Conflict, Store, load_spec
+from .store import TERMINAL, Conflict, IncidentOpen, Store, load_spec
 from .task_spec import Limits, TaskSpec, canonical_json
 
 _REPORT_STATUS = ("running", "succeeded", "failed", "cancelled")
@@ -248,27 +248,46 @@ class Engine:
             if len(done) >= min(spec.max_iterations, self.limits.max_iterations):
                 return self.store.move(task, "failed", reason="iteration limit reached")
             attempt = self._attempt(task_id, "execute", len(done) + 1, gate["result"].recipient)
+            used = self._turns_used(task_id)
+            if used is None:
+                return self._block(task, "earlier turn usage is unknown")
+            if used >= spec.max_turns:
+                return self._block(task, "turn budget exhausted")
             task = self.store.move(task, "dispatched", attempt=attempt,
                                    detail={"key": attempt["key"], "digest": gate["digest"],
                                            "prompt_version": spec.prompt_version,
                                            "catalog_version": self.catalog.get("version")})
         except Conflict:
             return self.store.get(task_id)
+        except IncidentOpen:
+            return self._settle_block(task, "unacknowledged spend incident")
         feedback = done[-1]["feedback"] if done else None
-        return self._send(task, attempt, spec, gate["result"], feedback)
+        return self._send(task, attempt, spec, gate["result"], feedback,
+                          turns_left=spec.max_turns - used)
 
     @staticmethod
     def _attempt(task_id, role, number, agent):
         return {"key": f"{task_id}:{role}:{number}", "role": role, "number": number, "agent": agent}
 
-    def _send(self, task, attempt, spec, result, feedback, review_of=None):
+    def _turns_used(self, task_id, excluding=None):
+        """Turns across all attempts of the task, or None if a finished one is unknown."""
+        total = 0
+        for attempt in self.store.attempts(task_id):
+            if attempt["key"] == excluding:
+                continue
+            if attempt["turns"] is None and attempt["status"] in ("succeeded", "failed"):
+                return None
+            total += attempt["turns"] or 0
+        return total
+
+    def _send(self, task, attempt, spec, result, feedback, review_of=None, *, turns_left):
         """The intent is already durable. Call the adapter exactly once."""
         key, adapter = attempt["key"], self.adapters[attempt["agent"]]
         write = "write" in spec.permissions and attempt["role"] == "execute"
         request = Request(
             key=key, agent=attempt["agent"], role=attempt["role"], prompt=result.prompt,
             fingerprint=result.fingerprint, repository=spec.repository, branch=spec.branch,
-            base_sha=spec.base_sha, max_turns=spec.max_turns, timeout_seconds=spec.timeout_seconds,
+            base_sha=spec.base_sha, max_turns=turns_left, timeout_seconds=spec.timeout_seconds,
             writable_paths=spec.allowed_paths if write else (),
             excluded_paths=spec.excluded_paths, verification_commands=spec.verification_commands,
             feedback=feedback, review_of=review_of, sandbox="workspace-write" if write else "read-only",
@@ -284,19 +303,20 @@ class Engine:
             self.store.set_attempt(key, status="unknown")
             return self._settle(task, "dispatch_unknown",
                                 reason=f"ambiguous dispatch ({type(error).__name__})")
-        # "not_found" means a reconciliation gave up on this activation meanwhile.
-        superseded = any(a["key"] == key and a["status"] == "not_found"
-                         for a in self.store.attempts(task.task_id))
-        self.store.set_attempt(key, status="sent", job_id=receipt.job_id,
-                               session_id=receipt.session_id)
+        before = self.store.adopt_receipt(key, receipt.job_id, receipt.session_id)
         state = "running" if attempt["role"] == "execute" else "review"
         moved = self._settle(task, state, detail={"key": key, "job_id": receipt.job_id,
                                                   "session_id": receipt.session_id})
-        # Cancelled, or given up as never accepted, while we were still sending.
-        if superseded or moved.state in TERMINAL or moved.state == "awaiting_approval":
-            self._stop_job(moved.task_id,
-                           next(a for a in self.store.attempts(moved.task_id) if a["key"] == key))
-        return moved
+        return self._compensate(moved, key, superseded=before == "not_found")
+
+    def _compensate(self, task, key, *, superseded):
+        """Stop a job whose receipt arrived after the task gave up on it: cancelled,
+        stopped, or (superseded) already declared never accepted."""
+        if superseded or task.state in TERMINAL or task.state == "awaiting_approval":
+            attempt = next(a for a in self.store.attempts(task.task_id) if a["key"] == key)
+            if attempt["status"] == "sent":
+                self._stop_job(task.task_id, attempt)
+        return task
 
     def _settle(self, task, state, **changes):
         try:
@@ -336,50 +356,60 @@ class Engine:
 
     def _poll(self, task, attempt):
         """Return (task, report). report is None when the step is already settled."""
-        late = self.clock() - attempt["started_at"] > task.spec.timeout_seconds
+        def late():  # read the clock after the adapter answered, not before
+            return self.clock() - attempt["started_at"] > task.spec.timeout_seconds
+
         try:
             report = self.adapters[attempt["agent"]].poll(attempt["job_id"])
         except Exception as error:
-            if late:
+            if late():
                 return self._block(task, "timeout; job state unknown", state="failed"), None
             self.store.note(task.task_id, "poll_error", {"error": type(error).__name__})
             return task, None
+        overdue = late()
         if not _well_formed(report):
             return self._block(task, "malformed adapter report"), None
         # Record what was spent before judging anything else.
         self._record_usage(attempt["key"], report)
+        if report.status != "running":  # finished: there is nothing left to cancel
+            self.store.set_attempt(attempt["key"], status=report.status)
+        if overdue:
+            self.store.note(task.task_id, "late_report", {
+                "key": attempt["key"], "status": report.status, "turns": report.turns,
+                "actual_cents": report.actual_cents, "approved": report.approved,
+                "evidence": [redact(e) for e in report.evidence]})
         if report.actual_cents:
             return self._block(task, "spend incident: observed cost exceeds policy"), None
-        if late:
+        if overdue:
             return self._block(task, "timeout", state="failed"), None
-        if report.status == "running":
-            return task, None
-        self.store.set_attempt(attempt["key"], status=report.status)
         if report.status == "cancelled":
             return self.store.move(task, "failed", reason="job was cancelled by the provider"), None
-        problem = self._problem(task.spec, attempt["role"], report)
+        problem = self._problem(task.spec, attempt, report)
         if problem:
-            return self.store.move(task, "blocked", reason=problem), None
+            return self._block(task, problem), None
+        if report.status == "running":
+            return task, None
         return task, report
 
     def _record_usage(self, key, report):
         """Store what was observed; unknown (None) never erases an earlier figure."""
-        seen = {name: getattr(report, name) for name in ("actual_cents", "subscription_units")
-                if getattr(report, name) is not None}
-        if seen:
-            self.store.set_attempt(key, **seen)
-        if report.actual_cents:
-            self.store.add_incident(key, report.actual_cents)
+        self.store.record_usage(key, actual_cents=report.actual_cents,
+                                subscription_units=report.subscription_units, turns=report.turns)
 
-    def _problem(self, spec, role, report):
-        """Checks on what the adapter reports. Self-reported, so not a sandbox."""
+    def _problem(self, spec, attempt, report):
+        """Checks on what the adapter reports, also while running. Only known values
+        can break a limit. Self-reported, so not a sandbox."""
         succeeded = report.status == "succeeded"
-        # A failed job may omit SHA and turns, but may not break a limit or the scope.
+        # An unfinished or failed job may omit SHA and turns.
         if (succeeded or report.base_sha) and report.base_sha != spec.base_sha:
             return "result was produced from a different SHA"
-        if (succeeded and report.turns is None) or (report.turns or 0) > spec.max_turns:
-            return "turn limit exceeded or not verifiable"
-        if role == "review" or "write" not in spec.permissions:
+        if succeeded and report.turns is None:
+            return "turn limit not verifiable"
+        if report.turns is not None:
+            earlier = self._turns_used(attempt["task_id"], excluding=attempt["key"])
+            if earlier is None or earlier + report.turns > spec.max_turns:
+                return "turn limit exceeded or not verifiable"
+        if attempt["role"] == "review" or "write" not in spec.permissions:
             return "read-only work reported changes" if report.changed_paths else None
         if not all(_path(p) and _within(p, spec.allowed_paths) and not _within(p, spec.excluded_paths)
                    for p in report.changed_paths):
@@ -426,11 +456,18 @@ class Engine:
                 blockers = ["approval invalidated before review"]
             if blockers:
                 return self.store.move(task, "blocked", reason="; ".join(blockers))
+            used = self._turns_used(task.task_id)
+            if used is None or used >= task.spec.max_turns:
+                return self.store.move(task, "blocked", reason="turn budget exhausted"
+                                       if used is not None else "earlier turn usage is unknown")
             attempt = self._attempt(task.task_id, "review", number, gate["review"].recipient)
-            task = self.store.move(task, "review", attempt=attempt, detail={"key": attempt["key"]})
+            try:
+                task = self.store.move(task, "review", attempt=attempt, detail={"key": attempt["key"]})
+            except IncidentOpen:
+                return self.store.move(task, "blocked", reason="unacknowledged spend incident")
             execution = self.store.attempts(task.task_id, "execute")[-1]
             return self._send(task, attempt, review_spec(task.spec), gate["review"], None,
-                              execution["job_id"])
+                              execution["job_id"], turns_left=task.spec.max_turns - used)
         attempt = current[0]
         if not attempt["job_id"]:
             return task  # interrupted while sending: needs recover()
@@ -477,20 +514,36 @@ class Engine:
                             {"key": attempt["key"], "error": type(error).__name__})
             return
         self._record_usage(attempt["key"], report)
-        self.store.note(task_id, "cancel", {"key": attempt["key"], "status": report.status})
+        detail = {"key": attempt["key"], "job_id": attempt["job_id"], "status": report.status}
+        if report.status == "running":  # no evidence it stopped: keep it pending
+            self.store.note(task_id, "cancel_unconfirmed", detail)
+            return
+        self.store.set_attempt(attempt["key"], status=report.status)
+        self.store.note(task_id, "cancel", detail)
+
+    def _stop_pending(self, task_id):
+        """Retry cancellations that have not been confirmed."""
+        for attempt in self.store.attempts(task_id):
+            if attempt["status"] == "sent":
+                self._stop_job(task_id, attempt)
 
     def _block(self, task, reason, *, state="blocked"):
         """Stop the task and ask the provider to stop any job still in flight."""
         task = self.store.move(task, state, reason=reason)
-        for attempt in self.store.attempts(task.task_id):
-            if attempt["status"] == "sent":
-                self._stop_job(task.task_id, attempt)
+        self._stop_pending(task.task_id)
         return task
+
+    def _settle_block(self, task, reason):
+        try:
+            return self._block(task, reason)
+        except Conflict:
+            return self.store.get(task.task_id)
 
     def cancel(self, task_id, by):
         for _ in range(3):
             task = self.store.get(task_id)
             if task.state in TERMINAL:
+                self._stop_pending(task_id)
                 return task
             try:
                 task = self.store.move(task, "cancelled", reason=f"cancelled by {redact(by)}")
@@ -505,6 +558,8 @@ class Engine:
     def recover(self, task_id):
         """Call after a restart, when no other process is sending this task."""
         task = self.store.get(task_id)
+        if task.state in TERMINAL:
+            self._stop_pending(task_id)
         attempts = self.store.attempts(task_id)
         if task.state not in ("dispatched", "review") or not attempts:
             return task
@@ -528,9 +583,15 @@ class Engine:
     def reconcile(self, task_id, by):
         """Ask the provider about an ambiguous activation. Never resends by itself."""
         task = self.store.get(task_id)
-        if task.state != "dispatch_unknown":
+        attempts = self.store.attempts(task_id)
+        # A stopped task may still have an activation nobody has identified yet.
+        orphan = (task.state in TERMINAL and attempts and not attempts[-1]["job_id"]
+                  and attempts[-1]["status"] in ("intent", "unknown"))
+        if task.state != "dispatch_unknown" and not orphan:
+            if task.state in TERMINAL:
+                self._stop_pending(task_id)
             return task
-        attempt = self.store.attempts(task_id)[-1]
+        attempt = attempts[-1]
         try:
             receipt = self.adapters[attempt["agent"]].find(attempt["key"])
             if receipt is not None and (type(receipt) is not Receipt or not receipt.job_id):
@@ -541,10 +602,18 @@ class Engine:
         detail = {"key": attempt["key"], "by": redact(by), "found": receipt is not None}
         try:
             if receipt:
-                self.store.set_attempt(attempt["key"], status="sent", job_id=receipt.job_id,
-                                       session_id=receipt.session_id)
+                before = self.store.adopt_receipt(attempt["key"], receipt.job_id, receipt.session_id)
                 state = "running" if attempt["role"] == "execute" else "review"
-                return self.store.move(task, state, detail=detail)
+                if not orphan:
+                    try:
+                        return self.store.move(task, state, detail=detail)
+                    except Conflict:
+                        pass
+                self.store.note(task_id, "late_receipt", dict(detail, job_id=receipt.job_id))
+                return self._compensate(self.store.get(task_id), attempt["key"],
+                                        superseded=before == "not_found")
+            if orphan:  # not found proves nothing while a send may still be in flight
+                return task
             self.store.set_attempt(attempt["key"], status="not_found")
             if attempt["role"] == "review":
                 return self.store.move(task, "blocked", detail=detail,

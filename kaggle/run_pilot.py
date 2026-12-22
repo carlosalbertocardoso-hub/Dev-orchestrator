@@ -12,18 +12,59 @@ def cli(*args):
     result = subprocess.run(["kaggle", *args], text=True, capture_output=True,
                             timeout=90, check=False)
     if result.returncode:
-        raise RuntimeError(f"Kaggle {args[0]} command failed (exit {result.returncode}).")
+        detail = (result.stdout + "\n" + result.stderr).lower()
+        if "malformed" in detail or "legacy api key" in detail:
+            reason = "credential format rejected"
+        elif "authentication required" in detail or "invalid credentials" in detail:
+            reason = "credentials not accepted"
+        elif re.search(r"\b(401|403)\b", detail):
+            reason = "HTTP authentication or permission denied"
+        elif "certificate" in detail or "connection" in detail or "timeout" in detail:
+            reason = "network or TLS connection failed"
+        else:
+            reason = "unclassified CLI error"
+        # Never emit raw CLI output for a failed authenticated request.
+        raise RuntimeError(f"Kaggle {args[0]}: {reason} (exit {result.returncode}).")
     return result.stdout
 
+def normalize_credentials():
+    raw = os.environ.get("KAGGLE_API_TOKEN", "").strip()
+    if not raw:
+        raise SystemExit("AUTH_MISSING: repository secret KAGGLE_API_TOKEN is empty.")
+    wrapped = re.fullmatch(r'(?:export\s+)?KAGGLE_API_TOKEN\s*=\s*["\x27]?(KGAT_[0-9A-Fa-f]{32})["\x27]?', raw)
+    if wrapped:
+        raw = wrapped.group(1)
+    elif len(raw) > 1 and raw[0] == raw[-1] and raw[0] in ('"', "'"):
+        raw = raw[1:-1].strip()
+    if re.fullmatch(r"KGAT_[0-9A-Fa-f]{32}", raw):
+        os.environ["KAGGLE_API_TOKEN"] = raw
+        print("AUTH_FORMAT_OK: Kaggle access token.")
+        return
+    if raw.startswith("{"):
+        try:
+            creds = json.loads(raw)
+            username, key = creds.get("username"), creds.get("key")
+            if isinstance(username, str) and re.fullmatch(r"[A-Za-z0-9_-]+", username) and isinstance(key, str) and re.fullmatch(r"[0-9A-Fa-f]{32}", key):
+                os.environ["KAGGLE_USERNAME"] = username
+                os.environ["KAGGLE_KEY"] = key
+                del os.environ["KAGGLE_API_TOKEN"]
+                print("AUTH_FORMAT_OK: legacy JSON credentials.")
+                return
+        except (ValueError, AttributeError):
+            pass
+    raise SystemExit("AUTH_BAD_FORMAT: use the complete KGAT_ token, not its label, a partial key or an unrelated value.")
+
 def main():
-    if not os.environ.get("KAGGLE_API_TOKEN"):
-        raise SystemExit("Configure repository secret KAGGLE_API_TOKEN.")
-    # The official CLI resolves the authenticated username from the API token.
-    # Do not print or persist the raw configuration output.
+    normalize_credentials()
+    out = Path("results")
+    out.mkdir(exist_ok=True)
+    quota = cli("quota")
+    (out / "quota-before.txt").write_text(quota)
+    print("AUTH_OK: authenticated quota request succeeded.")
     config = cli("config", "view")
     match = re.search(r"(?im)^\s*(?:-\s*)?username\s*:\s*([A-Za-z0-9_-]+)\s*$", config)
     if not match:
-        raise SystemExit("Could not resolve the Kaggle username from the token.")
+        raise SystemExit("AUTH_OK but automatic username resolution failed.")
     owner = match.group(1)
     accelerator = os.environ.get("ACCELERATOR", "gpu")
     if accelerator not in ("cpu", "gpu"):
@@ -34,9 +75,6 @@ def main():
         raise SystemExit("Invalid run identifier")
     slug = f"dev-orchestrator-pilot-{run}-{attempt}"
     ref = f"{owner}/{slug}"
-    out = Path("results")
-    out.mkdir(exist_ok=True)
-    (out / "quota-before.txt").write_text(cli("quota"))
     try:
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
@@ -46,7 +84,10 @@ def main():
                     "enable_gpu": accelerator == "gpu", "enable_internet": False,
                     "dataset_sources": [], "competition_sources": [], "kernel_sources": []}
             (folder / "kernel-metadata.json").write_text(json.dumps(meta))
-            response = cli("kernels", "push", "-p", tmp, "--timeout", "300")
+            args = ["kernels", "push", "-p", tmp, "--timeout", "300"]
+            if accelerator == "gpu":
+                args += ["--accelerator", "NvidiaTeslaT4"]
+            response = cli(*args)
             if "error" in response.lower():
                 raise RuntimeError("Kaggle rejected the notebook push; inspect Kaggle account.")
         deadline = time.monotonic() + 900

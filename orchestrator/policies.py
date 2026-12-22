@@ -1,0 +1,87 @@
+"""Static checks only. Paths denote literal repository-relative subtrees."""
+
+import re
+from dataclasses import fields
+
+from .task_spec import Budget, TaskSpec
+
+
+def _text(value):
+    return type(value) is str and bool(value.strip()) and value.isprintable()
+
+
+def _path(value):
+    return all(
+        re.fullmatch(r"[a-zA-Z0-9_.-]+", part)
+        and part not in (".", "..") and part.lower() != ".git"
+        for part in value.split("/")
+    )
+
+
+def validate(spec: TaskSpec, *, claude_available=False):
+    """Return stable diagnostics without echoing untrusted values."""
+    if type(spec) is not TaskSpec:
+        return ("invalid TaskSpec",)
+    errors = []
+    for field in fields(spec):
+        value = getattr(spec, field.name)
+        if field.type is str:
+            valid = _text(value)
+        elif field.type is int:
+            valid = type(value) is int and 0 < value <= 2**63 - 1
+        elif field.type is Budget:
+            valid = type(value) is Budget and all(
+                (amount is None and name != "api_budget_cents")
+                or (type(amount) is int and 0 <= amount <= 2**63 - 1)
+                for name, amount in vars(value).items()
+            )
+        else:
+            valid = (type(value) is tuple and all(map(_text, value))
+                     and (value or field.name == "excluded_paths"))
+        if not valid:
+            errors.append("invalid " + field.name)
+    if errors:
+        return tuple(errors)
+
+    if spec.task_type not in ("development", "review"):
+        errors.append("unsupported task_type")
+    if spec.complexity not in ("low", "medium", "high"):
+        errors.append("invalid complexity")
+    if spec.risk not in ("low", "medium", "high", "critical"):
+        errors.append("invalid risk")
+    if (spec.executor, spec.reviewer, spec.coordinator) != ("claude-code", "codex", "dot"):
+        errors.append("invalid roles")
+    if spec.task_type == "development" and claude_available is not True:
+        errors.append("Claude Code unavailable")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+", spec.repository) or not _path(spec.repository):
+        errors.append("invalid repository")
+    if (not _path(spec.branch) or spec.branch.startswith("-") or ".." in spec.branch
+            or spec.branch.endswith(".") or any(
+                p.startswith(".") or p.endswith(".lock") for p in spec.branch.split("/")
+            )):
+        errors.append("invalid branch")
+    if not re.fullmatch(r"[a-f0-9]{40}", spec.base_sha) or not spec.base_sha.strip("0"):
+        errors.append("invalid base_sha")
+    if not all(map(_path, spec.allowed_paths + spec.excluded_paths)):
+        errors.append("unsafe path")
+    # Narrow exclusions carve out exceptions. An excluded parent wins.
+    if any((path + "/").startswith(excluded + "/")
+           for path in spec.allowed_paths for excluded in spec.excluded_paths):
+        errors.append("allowed path is excluded")
+    permissions = set(spec.permissions)
+    expected = {"read", "write"} if spec.task_type == "development" else {"read"}
+    if permissions != expected:
+        errors.append("incompatible permissions")
+    restrictions = {rule.strip().casefold() for rule in spec.restrictions}
+    if "write" in permissions and restrictions & {"read-only", "no write", "no edits"}:
+        errors.append("read-only restriction conflicts with write")
+    if permissions.intersection(restrictions):
+        errors.append("permission explicitly forbidden")
+    capabilities = {item.strip().casefold() for item in spec.required_capabilities}
+    if capabilities & {"push", "merge", "commit", "deploy", "secrets", "paid-api"}:
+        errors.append("prohibited capability")
+    if spec.task_type == "review" and "write" in capabilities:
+        errors.append("review requires write")
+    if spec.budget.api_budget_cents or spec.budget.additional_usage_cents or spec.budget.api_used_cents:
+        errors.append("paid usage prohibited")
+    return tuple(errors)

@@ -1,0 +1,2 @@
+Claude Code | Implementation
+Implement the objective within authorized paths. Verify each criterion and report changed files, evidence, exit codes and blockers to Dot for independent Codex review.

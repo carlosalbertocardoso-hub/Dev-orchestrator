@@ -67,6 +67,8 @@ class TaskSpec:
     artifact_references: tuple[str, ...] = ()
     preferred_model: str | None = None
     fallback_policy: str = "block"
+    traits: tuple[str, ...] = ()
+    xhigh_justification: str | None = None
     provider_costs: tuple[ProviderCost, ...] = tuple(map(ProviderCost, PROVIDERS))
     permissions: tuple[str, ...] = ("read",)
     budget: Budget = Budget()

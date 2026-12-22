@@ -11,8 +11,8 @@ from .task_spec import Limits, TaskSpec, canonical_json
 MAX_REVISIONS = 2
 RECIPIENTS = {"development": "claude-code", "review": "codex"}
 SECTIONS = {
-    "Assignment": "task_id prompt_version task_type objective context complexity risk impact reversibility",
-    "Roles": "coordinator executor reviewer required_capabilities preferred_model fallback_policy",
+    "Assignment": "task_id prompt_version task_type objective context complexity risk impact reversibility traits",
+    "Roles": "coordinator executor reviewer required_capabilities preferred_model fallback_policy xhigh_justification",
     "Scope": "repository branch base_sha allowed_paths excluded_paths permissions restrictions artifact_references",
     "Acceptance": "expected_result acceptance_criteria verification_commands",
     "Limits": "budget provider_costs max_turns timeout_seconds max_iterations stop_conditions",

@@ -300,8 +300,14 @@ class RepairTests(Base):
         self.verifier.verdicts = [failing("a"), failing("b"), failing("c"), PASS]
         self.approved()
         task = self.engine.run("T-1")
+        # Two failures raise the model, so the third attempt needs a new approval.
+        self.assertEqual((task.state, task.approval), ("awaiting_approval", None))
+        self.assertEqual(self.calls(), (2, 0))
+        self.engine.approve("T-1", self.approval())
+        task = self.engine.run("T-1")
         self.assertEqual((task.state, task.reason), ("failed", "iteration limit reached"))
         self.assertEqual(self.calls(), (3, 0))
+        self.assertEqual([r.effort for r in self.claude.requests], ["medium", "medium", "high"])
         self.assertEqual([r.feedback for r in self.claude.requests], [None, "a", "b"])
 
     def test_lower_trusted_limit(self):

@@ -3,6 +3,7 @@
 import re
 from dataclasses import fields
 
+from .model_policy import TRAITS
 from .task_spec import (MAX_ITERATIONS, MAX_TIMEOUT_SECONDS, MAX_TURNS, PROVIDERS,
                         Budget, Limits, ProviderCost, TaskSpec)
 
@@ -57,7 +58,7 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
             valid = _multiline(value)
         elif field.type is str:
             valid = _text(value)
-        elif field.name == "preferred_model":
+        elif field.name in ("preferred_model", "xhigh_justification"):
             valid = value is None or _text(value)
         elif field.name == "provider_costs":
             valid = type(value) is tuple and all(
@@ -75,7 +76,7 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
             )
         else:
             valid = (type(value) is tuple and all(map(_text, value))
-                     and (value or field.name in ("excluded_paths", "artifact_references")))
+                     and (value or field.name in ("excluded_paths", "artifact_references", "traits")))
         if not valid:
             errors.append("invalid " + field.name)
     if errors:
@@ -86,6 +87,9 @@ def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
             errors.append(name + " exceeds limit")
     if spec.reversibility not in REVERSIBILITY:
         errors.append("invalid reversibility")
+    traits = set(spec.traits)
+    if traits - TRAITS or ("mechanical" in traits and len(traits) > 1):
+        errors.append("invalid traits")
     if spec.fallback_policy not in FALLBACK_POLICIES:
         errors.append("invalid fallback_policy")
     pattern = MODEL_PATTERNS.get(spec.task_type)

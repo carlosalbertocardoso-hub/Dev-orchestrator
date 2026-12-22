@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .task_spec import Budget, ProviderCost, TaskSpec, canonical_json
 
-SCHEMA_VERSION = 2  # 2 added attempts.turns
+SCHEMA_VERSION = 3  # 2 added attempts.turns, 3 added nonces
 TERMINAL = frozenset({"completed", "blocked", "failed", "cancelled"})
 _STOP = {"blocked", "failed", "cancelled"}
 TRANSITIONS = {
@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE TABLE IF NOT EXISTS incidents (
     id INTEGER PRIMARY KEY, attempt_key TEXT NOT NULL UNIQUE, actual_cents INTEGER NOT NULL,
     acknowledged_by TEXT);
+CREATE TABLE IF NOT EXISTS nonces (nonce TEXT PRIMARY KEY, action TEXT NOT NULL, at REAL NOT NULL);
 """
 
 
@@ -50,6 +51,17 @@ class Conflict(Exception):
 
 class IncidentOpen(Exception):
     """An unacknowledged spend incident forbids reserving a new activation."""
+
+
+class Unaccounted(Exception):
+    """A stopped task may still have a live job, so nothing new may start."""
+
+
+class Replayed(Exception):
+    """This operator credential was already used."""
+
+
+_LIVE = ("intent", "unknown", "sent")
 
 
 @dataclass(frozen=True)
@@ -79,7 +91,7 @@ class Store:
         db = sqlite3.connect(self.path, timeout=10)
         try:
             found = db.execute("PRAGMA user_version").fetchone()[0]
-            if found not in (0, 1, SCHEMA_VERSION):
+            if found not in (0, 1, 2, SCHEMA_VERSION):
                 raise ValueError("unsupported database schema version")
             if found == 1:
                 db.execute("ALTER TABLE attempts ADD COLUMN turns INTEGER")
@@ -129,7 +141,8 @@ class Store:
         return Task(task_id, load_spec(row["spec"]), row["state"], row["version"],
                     approval, row["reason"])
 
-    def move(self, task, state, *, detail=None, reason=None, approval=..., spec=None, attempt=None):
+    def move(self, task, state, *, detail=None, reason=None, approval=..., spec=None, attempt=None,
+             nonce=None):
         """Compare-and-swap on the version. A new attempt is inserted atomically."""
         allowed = TRANSITIONS.get(task.state, set()) | (_STOP | {task.state})
         if task.state in TERMINAL or state not in allowed:
@@ -142,6 +155,12 @@ class Store:
             if attempt and db.execute(
                     "SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
                 raise IncidentOpen(task.task_id)
+            if attempt and db.execute(
+                    "SELECT 1 FROM attempts a JOIN tasks t ON t.task_id=a.task_id WHERE "
+                    "t.state IN ('completed','blocked','failed','cancelled') AND "
+                    "a.status IN ('intent','unknown','sent') LIMIT 1").fetchone():
+                raise Unaccounted(task.task_id)
+            self._consume(db, nonce, state)
             changed = db.execute(
                 "UPDATE tasks SET spec=?, state=?, version=?, approval=?, reason=?, updated_at=? "
                 "WHERE task_id=? AND version=?",
@@ -162,6 +181,45 @@ class Store:
             info = dict(detail or {}, reason=reason) if reason else dict(detail or {})
             self._event(db, task.task_id, kind, state, version, info)
         return Task(task.task_id, spec, state, version, approval, reason)
+
+    def _consume(self, db, nonce, action):
+        if nonce is None:
+            return
+        try:
+            db.execute("INSERT INTO nonces VALUES (?,?,?)", (nonce, action, self.clock()))
+        except sqlite3.IntegrityError:
+            raise Replayed("credential already used") from None
+
+    def begin_send(self, key):
+        """Last check before calling a provider. Returns why not to send, or None.
+
+        Catches an incident, cancellation or recovery committed after the intent.
+        """
+        with self.tx() as db:
+            row = db.execute("SELECT a.status, a.role, t.state FROM attempts a JOIN tasks t "
+                             "ON t.task_id=a.task_id WHERE a.key=?", (key,)).fetchone()
+            if row["status"] != "intent":
+                return "superseded"  # recovered elsewhere; leave that record alone
+            problem = None
+            if row["state"] != ("dispatched" if row["role"] == "execute" else "review"):
+                problem = "task was stopped before sending"
+            elif db.execute("SELECT 1 FROM incidents WHERE acknowledged_by IS NULL LIMIT 1").fetchone():
+                problem = "unacknowledged spend incident"
+            if problem:
+                db.execute("UPDATE attempts SET status='withheld' WHERE key=?", (key,))
+        return problem
+
+    def confirm_stopped(self, task_id, by, nonce=None):
+        """A person checked the provider: close what this package cannot observe."""
+        with self.tx() as db:
+            self._consume(db, nonce, "confirm_stopped")
+            keys = [r["key"] for r in db.execute(
+                "SELECT * FROM attempts WHERE task_id=? ORDER BY rowid", (task_id,))
+                if r["status"] in _LIVE]
+            for key in keys:
+                db.execute("UPDATE attempts SET status='operator_stopped' WHERE key=?", (key,))
+                self._attempt_event(db, key, "operator_stopped", {"key": key, "by": by})
+        return keys
 
     def note(self, task_id, kind, detail):
         with self.tx() as db:
@@ -202,12 +260,12 @@ class Store:
         db.execute(
             "INSERT INTO incidents (attempt_key, actual_cents) VALUES (?,?) ON CONFLICT(attempt_key) "
             "DO UPDATE SET actual_cents=excluded.actual_cents, acknowledged_by=NULL", (key, total))
-        self._incident_event(db, key, "incident_increased" if row else "incident_opened", {
+        self._attempt_event(db, key, "incident_increased" if row else "incident_opened", {
             "key": key, "actual_cents": total,
             **({"previous_cents": row["actual_cents"],
                 "previously_acknowledged_by": row["acknowledged_by"]} if row else {})})
 
-    def _incident_event(self, db, key, kind, detail):
+    def _attempt_event(self, db, key, kind, detail):
         task = db.execute("SELECT t.task_id, t.state, t.version FROM tasks t "
                           "JOIN attempts a ON a.task_id=t.task_id WHERE a.key=?", (key,)).fetchone()
         self._event(db, task["task_id"], kind, task["state"], task["version"], detail)
@@ -217,7 +275,7 @@ class Store:
         a finished status is never overwritten."""
         with self.tx() as db:
             before = db.execute("SELECT status FROM attempts WHERE key=?", (key,)).fetchone()[0]
-            after = "sent" if before in ("intent", "unknown", "not_found") else before  # still live
+            after = "sent" if before in _LIVE + ("not_found", "operator_stopped") else before
             db.execute("UPDATE attempts SET status=?, job_id=?, session_id=? WHERE key=?",
                        (after, job_id, session_id, key))
         return before
@@ -227,15 +285,16 @@ class Store:
             rows = db.execute("SELECT * FROM incidents WHERE acknowledged_by IS NULL ORDER BY id")
             return [dict(r) for r in rows]
 
-    def acknowledge(self, incident_id, by, actual_cents):
+    def acknowledge(self, incident_id, by, actual_cents, nonce=None):
         """Acknowledge exactly the amount the person saw. False if it no longer matches."""
         with self.tx() as db:
             row = db.execute("SELECT attempt_key FROM incidents WHERE id=? AND actual_cents=? "
                              "AND acknowledged_by IS NULL", (incident_id, actual_cents)).fetchone()
             if not row:
                 return False
+            self._consume(db, nonce, "acknowledge_incident")
             db.execute("UPDATE incidents SET acknowledged_by=? WHERE id=?", (by, incident_id))
-            self._incident_event(db, row["attempt_key"], "incident_acknowledged", {
+            self._attempt_event(db, row["attempt_key"], "incident_acknowledged", {
                 "key": row["attempt_key"], "actual_cents": actual_cents, "by": by})
         return True
 

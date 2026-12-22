@@ -12,7 +12,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_missing_fields(self):
         for field in fields(TaskSpec):
-            if field.name != "preferred_model":  # optional
+            if field.name not in ("preferred_model", "xhigh_justification"):  # optional
                 self.check_blocked(**{field.name: None})
         self.check_blocked(expected_result=" ")
         self.check_blocked(objective=" ")

@@ -119,7 +119,7 @@ Las aprobaciones de la demo son simuladas.
 
 ### Aprobación
 
-Siempre es necesaria. Se liga a un digest de `task_id`, fingerprints de ejecución y revisión, agente, rutas del router, alcance, SHA y presupuesto. Si algo cambia, deja de valer. Como la cuota no es observable, exige `accept_unknown_usage`. El riesgo `critical` o la reversibilidad `irreversible` exigen además una persona y `authorize_high_impact`. El motor **no autentica** a quien aprueba: confía en el llamador.
+Siempre es necesaria. Se liga a un digest de `task_id`, fingerprints de ejecución y revisión, agente, rutas del router, alcance, SHA y presupuesto. Si algo cambia, deja de valer. Como la cuota no es observable, exige `accept_unknown_usage`. El riesgo `critical` o la reversibilidad `irreversible` exigen además una persona y `authorize_high_impact`. Sin `operators` (solo simulación) el motor **no autentica** a quien aprueba: confía en el llamador. Ver Fase 2C.
 
 ### Reinicio y concurrencia
 
@@ -129,21 +129,34 @@ El intento se guarda en SQLite antes de llamar al adaptador, con clave única y 
 
 El importe observado (`actual_cents`) se guarda aparte del consumo de suscripción y de las estimaciones; `null` = desconocido. Un importe mayor que 0 crea un incidente, bloquea la tarea y **bloquea toda activación nueva** hasta que una persona lo reconozca. El reconocimiento vale solo para el importe visto (`acknowledge_incident(..., actual_cents=...)`): si el gasto del intento sube, el incidente se reabre y vuelve a bloquear; repetir el mismo importe o uno menor no lo reabre. No autoriza gasto adicional. Una tarea cuya `TaskSpec` ya registra gasto se bloquea.
 
-### Requisito pendiente antes de cualquier despacho real
+### Límite de la verificación local
 
-`timeout_seconds` cubre el envío y la recogida del resultado, **no la verificación local**: un verificador lento no se interrumpe y la tarea puede completarse después del plazo. Antes de conectar un adaptador o verificador real hay que acotar también ese tiempo.
+`timeout_seconds` cubre también la verificación, y `verify_timeout_seconds` (60 s por defecto) la acota aparte. Un veredicto tardío se descarta y la tarea falla. Python no puede matar el hilo: un verificador real debe ejecutarse además en un proceso aislado que se pueda terminar.
 
 ### Supuestos y límites
 
 - El router recibe `context` según su longitud: hasta 4.000 caracteres `small`, hasta 20.000 `medium`, más `large`.
-- El router no escala de nivel entre reparaciones: se repite la ruta aprobada.
+- El router no escala de ruta entre reparaciones. La política de modelos sí: tras dos fallos pide Opus/high, y eso exige una aprobación nueva.
 - Con el catálogo actual, el desarrollo de dificultad o riesgo alto o crítico queda bloqueado: faltan rutas `high` verificadas para Claude Code y para la revisión de Codex.
-- El tiempo se mide desde el envío hasta que responde la consulta; no incluye la verificación local.
+- El tiempo se mide desde el envío e incluye la verificación local.
 - `max_turns` es un presupuesto por tarea: suma ejecuciones, reparaciones y revisión. Cada petición recibe lo que queda. Se comprueba también en informes `running`; un valor desconocido no cuenta como cero y, si un intento terminado no informó turnos, no hay más activaciones.
 - Un resultado cuenta como tardío si el reloj, leído después de `poll`, supera el plazo; se conserva como evidencia.
-- El bloqueo por incidente se comprueba en la misma transacción que reserva el envío. No detiene un envío ya reservado.
+- El bloqueo por incidente se comprueba en la misma transacción que reserva el envío. Se repite justo antes de llamar al adaptador; un incidente posterior a esa comprobación ya no detiene el envío.
 - Una cancelación sin evidencia queda pendiente; `cancel` o `recover` la reintentan. No se da por cancelado nada que el adaptador no confirme.
 - Turnos no informados bloquean. El control de rutas cambiadas se basa en lo que declara el adaptador: **no es un sandbox**.
 - `sandbox`, `writable_paths`, `network` y `secrets` en `Request` son requisitos para adaptadores futuros; nada los impone todavía.
 - La detección de secretos es heurística. La base de datos guarda la `TaskSpec` en claro y no está cifrada.
 - No hay Prompt Critic ni ningún LLM en la orquestación.
+
+## Fase 2C — política de modelos y puente inactivo
+
+**Nada de esto se puede activar todavía.** No hay cliente HTTP, credenciales ni tareas Cloud configuradas. Diseño, bloqueos y pasos del propietario: [`docs/cloud-bridge.md`](../docs/cloud-bridge.md).
+
+```bash
+python -m orchestrator.bridge   # preflight local, sin red; termina con código 2 = bloqueado
+```
+
+- `model_policy.py`: elige familia y esfuerzo con reglas fijas a partir de `complexity`, `risk`, `traits` y los intentos fallidos. Nunca cambia de agente. `xhigh` exige `xhigh_justification`. La elección forma parte del digest: si cambia, la aprobación se invalida.
+- `operators.py`: aprobaciones firmadas (HMAC), de un solo uso y con caducidad de una hora como máximo. Obligatorias con cualquier adaptador que no sea simulado.
+- `bridge.py` y `bridge.json`: adaptadores para la tarea Cloud de Claude Code y la revisión de Codex en GitHub, con transporte inyectado y desactivados.
+- `confirm_stopped`: si una tarea terminada puede tener un trabajo vivo, no se envía nada nuevo hasta que se confirme su parada o una persona lo compruebe en el proveedor.

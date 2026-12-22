@@ -147,6 +147,9 @@ class IncidentIncreaseTests(Helpers):
             self.recover(cents)
             self.assertEqual(self.incident()[1:], (10, "owner"), cents)
             self.assertEqual(self.attempt()["actual_cents"], 10, cents)
+        # The first job is still unaccounted for, so OTHER waits until a person checks.
+        self.assertEqual(self.engine.dispatch("OTHER").state, "awaiting_approval")
+        self.assertEqual(self.engine.confirm_stopped("T-1", "owner", "human"), ["T-1:execute:1"])
         self.assertEqual(self.engine.dispatch("OTHER").state, "running")
 
     def test_acknowledging_a_stale_amount_is_refused(self):

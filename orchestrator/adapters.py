@@ -28,6 +28,11 @@ class Request:
     verification_commands: tuple[str, ...]  # untrusted data, never run here
     feedback: str | None = None  # untrusted data from the previous attempt
     review_of: str | None = None  # job_id whose result a review must inspect
+    result_ref: str | None = None  # exact result a review must inspect
+    task_id: str | None = None
+    digest: str | None = None  # what was approved
+    model: str | None = None
+    effort: str | None = None
     sandbox: str = "read-only"
     network: bool = False
     secrets: bool = False
@@ -37,6 +42,7 @@ class Request:
 class Receipt:
     job_id: str
     session_id: str | None = None
+    url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -51,6 +57,9 @@ class Report:
     feedback: str = ""
     actual_cents: int | None = None  # observed money; None = unknown
     subscription_units: int | None = None  # observed consumption; not money
+    result_ref: str | None = None  # immutable pointer to what was produced or reviewed
+    model_effective: str | None = None  # None = not observable
+    effort_effective: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,6 +93,7 @@ class FakeAgent:
     are raised in order, "lost" ones after the job was accepted.
     """
 
+    simulated = True  # anything without this is treated as a real provider
     agent: str
     head: str
     reports: list = field(default_factory=list)

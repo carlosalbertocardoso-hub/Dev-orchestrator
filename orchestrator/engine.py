@@ -5,16 +5,19 @@ ever replaces one with the other.
 """
 
 import json
+import threading
 import time
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 
 from .adapters import DispatchRejected, Receipt, Report, Request, Verdict
+from .model_policy import candidates
+from .operators import AuthenticationError
 from .policies import _path, validate
 from .prompt_compiler import compile_prompt
 from .redaction import has_secret, redact
 from .router import load_catalog, route
-from .store import TERMINAL, Conflict, IncidentOpen, Store, load_spec
+from .store import TERMINAL, Conflict, IncidentOpen, Replayed, Store, Unaccounted, load_spec
 from .task_spec import Limits, TaskSpec, canonical_json
 
 _REPORT_STATUS = ("running", "succeeded", "failed", "cancelled")
@@ -26,8 +29,8 @@ class Rejected(ValueError):
 
 @dataclass(frozen=True)
 class Approval:
-    """An authorization for exactly one digest. The caller is trusted to say who
-    gave it; this package cannot authenticate people."""
+    """An authorization for exactly one digest. Without ``operators`` (simulation
+    only) the caller is trusted to say who gave it."""
 
     digest: str
     approver: str
@@ -64,6 +67,8 @@ def _count(value):
 
 def _well_formed(report):
     return (type(report) is Report and report.status in _REPORT_STATUS
+            and all(value is None or type(value) is str for value in
+                    (report.result_ref, report.model_effective, report.effort_effective))
             and _count(report.actual_cents) and _count(report.subscription_units)
             and _count(report.turns) and type(report.output) is str
             and type(report.feedback) is str and _strings(report.evidence)
@@ -71,10 +76,15 @@ def _well_formed(report):
 
 
 class Engine:
-    def __init__(self, path, adapters, verifier, *, catalog=None, limits=Limits(), clock=time.time):
+    def __init__(self, path, adapters, verifier, *, catalog=None, limits=Limits(), clock=time.time,
+                 operators=None, verify_timeout_seconds=60):
         if set(adapters) != {"claude-code", "codex"} or any(
                 adapter.agent != name for name, adapter in adapters.items()):
             raise Rejected("exactly one adapter each for claude-code and codex is required")
+        if operators is None and any(
+                getattr(adapter, "simulated", False) is not True for adapter in adapters.values()):
+            raise Rejected("adapters that are not simulated need authenticated operators")
+        self.operators, self.verify_timeout = operators, verify_timeout_seconds
         self.adapters, self.verifier = dict(adapters), verifier
         self.catalog = catalog if catalog is not None else load_catalog()
         self.limits, self.clock = limits, clock
@@ -82,8 +92,8 @@ class Engine:
 
     # -- planning: reuse the compiler and the router, then make them agree -----
 
-    def _plan(self, spec):
-        """Return (prompt result, route id, blockers) for one agent assignment."""
+    def _plan(self, spec, failures=0):
+        """Return (prompt result, route and model choice, blockers) for one assignment."""
         claude = self.adapters["claude-code"].available() is True
         result = compile_prompt(spec, claude_available=claude, limits=self.limits)
         if result.prompt is None:
@@ -105,14 +115,26 @@ class Engine:
         adapter = self.adapters[result.recipient]
         if adapter.available() is not True:
             return result, None, [f"{result.recipient} unavailable"]
-        return result, selected["route_id"], []
+        options = candidates(spec, failures)
+        selection = options[0]
+        if getattr(adapter, "simulated", False) is not True:
+            if selected["surface"] != adapter.surface:
+                return result, None, [f"route is for {selected['surface']}, not {adapter.surface}"]
+            selection, blockers = adapter.resolve(options, spec)
+            if blockers:
+                return result, None, blockers
+            if selected["model_requested"] not in (None, selection.model_requested):
+                return result, None, ["route and authorized profile disagree on the model"]
+        return result, {"route_id": selected["route_id"], "selection": asdict(selection)}, []
 
     def _gate(self, spec):
         """Everything that must hold right before any activation."""
-        result, route_id, blockers = self._plan(spec)
-        review, review_route = None, None
+        # Failed attempts can raise the model, which changes what was approved.
+        failures = sum(1 for a in self.store.attempts(spec.task_id, "execute") if a["signature"])
+        result, plan, blockers = self._plan(spec, failures)
+        review, review_plan = None, None
         if not blockers and spec.task_type == "development":
-            review, review_route, blockers = self._plan(review_spec(spec))
+            review, review_plan, blockers = self._plan(review_spec(spec))
         if not blockers:
             head = self.adapters[result.recipient].head_sha(spec.repository, spec.branch)
             if head != spec.base_sha:
@@ -127,9 +149,9 @@ class Engine:
             "task_id": spec.task_id,
             "fingerprint": result.fingerprint,
             "agent": result.recipient,
-            "route_id": route_id,
+            "plan": plan,
             "review_fingerprint": review.fingerprint if review else None,
-            "review_route_id": review_route,
+            "review_plan": review_plan,
             "scope": {key: getattr(spec, key) for key in
                       ("repository", "branch", "allowed_paths", "excluded_paths", "permissions")},
             "base_sha": spec.base_sha,
@@ -142,7 +164,7 @@ class Engine:
             },
         }
         return {"request": request, "digest": _digest(request), "result": result,
-                "review": review}, route_id, []
+                "review": review}, plan, []
 
     # -- submission and authorization ----------------------------------------
 
@@ -211,7 +233,17 @@ class Engine:
             raise Rejected("; ".join(blockers))
         return {"digest": gate["digest"], **gate["request"]}
 
-    def approve(self, task_id, approval):
+    def _authenticate(self, action, payload, credential):
+        """Return (kind, nonce), or (None, None) in simulation without operators."""
+        if self.operators is None:
+            return None, None
+        try:
+            kind = self.operators.verify(action, payload, credential, self.clock())
+        except AuthenticationError as error:
+            raise Rejected(str(error)) from None
+        return kind, credential.nonce
+
+    def approve(self, task_id, approval, credential=None):
         task = self.store.get(task_id)
         current = self.approval_request(task_id)["digest"]
         spec = task.spec
@@ -220,14 +252,25 @@ class Engine:
             raise Rejected("invalid approval")
         if approval.digest != current:
             raise Rejected("approval does not match the current request")
+        kind, nonce = self._authenticate("approve", {
+            "task_id": task_id, "digest": approval.digest,
+            "accept_unknown_usage": approval.accept_unknown_usage,
+            "authorize_high_impact": approval.authorize_high_impact}, credential)
+        if nonce and (kind, credential.operator) != (approval.approver_kind, approval.approver):
+            raise Rejected("approval names a different operator")
         # Quota is never observable in this phase, so usage is always unknown.
         if approval.accept_unknown_usage is not True:
             raise Rejected("unknown cost and quota must be accepted explicitly")
         if spec.risk == "critical" or spec.reversibility == "irreversible":
             if approval.approver_kind != "human" or approval.authorize_high_impact is not True:
                 raise Rejected("critical or irreversible work needs specific human authorization")
-        record = dict(asdict(approval), approver=redact(approval.approver), at=self.clock())
-        return self.store.move(task, "awaiting_approval", approval=record, detail={"approval": record})
+        record = dict(asdict(approval), approver=redact(approval.approver), at=self.clock(),
+                      expires_at=credential.expires_at if nonce else None)
+        try:
+            return self.store.move(task, "awaiting_approval", approval=record,
+                                   detail={"approval": record}, nonce=nonce)
+        except Replayed as error:
+            raise Rejected(str(error)) from None
 
     # -- activation -----------------------------------------------------------
 
@@ -244,6 +287,10 @@ class Engine:
             if task.approval["digest"] != gate["digest"]:
                 return self.store.move(task, "awaiting_approval", approval=None,
                                        reason="approval invalidated: the request changed")
+            expires_at = task.approval.get("expires_at")
+            if expires_at is not None and self.clock() >= expires_at:
+                return self.store.move(task, "awaiting_approval", approval=None,
+                                       reason="approval expired")
             done = self.store.attempts(task_id, "execute")
             if len(done) >= min(spec.max_iterations, self.limits.max_iterations):
                 return self.store.move(task, "failed", reason="iteration limit reached")
@@ -255,15 +302,25 @@ class Engine:
                 return self._block(task, "turn budget exhausted")
             task = self.store.move(task, "dispatched", attempt=attempt,
                                    detail={"key": attempt["key"], "digest": gate["digest"],
+                                           "selection": gate["request"]["plan"]["selection"],
                                            "prompt_version": spec.prompt_version,
                                            "catalog_version": self.catalog.get("version")})
         except Conflict:
             return self.store.get(task_id)
         except IncidentOpen:
             return self._settle_block(task, "unacknowledged spend incident")
+        except Unaccounted:
+            return self._hold(task)
         feedback = done[-1]["feedback"] if done else None
         return self._send(task, attempt, spec, gate["result"], feedback,
-                          turns_left=spec.max_turns - used)
+                          turns_left=spec.max_turns - used, digest=gate["digest"],
+                          selection=gate["request"]["plan"]["selection"])
+
+    def _hold(self, task):
+        """Not an error of this task: wait until the other job is accounted for."""
+        self.store.note(task.task_id, "dispatch_held",
+                        {"reason": "a stopped task may still have a live job"})
+        return task
 
     @staticmethod
     def _attempt(task_id, role, number, agent):
@@ -280,7 +337,8 @@ class Engine:
             total += attempt["turns"] or 0
         return total
 
-    def _send(self, task, attempt, spec, result, feedback, review_of=None, *, turns_left):
+    def _send(self, task, attempt, spec, result, feedback, review_of=None, *, turns_left,
+              digest, selection, result_ref=None):
         """The intent is already durable. Call the adapter exactly once."""
         key, adapter = attempt["key"], self.adapters[attempt["agent"]]
         write = "write" in spec.permissions and attempt["role"] == "execute"
@@ -291,7 +349,14 @@ class Engine:
             writable_paths=spec.allowed_paths if write else (),
             excluded_paths=spec.excluded_paths, verification_commands=spec.verification_commands,
             feedback=feedback, review_of=review_of, sandbox="workspace-write" if write else "read-only",
+            result_ref=result_ref, task_id=task.task_id, digest=digest,
+            model=selection["model_requested"], effort=selection["effort_requested"],
         )
+        problem = self.store.begin_send(key)
+        if problem == "superseded" or (problem and self.store.get(task.task_id).state in TERMINAL):
+            return self.store.get(task.task_id)
+        if problem:
+            return self._settle_block(task, problem)
         try:
             receipt = adapter.dispatch(request)
             if type(receipt) is not Receipt or type(receipt.job_id) is not str or not receipt.job_id:
@@ -306,7 +371,8 @@ class Engine:
         before = self.store.adopt_receipt(key, receipt.job_id, receipt.session_id)
         state = "running" if attempt["role"] == "execute" else "review"
         moved = self._settle(task, state, detail={"key": key, "job_id": receipt.job_id,
-                                                  "session_id": receipt.session_id})
+                                                  "session_id": receipt.session_id,
+                                                  "url": receipt.url})
         return self._compensate(moved, key, superseded=before == "not_found")
 
     def _compensate(self, task, key, *, superseded):
@@ -400,8 +466,17 @@ class Engine:
         """Checks on what the adapter reports, also while running. Only known values
         can break a limit. Self-reported, so not a sandbox."""
         succeeded = report.status == "succeeded"
-        # An unfinished or failed job may omit SHA and turns.
-        if (succeeded or report.base_sha) and report.base_sha != spec.base_sha:
+        dispatched = [e["detail"]["selection"] for e in self.store.events(attempt["task_id"])
+                      if e["detail"].get("key") == attempt["key"] and "selection" in e["detail"]]
+        for name, wanted in (("model_effective", "model_requested"),
+                             ("effort_effective", "effort_requested")):
+            seen = getattr(report, name)
+            if seen is not None and dispatched and seen != dispatched[0][wanted]:
+                return f"{name} differs from what was approved"
+        # An unfinished or failed job may omit SHA and turns. A review of an exact
+        # result (checked below) already names a commit, so it may omit the base.
+        exact = attempt["role"] == "review" and report.result_ref is not None
+        if ((succeeded and not exact) or report.base_sha) and report.base_sha != spec.base_sha:
             return "result was produced from a different SHA"
         if succeeded and report.turns is None:
             return "turn limit not verifiable"
@@ -409,6 +484,10 @@ class Engine:
             earlier = self._turns_used(attempt["task_id"], excluding=attempt["key"])
             if earlier is None or earlier + report.turns > spec.max_turns:
                 return "turn limit exceeded or not verifiable"
+        if attempt["role"] == "review" and succeeded:
+            execution = self.store.attempts(attempt["task_id"], "execute")[-1]
+            if report.result_ref != json.loads(execution["report"])["result_ref"]:
+                return "review is about a different result"
         if attempt["role"] == "review" or "write" not in spec.permissions:
             return "read-only work reported changes" if report.changed_paths else None
         if not all(_path(p) and _within(p, spec.allowed_paths) and not _within(p, spec.excluded_paths)
@@ -426,14 +505,18 @@ class Engine:
         kept = replace(report, output=redact(report.output), feedback=redact(report.feedback),
                        evidence=tuple(map(redact, report.evidence)))
         self.store.set_attempt(attempt["key"], report=canonical_json(asdict(kept)))
-        return self.store.move(task, "verifying", detail={"key": attempt["key"]})
+        return self.store.move(task, "verifying", detail={
+            "key": attempt["key"], "result_ref": report.result_ref,
+            "model_effective": report.model_effective, "effort_effective": report.effort_effective})
 
     def _verify(self, task):
         attempt = self.store.attempts(task.task_id, "execute")[-1]
         data = json.loads(attempt["report"])
         report = Report(**{k: tuple(v) if type(v) is list else v for k, v in data.items()})
         try:
-            verdict = self.verifier.verify(task.spec.verification_commands, report)
+            verdict = self._run_verifier(task, attempt, report)
+        except TimeoutError:
+            return self.store.move(task, "failed", reason="timeout during local verification")
         except Exception as error:
             return self.store.move(task, "blocked", reason=f"verifier error ({type(error).__name__})")
         if type(verdict) is not Verdict or not _strings(verdict.evidence) or type(verdict.feedback) is not str:
@@ -446,6 +529,35 @@ class Engine:
             return self.store.move(task, "blocked", reason="verification is inconclusive", detail=detail)
         state = "review" if task.spec.task_type == "development" else "completed"
         return self.store.move(task, state, detail=detail)
+
+    def _run_verifier(self, task, attempt, report):
+        """Bound the verifier by the task's own deadline. A late verdict is discarded.
+
+        Python cannot kill the thread: a verifier that does real work must also run
+        in an isolated process that can be killed.
+        """
+        deadline = attempt["started_at"] + task.spec.timeout_seconds
+        left = deadline - self.clock()
+        if left < 0:
+            raise TimeoutError
+        outcome = {}
+
+        def work():
+            try:
+                outcome["verdict"] = self.verifier.verify(task.spec.verification_commands, report)
+            except BaseException as error:
+                outcome["error"] = error
+
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        thread.join(min(left, self.verify_timeout))
+        if thread.is_alive() or self.clock() > deadline:
+            raise TimeoutError
+        if "error" in outcome:
+            if isinstance(outcome["error"], TimeoutError):  # its own error, not our deadline
+                raise RuntimeError("verifier timeout")
+            raise outcome["error"]
+        return outcome["verdict"]
 
     def _review(self, task):
         number = self.store.attempts(task.task_id, "execute")[-1]["number"]
@@ -462,12 +574,17 @@ class Engine:
                                        if used is not None else "earlier turn usage is unknown")
             attempt = self._attempt(task.task_id, "review", number, gate["review"].recipient)
             try:
-                task = self.store.move(task, "review", attempt=attempt, detail={"key": attempt["key"]})
+                task = self.store.move(task, "review", attempt=attempt, detail={
+                    "key": attempt["key"], "selection": gate["request"]["review_plan"]["selection"]})
             except IncidentOpen:
                 return self.store.move(task, "blocked", reason="unacknowledged spend incident")
+            except Unaccounted:
+                return self._hold(task)
             execution = self.store.attempts(task.task_id, "execute")[-1]
             return self._send(task, attempt, review_spec(task.spec), gate["review"], None,
-                              execution["job_id"], turns_left=task.spec.max_turns - used)
+                              execution["job_id"], turns_left=task.spec.max_turns - used,
+                              digest=gate["digest"], selection=gate["request"]["review_plan"]["selection"],
+                              result_ref=json.loads(execution["report"])["result_ref"])
         attempt = current[0]
         if not attempt["job_id"]:
             return task  # interrupted while sending: needs recover()
@@ -574,6 +691,8 @@ class Engine:
                 return self.store.move(task, "running", detail={"key": last["key"]})
             if last["status"] == "unknown":
                 return self.store.move(task, "dispatch_unknown", reason="ambiguous dispatch")
+            if last["status"] == "withheld":
+                return self.store.move(task, "blocked", reason="dispatch was withheld")
             if last["status"] == "rejected":
                 return self.store.move(task, "failed", reason="adapter rejected the dispatch")
         except Conflict:
@@ -623,9 +742,34 @@ class Engine:
         except Conflict:
             return self.store.get(task_id)
 
-    def acknowledge_incident(self, incident_id, by, approver_kind, *, actual_cents):
+    def confirm_stopped(self, task_id, by, approver_kind, credential=None):
+        """A person confirms, at the provider, that a stopped task has no live job.
+
+        Needed where cancellation cannot be automated. It says nothing about cost.
+        """
+        if self.store.get(task_id).state not in TERMINAL:
+            raise Rejected("cancel the task first")
+        nonce = self._require_person("confirm_stopped", {"task_id": task_id}, by, approver_kind, credential)
+        try:
+            return self.store.confirm_stopped(task_id, redact(by), nonce)
+        except Replayed as error:
+            raise Rejected(str(error)) from None
+
+    def acknowledge_incident(self, incident_id, by, approver_kind, *, actual_cents, credential=None):
         """Accept spend already seen. It authorizes no further spend."""
-        if approver_kind != "human" or not by.strip():
-            raise Rejected("only a person can acknowledge a spend incident")
-        if not self.store.acknowledge(incident_id, redact(by), actual_cents):
+        nonce = self._require_person("acknowledge_incident", {
+            "incident_id": incident_id, "actual_cents": actual_cents}, by, approver_kind, credential)
+        try:
+            done = self.store.acknowledge(incident_id, redact(by), actual_cents, nonce)
+        except Replayed as error:
+            raise Rejected(str(error)) from None
+        if not done:
             raise Rejected("no open incident with that amount; read it again")
+
+    def _require_person(self, action, payload, by, approver_kind, credential):
+        kind, nonce = self._authenticate(action, payload, credential)
+        if nonce and (kind, credential.operator) != (approver_kind, by):
+            raise Rejected("credential belongs to a different operator")
+        if approver_kind != "human" or not by.strip():
+            raise Rejected("only a person can do this")
+        return nonce

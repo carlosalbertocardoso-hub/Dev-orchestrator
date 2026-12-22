@@ -2,7 +2,7 @@ import unittest
 from dataclasses import fields
 
 from orchestrator.policies import validate
-from orchestrator.task_spec import Budget, TaskSpec
+from orchestrator.task_spec import Budget, Limits, ProviderCost, TaskSpec
 from test_task_spec import task
 
 
@@ -12,7 +12,9 @@ class PolicyTests(unittest.TestCase):
 
     def test_missing_fields(self):
         for field in fields(TaskSpec):
-            self.check_blocked(**{field.name: None})
+            if field.name != "preferred_model":  # optional
+                self.check_blocked(**{field.name: None})
+        self.check_blocked(expected_result=" ")
         self.check_blocked(objective=" ")
         self.check_blocked(acceptance_criteria=())
         self.check_blocked(verification_commands=(" ",))
@@ -58,3 +60,60 @@ class PolicyTests(unittest.TestCase):
         for key, value in dict(repository="../repo", branch="bad..name", base_sha="abc",
                                task_type="../review", risk="?", complexity="huge").items():
             self.check_blocked(**{key: value})
+
+    def test_review_write_message(self):
+        spec = task(task_type="review", permissions=("read",), required_capabilities=("write",))
+        self.assertEqual(validate(spec), ("review is read-only; write is not allowed",))
+
+    def test_ceilings(self):
+        self.assertEqual(validate(task(max_turns=50, timeout_seconds=14_400),
+                                  claude_available=True), ())
+        for name, value in (("max_turns", 51), ("timeout_seconds", 14_401)):
+            self.assertEqual(validate(task(**{name: value}), claude_available=True),
+                             (name + " exceeds limit",))
+
+    def test_configured_limits(self):
+        lower = Limits(max_turns=4, timeout_seconds=90)
+        self.assertEqual(validate(task(), claude_available=True, limits=lower), ())
+        for limits in (Limits(max_turns=3), Limits(timeout_seconds=89)):
+            self.assertTrue(validate(task(), claude_available=True, limits=limits))
+        for value in (True, 0, -1, 0.5, None):
+            for limits in (Limits(max_turns=value), Limits(timeout_seconds=value)):
+                self.assertEqual(validate(task(), limits=limits), ("invalid limits",))
+        for limits in (None, Limits(max_turns=51), Limits(timeout_seconds=14_401)):
+            self.assertEqual(validate(task(), limits=limits), ("invalid limits",))
+
+    def test_no_agent_substitution(self):
+        for task_type, permissions in (("development", ("read", "write")), ("review", ("read",))):
+            for roles in (dict(executor="codex"), dict(reviewer="claude-code"),
+                          dict(executor="codex", reviewer="claude-code")):
+                self.check_blocked(task_type=task_type, permissions=permissions, **roles)
+        for policy in ("substitute", "codex", "auto", ""):
+            self.check_blocked(fallback_policy=policy)
+        self.assertEqual(validate(task(fallback_policy="escalate-to-dot"), claude_available=True), ())
+        # No fallback policy lifts the availability requirement.
+        for policy in ("block", "escalate-to-dot"):
+            self.assertIn("Claude Code unavailable", validate(task(fallback_policy=policy)))
+
+    def test_preferred_model(self):
+        review = dict(task_type="review", permissions=("read",))
+        self.assertEqual(validate(task(preferred_model="claude-sonnet-5-6"), claude_available=True), ())
+        self.assertEqual(validate(task(preferred_model="gpt-example", **review)), ())
+        for model in ("gpt-example", "codex-example", "", 1):
+            self.check_blocked(preferred_model=model)
+        self.check_blocked(preferred_model="claude-sonnet-5-6", **review)
+
+    def test_provider_costs(self):
+        zero = (ProviderCost("anthropic", 0, 0), ProviderCost("openai"))
+        self.assertEqual(validate(task(provider_costs=zero), claude_available=True), ())
+        other = ProviderCost("openai")
+        for costs in ((), (other,), (other, other), (ProviderCost("other"), other)):
+            self.check_blocked(provider_costs=costs)
+        for value in (1, -1, True, 0.5):
+            self.check_blocked(provider_costs=(ProviderCost("anthropic", estimated_cents=value), other))
+            self.check_blocked(provider_costs=(ProviderCost("anthropic", actual_cents=value), other))
+
+    def test_artifact_references(self):
+        self.assertEqual(validate(task(artifact_references=("issue-7",)), claude_available=True), ())
+        for value in ((" ",), ["issue-7"], ("a\nb",)):
+            self.check_blocked(artifact_references=value)

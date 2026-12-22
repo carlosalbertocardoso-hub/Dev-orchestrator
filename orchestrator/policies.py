@@ -3,7 +3,15 @@
 import re
 from dataclasses import fields
 
-from .task_spec import Budget, TaskSpec
+from .task_spec import (MAX_TIMEOUT_SECONDS, MAX_TURNS, PROVIDERS, Budget,
+                        Limits, ProviderCost, TaskSpec)
+
+# Neither value changes the agent: there is deliberately no substitution option.
+FALLBACK_POLICIES = ("block", "escalate-to-dot")
+MODEL_PATTERNS = {
+    "development": r"claude-[a-z0-9.-]+",
+    "review": r"(gpt|codex)-[a-z0-9.-]+",
+}
 
 
 def _text(value):
@@ -18,15 +26,35 @@ def _path(value):
     )
 
 
-def validate(spec: TaskSpec, *, claude_available=False):
+def _bounded(value, ceiling):
+    return type(value) is int and 0 < value <= ceiling
+
+
+def _amount(value):
+    return value is None or (type(value) is int and 0 <= value <= 2**63 - 1)
+
+
+def validate(spec: TaskSpec, *, claude_available=False, limits=Limits()):
     """Return stable diagnostics without echoing untrusted values."""
     if type(spec) is not TaskSpec:
         return ("invalid TaskSpec",)
+    if not (type(limits) is Limits
+            and _bounded(limits.max_turns, MAX_TURNS)
+            and _bounded(limits.timeout_seconds, MAX_TIMEOUT_SECONDS)):
+        return ("invalid limits",)
     errors = []
     for field in fields(spec):
         value = getattr(spec, field.name)
         if field.type is str:
             valid = _text(value)
+        elif field.name == "preferred_model":
+            valid = value is None or _text(value)
+        elif field.name == "provider_costs":
+            valid = type(value) is tuple and all(
+                type(cost) is ProviderCost and _text(cost.provider)
+                and _amount(cost.estimated_cents) and _amount(cost.actual_cents)
+                for cost in value
+            )
         elif field.type is int:
             valid = type(value) is int and 0 < value <= 2**63 - 1
         elif field.type is Budget:
@@ -37,12 +65,22 @@ def validate(spec: TaskSpec, *, claude_available=False):
             )
         else:
             valid = (type(value) is tuple and all(map(_text, value))
-                     and (value or field.name == "excluded_paths"))
+                     and (value or field.name in ("excluded_paths", "artifact_references")))
         if not valid:
             errors.append("invalid " + field.name)
     if errors:
         return tuple(errors)
 
+    for name in ("max_turns", "timeout_seconds"):
+        if getattr(spec, name) > getattr(limits, name):
+            errors.append(name + " exceeds limit")
+    if spec.fallback_policy not in FALLBACK_POLICIES:
+        errors.append("invalid fallback_policy")
+    pattern = MODEL_PATTERNS.get(spec.task_type)
+    if spec.preferred_model is not None and pattern and not re.fullmatch(pattern, spec.preferred_model):
+        errors.append("preferred_model does not match the assigned agent")
+    if sorted(cost.provider for cost in spec.provider_costs) != sorted(PROVIDERS):
+        errors.append("invalid provider_costs")
     if spec.task_type not in ("development", "review"):
         errors.append("unsupported task_type")
     if spec.complexity not in ("low", "medium", "high"):
@@ -81,7 +119,8 @@ def validate(spec: TaskSpec, *, claude_available=False):
     if capabilities & {"push", "merge", "commit", "deploy", "secrets", "paid-api"}:
         errors.append("prohibited capability")
     if spec.task_type == "review" and "write" in capabilities:
-        errors.append("review requires write")
-    if spec.budget.api_budget_cents or spec.budget.additional_usage_cents or spec.budget.api_used_cents:
+        errors.append("review is read-only; write is not allowed")
+    if (spec.budget.api_budget_cents or spec.budget.additional_usage_cents or spec.budget.api_used_cents
+            or any(c.estimated_cents or c.actual_cents for c in spec.provider_costs)):
         errors.append("paid usage prohibited")
     return tuple(errors)

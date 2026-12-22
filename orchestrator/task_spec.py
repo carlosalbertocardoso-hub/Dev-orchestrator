@@ -17,6 +17,26 @@ class Budget:
     additional_usage_cents: int | None = None
 
 
+PROVIDERS = ("anthropic", "openai")
+MAX_TURNS = 50
+MAX_TIMEOUT_SECONDS = 14_400
+
+
+@dataclass(frozen=True)
+class Limits:
+    """Set by the trusted caller, never by the task. May only lower the ceilings."""
+
+    max_turns: int = MAX_TURNS
+    timeout_seconds: int = MAX_TIMEOUT_SECONDS
+
+
+@dataclass(frozen=True)
+class ProviderCost:
+    provider: str
+    estimated_cents: int | None = None
+    actual_cents: int | None = None
+
+
 @dataclass(frozen=True)
 class TaskSpec:
     task_id: str
@@ -38,6 +58,11 @@ class TaskSpec:
     max_turns: int
     timeout_seconds: int
     stop_conditions: tuple[str, ...]
+    expected_result: str
+    artifact_references: tuple[str, ...] = ()
+    preferred_model: str | None = None
+    fallback_policy: str = "block"
+    provider_costs: tuple[ProviderCost, ...] = tuple(map(ProviderCost, PROVIDERS))
     permissions: tuple[str, ...] = ("read",)
     budget: Budget = Budget()
     executor: str = "claude-code"

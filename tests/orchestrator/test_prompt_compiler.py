@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from orchestrator.prompt_compiler import compile_prompt
+from orchestrator.task_spec import Limits
 from test_task_spec import task
 
 
@@ -32,6 +33,18 @@ class CompilerTests(unittest.TestCase):
     def test_review(self):
         result = compile_prompt(task(task_type="review", permissions=("read",)))
         self.assertIn("Codex | Independent read-only review", result.prompt)
+
+    def test_new_fields_change_digest(self):
+        hashes = {compile_prompt(spec, claude_available=True).fingerprint for spec in
+                  (task(), task(expected_result="Other"), task(artifact_references=("issue-7",)),
+                   task(preferred_model="claude-sonnet-5-6"),
+                   task(fallback_policy="escalate-to-dot"))}
+        self.assertEqual(len(hashes), 5)
+
+    def test_configured_limits_apply(self):
+        result = compile_prompt(task(), claude_available=True, limits=Limits(max_turns=1))
+        self.assertIsNone(result.prompt)
+        self.assertEqual(result.incidents, ("max_turns exceeds limit",))
 
     def test_unavailable(self):
         for available in (False, None, "true", 1):

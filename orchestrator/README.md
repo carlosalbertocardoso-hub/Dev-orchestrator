@@ -51,3 +51,36 @@ Con este catálogo, depuración, investigación, planificación, arquitectura, p
 - La tarea llega ya clasificada; `urgency` y los criterios de aceptación se registran pero no alteran la selección.
 - El historial de intentos lo aporta quien llama; no hay persistencia.
 - Fuera de esta fase: despacho real, adapters, privacidad, excepciones justificadas, benchmarks, descubrimiento periódico, extensiones y Kaggle.
+
+## Fase 2A — TaskSpec y compilador de prompts
+
+`compile_prompt(spec, claude_available=..., limits=Limits())` valida y compila localmente. No despacha nada.
+
+- **Límites**: como máximo 50 turnos y 14.400 segundos. Quien llama puede bajarlos con `Limits`, nunca subirlos; la tarea no puede cambiarlos. Cero y negativos se rechazan.
+- **Roles**: Claude Code ejecuta siempre el desarrollo y Codex revisa. Si Claude Code no está disponible, se bloquea. `fallback_policy` solo admite `block` o `escalate-to-dot`; ninguna sustituye de agente.
+- **Modelo preferido**: opcional e informativo; debe pertenecer al agente asignado (`claude-*` en desarrollo, `gpt-*` o `codex-*` en revisión). No se comprueba que exista.
+- **Costes**: estimado y real por proveedor (`anthropic`, `openai`), en céntimos. `null` = desconocido. Cualquier importe mayor que 0 se rechaza.
+- **Artefactos**: `artifact_references` son textos opacos; no se abren, resuelven ni verifican.
+
+`router.py` y `catalog.json` (Fase 1) todavía listan a Codex como preferencia secundaria de desarrollo. Hoy su ruta de desarrollo es `partial` y no se selecciona, pero la garantía de no sustitución solo la impone el compilador. Un despachador debe exigir un `compile_prompt` correcto y el agente `spec.executor`.
+
+### Seguridad de rutas: limitaciones
+
+`allowed_paths` y `excluded_paths` se validan solo como texto (subárboles literales relativos al repositorio). No se consulta el sistema de archivos, por lo que **no** se detecta:
+
+- enlaces simbólicos o duros, submódulos o montajes que salgan del árbol permitido;
+- sistemas sin distinción de mayúsculas (`src/Private` esquiva la exclusión `src/private`);
+- alias de Windows (puntos finales, nombres cortos, nombres reservados);
+- cambios entre la validación y el uso (TOCTOU);
+- accesos hechos por `verification_commands`, por herramientas del agente o a través de `artifact_references`.
+
+Un prompt no es un control de acceso.
+
+### Controles obligatorios para futuros adaptadores
+
+1. Resolver la ruta real de cada acceso y comprobar que sigue dentro de un subárbol permitido y fuera de los excluidos, comparando según el sistema de archivos.
+2. Rechazar enlaces que escapen del árbol, submódulos no autorizados y cualquier acceso a `.git`.
+3. Aislar la ejecución (contenedor o sandbox) con solo lo autorizado, en modo lectura para revisiones, sin red ni secretos salvo autorización.
+4. Ejecutar `verification_commands` dentro del mismo aislamiento; son datos no confiables.
+5. Partir de `base_sha` y, antes de aceptar el resultado, revisar el diff completo (incluidos renombrados, enlaces y modos) contra las rutas y permisos.
+6. Aplicar `max_turns` y `timeout_seconds` desde fuera del agente.

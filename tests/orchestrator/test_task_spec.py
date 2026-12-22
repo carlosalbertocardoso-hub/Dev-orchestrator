@@ -14,7 +14,7 @@ def task(**changes):
         restrictions=("no network",), permissions=("read", "write"),
         required_capabilities=("code",), acceptance_criteria=("All tests pass",),
         verification_commands=("python -m unittest",), max_turns=4, timeout_seconds=90,
-        stop_conditions=("missing approval",),
+        stop_conditions=("missing approval",), expected_result="Tests added and passing",
     )
     return replace(spec, **changes)
 
@@ -32,6 +32,15 @@ class TaskSpecTests(unittest.TestCase):
         budget = json.loads(task().serialize())["budget"]
         self.assertEqual(budget.pop("api_budget_cents"), 0)
         self.assertTrue(all(value is None for value in budget.values()))
+
+    def test_completion_defaults(self):
+        data = json.loads(task().serialize())
+        self.assertEqual((data["artifact_references"], data["preferred_model"],
+                          data["fallback_policy"]), ([], None, "block"))
+        self.assertEqual(data["provider_costs"], [
+            {"provider": name, "estimated_cents": None, "actual_cents": None}
+            for name in ("anthropic", "openai")
+        ])
 
     def test_distinct_usage(self):
         usage = Budget(api_used_cents=0, claude_subscription_units=5,

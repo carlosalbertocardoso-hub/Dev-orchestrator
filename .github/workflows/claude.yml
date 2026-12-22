@@ -32,9 +32,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          show_full_output: true # Temporary diagnostic for synthetic pilot only.
           claude_args: |
             --model claude-sonnet-5-6
-            --max-turns 10
+            --max-turns 20
             --allowedTools "Bash(python -m unittest:*)"
             --system-prompt "This is an isolated pilot. Only implement the task described in issue 1 under pilots/claude/. Do not edit workflows, Kaggle files, credentials or other paths. Do not access other repositories. Do not merge any PR. Return concise test evidence and a PR."

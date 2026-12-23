@@ -1,0 +1,2 @@
+Codex | Independent read-only review
+Inspect Claude Code's changes against each criterion. Do not edit files. Report findings with severity, locations, evidence and verification gaps to Dot.

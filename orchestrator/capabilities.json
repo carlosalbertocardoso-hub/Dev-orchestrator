@@ -1,0 +1,403 @@
+{
+ "version": "2026-12-23.1",
+ "capabilities": [
+  {
+   "id": "chatgpt-dot",
+   "name": "ChatGPT y Dot",
+   "function": "Coordinación, investigación y estrategia; publica el comando de despacho",
+   "use_cases": [
+    "research",
+    "strategy",
+    "coordination"
+   ],
+   "access": "chat y conector de GitHub (manual)",
+   "status": "verified",
+   "evidence": "Comentarios 7980668313 y 7982537903 publicados vía chatgpt-codex-connector. No identifica a Dot ni acredita invocación automática.",
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "github",
+    "codex-review"
+   ],
+   "risks": "El router no puede invocarlo",
+   "data_handling": "Suscripción OpenAI",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "claude-code-actions",
+   "name": "Claude Code en GitHub Actions",
+   "function": "Desarrollo acotado con salida estructurada",
+   "use_cases": [
+    "implementation",
+    "tests"
+   ],
+   "access": "workflow orch-dispatch.yml con OAuth de suscripción",
+   "status": "verified",
+   "evidence": "Runs 51255798935 y 51267912847: claude-sonnet-5-6, using_overage=false.",
+   "quota": "Suscripción; no consultable en modo no interactivo",
+   "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos nuevos",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "github-actions",
+    "codex-review"
+   ],
+   "risks": "Las pruebas nuevas informan su propio resultado",
+   "data_handling": "El código del contexto va a Anthropic; resultado en logs privados",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "claude-code-cloud",
+   "name": "Claude Code en la web",
+   "function": "Sesiones de ingeniería con repositorio, subagentes, skills y MCP",
+   "use_cases": [
+    "architecture",
+    "implementation"
+   ],
+   "access": "sesión iniciada por el propietario",
+   "status": "verified",
+   "evidence": "Fase 5 desarrollada en una sesión cloud. No es invocable por el router.",
+   "quota": "Límites del plan, compartidos",
+   "restrictions": "Red limitada por el entorno",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "Gasto de cuota proporcional a sesiones paralelas",
+   "data_handling": "Anthropic",
+   "last_verified": "2026-12-23",
+   "source": "https://code.claude.com/docs/en/claude-code-on-the-web"
+  },
+  {
+   "id": "claude-haiku-opus",
+   "name": "Claude Haiku y Opus / esfuerzo high",
+   "function": "Modelos y esfuerzos alternativos",
+   "use_cases": [
+    "implementation"
+   ],
+   "access": "sin perfil autorizado en el dispatcher",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "No usar hasta acreditar un perfil",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "codex-review",
+   "name": "Codex en GitHub",
+   "function": "Revisión independiente de PR",
+   "use_cases": [
+    "review"
+   ],
+   "access": "comentario @codex review",
+   "status": "verified",
+   "evidence": "PR #4 y #6 revisadas (issue #3).",
+   "quota": "Suscripción; no observable",
+   "restrictions": "No acepta ni informa modelo o esfuerzo",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "claude-code-actions",
+    "github"
+   ],
+   "risks": "",
+   "data_handling": "OpenAI",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "codex-cloud",
+   "name": "Codex Cloud",
+   "function": "Ejecución de tareas en la nube de OpenAI",
+   "use_cases": [
+    "implementation"
+   ],
+   "access": "iniciado desde Dot (manual)",
+   "status": "pending",
+   "evidence": "Issue #3: Dot inició un hilo de solo lectura; el router no puede lanzarlo.",
+   "quota": "Suscripción; no observable",
+   "restrictions": "",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "OpenAI",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "github",
+   "name": "GitHub",
+   "function": "Repositorios, issues, PR y recibos de despacho",
+   "use_cases": [
+    "persistence",
+    "coordination"
+   ],
+   "access": "API y conector",
+   "status": "verified",
+   "evidence": "PR #21 y #23 integradas.",
+   "quota": "unknown",
+   "restrictions": "Merge humano",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "github-actions",
+   "name": "GitHub Actions",
+   "function": "Operaciones deterministas y verificación aislada en contenedor",
+   "use_cases": [
+    "deterministic",
+    "verification"
+   ],
+   "access": "workflows del repositorio",
+   "status": "verified",
+   "evidence": "Run 51267912847: 115/115 pruebas y tsc 0 en contenedor sin red.",
+   "quota": "Minutos del plan; saldo no consultado",
+   "restrictions": "Confirmar que no puede facturar antes de armar",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "local-tooling",
+   "name": "Python y Node (librería estándar)",
+   "function": "Preparación, selección, conciliación e informes sin LLM",
+   "use_cases": [
+    "deterministic"
+   ],
+   "access": "en cualquier checkout",
+   "status": "verified",
+   "evidence": "orchestrator/ y sus pruebas.",
+   "quota": "sin cuota",
+   "restrictions": "",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "Local",
+   "last_verified": "2026-12-23",
+   "source": null
+  },
+  {
+   "id": "kaggle-compute",
+   "name": "Kaggle Notebooks CPU/GPU/TPU y CLI",
+   "function": "Cómputo por lotes para ML y datos",
+   "use_cases": [
+    "ml_experiment"
+   ],
+   "access": "secreto KAGGLE_API_TOKEN en Actions; CLI 2.2.5",
+   "status": "pending",
+   "evidence": "Autenticación y cuota OK (51052508005). El notebook del run 51050905159 estaba QUEUED el 2026-12-22.",
+   "quota": "GPU/TPU semanal (`kaggle quota`)",
+   "restrictions": "Sin hosting, endpoints LLM, generación de imágenes como servicio, CI genérica ni evasión de cuotas",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "Colas; ninguna GPU acreditada",
+   "data_handling": "Solo datos públicos o sintéticos sin autorización específica",
+   "last_verified": null,
+   "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md"
+  },
+  {
+   "id": "kaggle-data-models",
+   "name": "Datasets y modelos de Kaggle (CLI, KaggleHub)",
+   "function": "Descubrir y descargar datos y modelos abiertos",
+   "use_cases": [
+    "model_discovery",
+    "ml_experiment"
+   ],
+   "access": "CLI con el mismo token",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "Revisar licencia de cada artefacto",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "Descarga; no subir datos privados",
+   "last_verified": null,
+   "source": "https://www.kaggle.com/docs/models"
+  },
+  {
+   "id": "kaggle-benchmarks",
+   "name": "Kaggle Benchmarks y Model Proxy",
+   "function": "Evaluación comparativa de LLM y prompts",
+   "use_cases": [
+    "llm_evaluation"
+   ],
+   "access": "`kaggle benchmarks` (alias `b`)",
+   "status": "pending",
+   "evidence": "Documentado en la CLI; no ejecutado en la cuenta del propietario.",
+   "quota": "Gasto en USD por periodo (`kaggle benchmarks quota`), distinto de GPU/TPU",
+   "restrictions": "Evaluación legítima; no usar como endpoint",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "Cuota propia sin verificar",
+   "data_handling": "Solo datos sintéticos o públicos",
+   "last_verified": null,
+   "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/benchmarks.md"
+  },
+  {
+   "id": "huggingface",
+   "name": "Hugging Face",
+   "function": "Descubrimiento de modelos y datasets abiertos",
+   "use_cases": [
+    "model_discovery"
+   ],
+   "access": "sin método de acceso verificado",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "Solo consultas públicas",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "vercel",
+   "name": "Vercel",
+   "function": "Despliegue web",
+   "use_cases": [
+    "deploy"
+   ],
+   "access": "sin conector ni credencial verificados",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "supabase",
+   "name": "Supabase",
+   "function": "Base de datos y autenticación",
+   "use_cases": [
+    "persistence",
+    "deploy"
+   ],
+   "access": "sin conector ni credencial verificados",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "Datos de clientes: aprobación específica",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "google-cloud",
+   "name": "Google Cloud",
+   "function": "Servicios cloud de Google",
+   "use_cases": [
+    "deploy"
+   ],
+   "access": "gcloud/bq preinstalados en la sesión cloud; sin credencial verificada",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "Puede facturar",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "google-workspace",
+   "name": "Gmail y Drive (conectores)",
+   "function": "Correo y documentos",
+   "use_cases": [
+    "coordination"
+   ],
+   "access": "conectores visibles en sesiones de Claude; no invocados",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "Datos personales: aprobación específica",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "tinyfish",
+   "name": "TinyFish (MCP)",
+   "function": "Navegación y automatización web remota",
+   "use_cases": [
+    "research"
+   ],
+   "access": "conector visible; no invocado",
+   "status": "pending",
+   "evidence": null,
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "Tiene monedero: posible gasto",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "claude-plugins-mcp",
+   "name": "Plugins MCP de marketing, ventas y diseño",
+   "function": "Ahrefs, HubSpot, Canva y otros",
+   "use_cases": [
+    "research"
+   ],
+   "access": "plugins instalados",
+   "status": "blocked",
+   "evidence": "2026-12-23: la red del entorno cloud rechazó la conexión (proxy 403).",
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": null,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "claude-skills",
+   "name": "Skills de Claude instaladas",
+   "function": "Instrucciones bajo demanda (frontend, datos, SEO, legal)",
+   "use_cases": [
+    "implementation",
+    "strategy"
+   ],
+   "access": "catálogo de la sesión",
+   "status": "pending",
+   "evidence": "Listadas en la sesión; calidad no evaluada en este circuito.",
+   "quota": "unknown",
+   "restrictions": "",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "",
+   "data_handling": "",
+   "last_verified": null,
+   "source": null
+  }
+ ]
+}

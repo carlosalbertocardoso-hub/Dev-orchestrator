@@ -131,6 +131,26 @@ class PrepareTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaisesRegex(prepare.Refused, reason):
                 self.prepare(self.request(**changes))
 
+    def test_a_brief_is_expanded_prepared_and_not_repeated(self):
+        branch = prepare.git(self.repo, "rev-parse", "--abbrev-ref", "HEAD").decode().strip()
+        brief = {"project": "dev-orchestrator", "task_id": "toy-2", "class": "tests", "base_branch": branch,
+                 "objective": "Cover thing.", "module": "orchestrator.thing", "criteria": ["It is tested"],
+                 "context_files": ["orchestrator/thing.py"], "output_files": ["tests/orchestrator/test_thing.py"]}
+        with self.assertRaisesRegex(prepare.Refused, "baseline_tests_unknown"):
+            prepare.expand(brief, self.repo, now=NOW, records=[])
+        record = {"task_id": "old-1", "state": "verified", "repository": CENTRAL, "base_sha": self.base,
+                  "verification": {"baseline_tests": 7, "files": ["tests/orchestrator/other.py"]}}
+        request = prepare.expand(brief, self.repo, now=NOW, records=[record])
+        self.assertEqual((request["spec"]["base_sha"], request["limits"]["baseline_tests"],
+                          request["spec"]["max_turns"]), (self.base, 7, 5))
+        plan, raw = self.prepare(request, records=[record])
+        self.assertEqual(plan["status"], "awaiting_human_approval")
+        for reason, changed in (("task_id_already_attempted", {"task_id": "toy-2"}),
+                                ("already_delivered", {"verification": {
+                                    "baseline_tests": 7, "files": brief["output_files"]}})):
+            with self.subTest(reason=reason), self.assertRaisesRegex(prepare.Refused, reason):
+                self.prepare(request, records=[{**record, **changed}])
+
     def test_an_unmatched_project_is_planned_but_blocked(self):
         projects = prepare.load_catalog(prepare.PROJECTS)
         projects["projects"][0].update(confirmed=False, harness=None)

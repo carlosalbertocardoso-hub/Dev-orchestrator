@@ -2,7 +2,8 @@
 
     python3 .github/pilot/prepare.py REQUEST.json --checkout DIR [--out DIR]
 
-The request is written by the coordinator; its paths and values are checked
+The request is written by the coordinator, either in full or as a short brief
+(it has "class"; see BRIEF_KEYS) that is expanded here. Its paths and values are checked
 against the registry, the catalog and the policy. Exit codes: 0 prepared and
 waiting for human approval, 2 blocked, 1 unreadable or inconsistent input.
 """
@@ -22,6 +23,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 import dispatch  # noqa: E402
 import node_verify  # noqa: E402
+from orchestrator import ledger  # noqa: E402
 from orchestrator.engine import _context_size  # noqa: E402
 from orchestrator.policies import _path  # noqa: E402
 from orchestrator.prompt_compiler import compile_prompt  # noqa: E402
@@ -36,6 +38,12 @@ MAX_LIFETIME = datetime.timedelta(days=14)
 MAX_CONTEXT_FILES = 6
 REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance", "limits",
                 "expires_at", "quota", "compute", "base_branch"}
+BRIEF_KEYS = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria",
+              "context", "base_branch", "baseline_tests", "min_new_tests", "subjects", "module",
+              "quota", "compute"}
+# Turn and size budgets per class of work. A real test task needed 3 turns, a module with tests 7.
+CLASSES = {"tests": {"max_turns": 5, "max_file_bytes": 8_000, "restriction": "Do not change product code"},
+           "feature": {"max_turns": 8, "max_file_bytes": 12_000, "restriction": "Add only the listed new files"}}
 
 
 class Refused(ValueError):
@@ -81,6 +89,75 @@ def read_context(checkout, spec, paths):
     return hashes, _context_size(text)
 
 
+def expand(brief, checkout, *, now, projects=None, records=None):
+    """A short brief becomes a full request. It still goes through every check of prepare()."""
+    projects = projects or load_catalog(PROJECTS)
+    records = ledger.load() if records is None else records
+    required = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria"}
+    require(type(brief) is dict and required <= set(brief) <= BRIEF_KEYS, "brief_keys")
+    project = next((p for p in projects["projects"] if p["alias"] == brief["project"]), None)
+    require(project is not None, "unknown_project")
+    require(brief["class"] in CLASSES, "class")
+    budget = CLASSES[brief["class"]]
+    require(not (project.get("explicit_base_branch") and "base_branch" not in brief), "base_branch_required")
+    branch = brief.get("base_branch", project["default_branch"])
+    require(type(branch) is str and _path(branch), "base_branch")
+    # The remote-tracking ref: fetch first, a stale local branch is not the base.
+    head = (git(checkout, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}^{{commit}}")
+            or git(checkout, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}^{{commit}}"))
+    require(head is not None, "base_branch_not_found")
+    base = head.decode().strip()
+    baseline = brief.get("baseline_tests")
+    if baseline is None:  # reuse only a count measured on this exact commit
+        baseline = next((r["verification"]["baseline_tests"] for r in records
+                         if r["repository"] == project["repository"] and r["base_sha"] == base
+                         and r["verification"]["baseline_tests"]), None)
+    require(type(baseline) is int and baseline > 0, "baseline_tests_unknown_for_this_commit")
+    node = project["harness"] == "node-test"
+    context, outputs, criteria = brief["context_files"], brief["output_files"], brief["criteria"]
+    for value in (context, outputs, criteria):
+        require(type(value) is list and value and all(type(v) is str and v for v in value), "brief_lists")
+    if node:
+        acceptance = {"harness": "node-test", "subjects": brief.get("subjects", context), "criteria": criteria}
+    else:
+        require(brief.get("module"), "module_required")
+        acceptance = {"module": brief["module"], "suite": "tests/orchestrator",
+                      "sandbox_paths": ["orchestrator", "tests"], "never_echo": [], "cli": []}
+    spec = {
+        "task_id": brief["task_id"], "objective": brief["objective"],
+        "context": brief.get("context", "Use only the listed files."), "task_type": "development",
+        "complexity": "low", "risk": "low", "impact": "low", "repository": project["repository"],
+        "branch": f"orch/{brief['task_id']}", "base_sha": base,
+        "allowed_paths": list(dict.fromkeys(outputs + context)),
+        "excluded_paths": [".env.example", ".github"],
+        "restrictions": [budget["restriction"], "Do not change dependencies", "No network access"],
+        "required_capabilities": ["code", "tests"], "acceptance_criteria": criteria,
+        "verification_commands": ["npm test", "tsc --noEmit"] if node else
+                                 ["python3 -m unittest discover -s tests/orchestrator"],
+        "max_turns": budget["max_turns"], "timeout_seconds": 480,
+        "stop_conditions": ["The source differs from the context", "A change outside the outputs is needed"],
+        "expected_result": "Only these new files: " + ", ".join(outputs), "reversibility": "reversible",
+        "max_iterations": 1, "permissions": ["read", "write"],
+    }
+    expires = now + MAX_LIFETIME - datetime.timedelta(days=1)
+    request = {"project": brief["project"], "spec": spec, "context_files": context, "output_files": outputs,
+               "base_branch": branch, "expires_at": expires.strftime("%Y-%m-%dT00:00:00Z"),
+               "acceptance": acceptance,
+               "limits": {"max_file_bytes": budget["max_file_bytes"],
+                          "max_total_bytes": budget["max_file_bytes"] * len(outputs),
+                          "baseline_tests": baseline, "min_new_tests": brief.get("min_new_tests", 1)}}
+    request.update({k: brief[k] for k in ("quota", "compute") if k in brief})
+    return request
+
+
+def check_duplicate(spec, outputs, records):
+    """Refuse work that already spent quota, before preparing it again."""
+    require(all(r["task_id"] != spec.task_id for r in records), "task_id_already_attempted")
+    require(not any(r["state"] == "verified" and r["repository"] == spec.repository
+                    and r["base_sha"] == spec.base_sha and set(r["verification"]["files"] or ()) & set(outputs or ())
+                    for r in records), "already_delivered: publish the recorded result instead")
+
+
 def check_identity(checkout, spec):
     origin = (git(checkout, "remote", "get-url", "origin") or b"").decode().strip()
     name = re.sub(r"\.git$", "", origin.rstrip("/")).lower()
@@ -108,7 +185,7 @@ def compute_profile(catalog, name):
             "reason": found["reason"]}
 
 
-def prepare(request, checkout, *, now, catalog=None, projects=None):
+def prepare(request, checkout, *, now, catalog=None, projects=None, records=None):
     """Return (plan, manifest bytes or None). Writes and dispatches nothing."""
     catalog = catalog or load_catalog()
     projects = projects or load_catalog(PROJECTS)
@@ -139,6 +216,7 @@ def prepare(request, checkout, *, now, catalog=None, projects=None):
         blockers += list(compiled.incidents)
         return plan, None
     check_identity(checkout, spec)
+    check_duplicate(spec, request.get("output_files"), ledger.load() if records is None else records)
 
     development = spec.task_type == "development"
     context, size = read_context(checkout, spec, request.get("context_files", []))
@@ -229,8 +307,10 @@ def main(argv=None):
     parser.add_argument("--out", help="directory for the plan and manifest")
     args = parser.parse_args(argv)
     try:
-        plan, manifest = prepare(load_catalog(args.request), args.checkout,
-                                 now=datetime.datetime.now(datetime.timezone.utc))
+        request, now = load_catalog(args.request), datetime.datetime.now(datetime.timezone.utc)
+        if type(request) is dict and "class" in request:
+            request = expand(request, args.checkout, now=now)
+        plan, manifest = prepare(request, args.checkout, now=now)
         if args.out:
             write(args.out, plan, manifest)
     except (OSError, ValueError) as error:

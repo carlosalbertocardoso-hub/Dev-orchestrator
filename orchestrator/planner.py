@@ -1,0 +1,92 @@
+"""Assign each subtask of a request to a resource. Pure: it dispatches nothing.
+
+    python3 -m orchestrator.planner PLAN.json
+
+PLAN.json: {"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions"}]}
+"""
+
+import argparse
+import json
+from types import SimpleNamespace
+
+from .capabilities import load
+from .router import load_catalog
+from .selection import select
+
+# kind -> (capability, uses an LLM). Agent kinds are confirmed against catalog.json.
+KINDS = {
+    "deterministic": ("local-tooling", False),
+    "verification": ("github-actions", False),
+    "research": ("chatgpt-dot", True),
+    "strategy": ("chatgpt-dot", True),
+    "implementation": ("claude-code-actions", True),
+    "tests": ("claude-code-actions", True),
+    "review": ("codex-review", True),
+    "ml_experiment": ("kaggle-compute", False),
+    "llm_evaluation": ("kaggle-benchmarks", True),
+    "model_discovery": ("huggingface", False),
+    "deploy": ("vercel", False),
+}
+DATA = ("public", "synthetic", "internal", "confidential", "personal")
+PUBLIC_ONLY = {"ml_experiment", "llm_evaluation", "model_discovery"}
+APPROVAL_ACTIONS = {"spend", "widen_permissions", "sensitive_data", "irreversible", "merge", "production_dispatch"}
+
+
+def assign(subtask, registry=None, catalog=None):
+    registry, catalog = registry or load(), catalog or load_catalog()
+    kind, data = subtask.get("kind"), subtask.get("data", "internal")
+    if kind not in KINDS or data not in DATA:
+        raise ValueError(f"unknown kind or data class: {kind}/{data}")
+    name, uses_llm = KINDS[kind]
+    capability = registry[name]
+    actions = set(subtask.get("actions", []))
+    if not actions <= APPROVAL_ACTIONS:
+        raise ValueError("unknown action")
+    if kind == "implementation" or kind == "tests":
+        actions.add("production_dispatch")
+    result = {"id": subtask.get("id"), "kind": kind, "capability": name, "uses_llm": uses_llm,
+              "model": None, "effort": None, "status": "blocked", "reason": None,
+              "approval": sorted(actions)}
+
+    if data == "personal" and name != "local-tooling":
+        result["reason"] = "personal data stays local without specific authorization"
+    elif kind in PUBLIC_ONLY and data not in ("public", "synthetic"):
+        result["reason"] = "only public or synthetic data goes to this service"
+    elif data == "confidential" and uses_llm:
+        result["reason"] = "confidential data needs specific authorization"
+    elif capability["status"] != "verified":
+        result["reason"] = f"capability is {capability['status']}: {capability['access']}"
+    elif capability["incremental_cost_eur"] != 0:
+        result["reason"] = "incremental cost is not zero or unknown"
+    elif kind in ("implementation", "tests", "review"):
+        spec = SimpleNamespace(
+            task_id=subtask.get("id") or kind, task_type="review" if kind == "review" else "development",
+            complexity=subtask.get("complexity", "low"), risk=subtask.get("risk", "low"),
+            traits=tuple(subtask.get("traits", ())), preferred_model=None, xhigh_justification=None,
+            required_capabilities=("review",) if kind == "review" else ("code", "tests"),
+            acceptance_criteria=("defined in the task brief",))
+        selection, _ = select(spec, catalog, subtask.get("context", "small"), subtask.get("quota"))
+        if selection is None:
+            result["reason"] = "no authorized profile: escalate to Dot"
+        else:
+            result.update(status="ready", model=selection["requested"]["model"],
+                          effort=selection["requested"]["effort"], reason=selection["reason"])
+    else:
+        # Dot is the coordinator: the router cannot call it.
+        result.update(status="manual" if name == "chatgpt-dot" else "ready", reason=capability["evidence"])
+    return result
+
+
+def plan(request, registry=None, catalog=None):
+    registry, catalog = registry or load(), catalog or load_catalog()
+    return [assign(subtask, registry, catalog) for subtask in request["subtasks"]]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python3 -m orchestrator.planner", description=__doc__)
+    parser.add_argument("plan")
+    print(json.dumps(plan(load_catalog(parser.parse_args(argv).plan)), indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

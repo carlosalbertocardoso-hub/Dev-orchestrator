@@ -1,9 +1,7 @@
 name: Kaggle connection diagnostic
+# Read-only and started by hand: it never pushes a notebook or asks for an accelerator.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/kaggle-diagnostic.yml]
 permissions:
   contents: read
 jobs:
@@ -16,19 +14,19 @@ jobs:
           python-version: '3.11'
       - name: Install CLI
         run: python -m pip install kaggle==2.2.5 six
-      - name: Check authentication and existing notebook without allocating GPU
+      - name: Reconcile the existing notebook and both quotas without allocating GPU
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           PYTHONUNBUFFERED: '1'
         run: |
           python - <<'PY'
-          import os, re, subprocess
+          import json, os, re, subprocess
           raw = os.environ.get("KAGGLE_API_TOKEN", "").strip()
           match = re.search(r"KGAT_[0-9A-Fa-f]{32}", raw)
           if not match:
               raise SystemExit("Token missing or unexpected format.")
           os.environ["KAGGLE_API_TOKEN"] = match.group(0)
-          def check(label, *args):
+          def check(label, *args, show=False):
               print(f"{label}: starting", flush=True)
               try:
                   p = subprocess.run(["kaggle", *args], capture_output=True, text=True, timeout=35)
@@ -45,6 +43,8 @@ jobs:
                   print(f"{label}: exit {p.returncode}; category={reason}")
                   return ""
               print(f"{label}: OK")
+              if show:  # only for quota tables, which hold numbers and no identity
+                  print(p.stdout[:2000])
               return p.stdout
           listing = check("LIST_OWN_NOTEBOOKS", "kernels", "list", "--mine", "--page-size", "20", "--csv")
           ref = re.search(r"[A-Za-z0-9_-]+/dev-orchestrator-pilot-51050905159-1\b", listing)
@@ -52,8 +52,19 @@ jobs:
               print("PILOT_NOTEBOOK: found on Kaggle")
               status = check("PILOT_STATUS", "kernels", "status", ref.group())
               state = re.search(r"\b(queued|running|complete|error|failed|cancelled|canceled)\b", status, re.I)
-              print("PILOT_STATE:", state.group(1).upper() if state else "not classified")
+              state = state.group(1).upper() if state else "not classified"
+              print("PILOT_STATE:", state)
+              if state == "COMPLETE":
+                  check("PILOT_OUTPUT", "kernels", "output", ref.group(), "-p", "results",
+                        "--file-pattern", "benchmark[.]json$")
+                  try:
+                      report = json.load(open("results/benchmark.json"))
+                      print("PILOT_METRICS:", json.dumps({k: report.get(k) for k in
+                            ("device", "gpu_count", "gpu", "matmul", "ml_digits")}))
+                  except (OSError, ValueError):
+                      print("PILOT_METRICS: unavailable")
           else:
               print("PILOT_NOTEBOOK: not found in returned page; not conclusive")
-          check("QUOTA", "quota")
+          check("ACCELERATOR_QUOTA", "quota", show=True)
+          check("BENCHMARKS_QUOTA", "benchmarks", "quota", show=True)
           PY

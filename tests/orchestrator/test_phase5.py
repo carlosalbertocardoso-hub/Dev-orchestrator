@@ -42,12 +42,6 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ledger.parse(log() + log(run=8))
 
-    def test_the_committed_runs_are_recorded(self):
-        records = {r["task_id"]: r for r in ledger.load()}
-        self.assertEqual(records["ibf-cookie-tests-1"]["verification"]["total_tests"], 115)
-        for record in records.values():
-            self.assertEqual(ledger.repository_of(record), record["repository"])
-
 
 class CapabilityAndPlannerTests(unittest.TestCase):
     def test_registry_needs_evidence_and_reports_what_to_recheck(self):

@@ -1,0 +1,105 @@
+{
+  "acceptance": {
+    "commands": [
+      "npm test",
+      "npm run lint"
+    ],
+    "criteria": [
+      "Only the new test file changes",
+      "npm test passes with the existing tests"
+    ]
+  },
+  "context_files": {
+    "src/lib/analytics/cookieSettings.ts": "17008319d72937d1e2ec60059cb18cb77c4d4e2ab1f163858e3f1941138abaa8"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "max_file_bytes": 6000,
+    "max_total_bytes": 6000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "tests/cookie-settings.test.ts"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "openCookieSettings dispatches COOKIE_SETTINGS_EVENT and does nothing without window",
+      "deleteAnalyticsCookies expires only _ga and _ga_<id> cookies, without and with domain",
+      "deleteAnalyticsCookies does nothing without document"
+    ],
+    "allowed_paths": [
+      "tests/cookie-settings.test.ts",
+      "src/lib/analytics/cookieSettings.ts"
+    ],
+    "artifact_references": [],
+    "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+    "branch": "orch/ibf-cookie-tests-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Node 24 runs TypeScript tests natively with node:test and node:assert/strict; import with a .ts extension. There is no DOM: stub window and document on globalThis and restore them.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "One new test file.",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 4,
+    "objective": "Add node:test coverage for src/lib/analytics/cookieSettings.ts in a new file tests/cookie-settings.test.ts.",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Do not change product code or dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A product change would be needed"
+    ],
+    "task_id": "ibf-cookie-tests-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "npm test",
+      "npm run lint"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "ibf-cookie-tests-1"
+}

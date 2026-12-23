@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-22.1",
+  "version": "2026-12-23.1",
   "policy": {
     "tiers": ["light", "balanced", "high"],
     "context_levels": ["small", "medium", "large"],
@@ -33,6 +33,7 @@
       "id": "claude-code-balanced",
       "agent": "claude-code",
       "model": "claude-sonnet-5-6",
+      "profile": {"family": "sonnet", "effort": "medium"},
       "surface": "github-actions",
       "auth": "subscription-oauth",
       "tier": "balanced",
@@ -45,7 +46,8 @@
       "quota": "unknown",
       "quota_pool": "claude-subscription",
       "incremental_cost_eur": 0,
-      "evidence": "Issue #3: pilot #1 returned code with passing tests."
+      "evidence": "PR #21: dispatch run 51255798935 delivered verified code.",
+      "evidence_run": 51255798935
     },
     {
       "id": "claude-code-light",
@@ -87,6 +89,7 @@
       "id": "codex-review",
       "agent": "codex",
       "model": null,
+      "profile": {"family": null, "effort": null},
       "surface": "github-review",
       "auth": "subscription",
       "tier": "balanced",
@@ -136,6 +139,17 @@
       "quota_pool": "openai-subscription",
       "incremental_cost_eur": 0,
       "evidence": "No automated invocation has been validated."
+    }
+  ],
+  "compute": [
+    {
+      "id": "kaggle",
+      "kind": "batch notebook for ML or data work; not an agent, code runner or service",
+      "accelerators": ["cpu", "gpu"],
+      "status": "unverified",
+      "private_code": false,
+      "incremental_cost_eur": 0,
+      "reason": "Run 51050905159 timed out polling; diagnostic 51052508005 found that notebook still QUEUED with quota readable. No GPU is accredited; reconcile that notebook before any new run."
     }
   ]
 }

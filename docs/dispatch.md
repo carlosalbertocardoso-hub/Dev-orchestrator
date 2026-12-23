@@ -4,9 +4,24 @@ Estado: **preparado, sin lanzar ni armar**. Claude Code desarrolla, Codex revisa
 
 Piezas: `.github/workflows/orch-dispatch.yml`, `.github/pilot/dispatch.py` (reutiliza `phase_2e.py` sin editarlo) y un manifest por tarea en `.github/pilot/tasks/`.
 
+## Preparar un encargo
+
+Un solo punto de entrada, sin red y sin despachar ni aprobar nada:
+
+```bash
+python3 .github/pilot/prepare.py PETICION.json --checkout CLON_LOCAL [--out DIR]
+```
+
+La petición (ejemplo: `orchestrator/prepared/ibf-cookie-tests-1.request.json`) la escribe el coordinador: alias de proyecto, TaskSpec (admite omitir campos con valor por defecto), hasta 6 archivos de contexto, 1 o 2 archivos nuevos, aceptación, límites, caducidad (máx. 14 días) y, opcionales, `quota` (`available`, `unknown`, `exhausted`) y `compute`. Sale `0` si queda pendiente de aprobación humana, `2` si queda bloqueado y `1` si la entrada es inválida. `--out` guarda plan y manifest, y no sobrescribe un paquete distinto con el mismo ID. Para despachar, el manifest se incorpora a `.github/pilot/tasks/` y se sigue el circuito de abajo.
+
+- **Proyectos** (`orchestrator/projects.json`): `confirmed` (allowlist del propietario), `runner_access` y `harness`. El despacho solo está disponible con los tres y arnés `python-unittest`. Hoy, solo este repositorio. No se copian tokens entre repositorios.
+- **Selección**: `model_policy` dice qué pide la tarea y `catalog.json` qué perfil está acreditado. Solo Sonnet 5.6/medium para desarrollo; `haiku/low` cae a ese perfil. Lo que pida `high` u `opus` se bloquea y escala a Dot. La revisión es de Codex, sin modelo. El modelo efectivo queda `null` hasta que un run lo pruebe.
+- **Cuota**: Claude Code no permite consultarla en modo no interactivo; `unknown` se registra y la comprueba quien arma el digest.
+- **Kaggle**: perfil de cómputo opcional en `catalog.json`, `unverified`. No bloquea desarrollo. Antes de otra ejecución hay que reconciliar el notebook del run 51050905159 (en `QUEUED` según el diagnóstico 51052508005).
+
 ## Primera tarea: `preflight-cli-1`
 
-Comando, en la issue 19 y sin nada más (caduca el 2027-01-06):
+Ejecutada el 2026-12-23 (run 51255798935, PR #21); no admite otro intento. Comando, en la issue 19 y sin nada más (caduca el 2027-01-06):
 
 ```
 /dispatch preflight-cli-1 1024397351aa046671426ce0ce99f0e7ca40b6466133042c6deab2329e0ea655
@@ -16,7 +31,7 @@ El digest es el SHA-256 del manifest: `sha256sum .github/pilot/tasks/preflight-c
 
 ## Manifest
 
-Fija la TaskSpec completa (repo, SHA base, permisos, archivos, turnos, tiempo, modelo), la caducidad, los archivos de contexto con su SHA-256, los 1 o 2 archivos `.py` nuevos permitidos, sus límites de tamaño y los casos de aceptación. La puerta lo pasa por `validate`, `compile_prompt` y `candidates`, y bloquea si la política pide algo distinto de Sonnet 5.6/medium. El prompt que recibe Claude es el compilado.
+Fija la TaskSpec completa (repo, SHA base, permisos, archivos, turnos, tiempo, modelo), la caducidad, los archivos de contexto con su SHA-256, los 1 o 2 archivos `.py` nuevos permitidos, sus límites de tamaño y los casos de aceptación. La puerta lo pasa por `validate`, `compile_prompt` y `select`, y bloquea si el perfil autorizado es distinto de Sonnet 5.6/medium. El prompt que recibe Claude es el compilado.
 
 Para otra tarea de bajo riesgo: añadir otro manifest con un `task_id` nuevo, revisarlo e incorporarlo, y armar su digest.
 

@@ -23,7 +23,7 @@ import phase_2e as core  # noqa: E402
 core.WORKFLOW = "orch-dispatch.yml"
 core.ISSUE = 19
 ATTEMPT = "orch attempt "
-MODEL, FAMILY, EFFORT = "claude-sonnet-5-6", "sonnet", "medium"
+MODEL, EFFORT = "claude-sonnet-5-6", "medium"
 IMAGE = ("gcr.io/distroless/python3-debian12@"
          "sha256:87406cabca8cc6846b5ea08bd9b25960b4e29b845f76c1af0e3f4a0affd1d7b4")
 MANIFEST_KEYS = {"manifest_version", "task_id", "expires_at", "route_evidence_run", "context_files",
@@ -59,9 +59,10 @@ def expiry(manifest):
 def preflight(manifest, root):
     """Compiler and policy from the trusted checkout. Arming attests availability."""
     sys.path.insert(0, root)
-    from orchestrator.model_policy import candidates
     from orchestrator.policies import _path
+    from orchestrator.selection import select
     from orchestrator.prompt_compiler import compile_prompt
+    from orchestrator.router import load_catalog
     from orchestrator.task_spec import Budget, ProviderCost, TaskSpec
 
     data = {k: tuple(v) if isinstance(v, list) else v for k, v in manifest["spec"].items()}
@@ -70,8 +71,9 @@ def preflight(manifest, root):
     spec = TaskSpec(**data)  # trusted, digest-pinned data; validate() checks the types
     compiled = compile_prompt(spec, claude_available=True)
     require(compiled.prompt is not None and compiled.recipient == "claude-code", "compiler_blocked")
-    first = candidates(spec)[0]
-    require((first.agent, first.family, first.effort_requested) == ("claude-code", FAMILY, EFFORT),
+    chosen, _ = select(spec, load_catalog(os.path.join(root, "orchestrator", "catalog.json")))
+    require(chosen is not None and chosen["agent"] == "claude-code"
+            and chosen["requested"] == {"model": MODEL, "effort": EFFORT},
             "policy_requires_another_route")
     require(spec.preferred_model == MODEL and spec.repository == core.REPOSITORY, "route")
     require(spec.max_turns <= 20 and spec.timeout_seconds <= 480, "limits")

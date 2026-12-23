@@ -35,6 +35,10 @@ UPDATE_KEY = "update_files"
 MAX_UPDATE_BYTES = 20_000  # the content limit of the structured output in the workflow
 # Optional: the agent may answer an update with exact replacements instead of the whole file.
 EDIT_KEY, EDIT_FORMAT, MAX_EDITS = "edit_format", "replace-v1", 20
+MULTI_MAX_OUTPUTS = 6
+MULTI_MAX_CONTEXT = 12
+MULTI_MAX_TOTAL_BYTES = 48_000
+MULTI_MAX_CONTEXT_BYTES = 96_000
 # Never modified, whatever the manifest says. Suffixes already leave out JSON, YAML and lockfiles.
 PROTECTED = re.compile(
     r"(^|/)(\.|tests?(/|$)|__tests__(/|$)|scripts(/|$)|migrations(/|$))"
@@ -59,7 +63,7 @@ def load_manifest(directory, task_id, digest):
         raise Refused("unknown_task")
     require(sha256(raw) == digest, "digest")
     manifest = json.loads(raw)
-    require(set(manifest) - {UPDATE_KEY, EDIT_KEY} == MANIFEST_KEYS and manifest["manifest_version"] == 1
+    require(set(manifest) - {UPDATE_KEY, EDIT_KEY} == MANIFEST_KEYS and type(manifest["manifest_version"]) is int and manifest["manifest_version"] in (1, 2)
             and manifest["task_id"] == task_id == manifest["spec"]["task_id"], "manifest")
     return manifest
 
@@ -113,6 +117,30 @@ def check_base(manifest, repo):
                 "update_unsupported_characters")
 
 
+def check_multi_scope(manifest):
+    """Version 2 is a bounded internal Python task, not a general shell or write grant."""
+    version = manifest["manifest_version"]
+    require(type(version) is int and version in (1, 2), "manifest_version")
+    if version == 1:
+        return
+    spec, outputs, limits = manifest["spec"], manifest["output_files"], manifest["limits"]
+    acceptance = manifest["acceptance"]
+    require(spec["repository"] == core.REPOSITORY and harness(manifest) == "python-unittest",
+            "multi_internal_only")
+    require(spec["risk"] in ("low", "medium") and spec["complexity"] in ("low", "medium"),
+            "multi_risk")
+    require(len(manifest["context_files"]) <= MULTI_MAX_CONTEXT, "multi_context")
+    require(limits["max_file_bytes"] <= MAX_UPDATE_BYTES
+            and limits["max_total_bytes"] <= MULTI_MAX_TOTAL_BYTES, "multi_size")
+    require(acceptance["suite"] == "tests/orchestrator"
+            and acceptance["sandbox_paths"] == ["orchestrator", "tests"], "multi_harness")
+    tests = [p for p in outputs if p.startswith("tests/")]
+    require(len({os.path.basename(p) for p in tests}) == len(tests), "multi_test_names")
+    require(all((p.startswith("orchestrator/") and not PROTECTED.search(p))
+                or re.fullmatch(r"tests/orchestrator/test_[A-Za-z0-9_]+\.py", p)
+                for p in outputs), "multi_protected_path")
+
+
 def check_contract(manifest):
     """Every field that evidence and verification consume, before any quota is spent."""
     limits, acceptance, outputs = manifest["limits"], manifest["acceptance"], manifest["output_files"]
@@ -129,6 +157,7 @@ def check_contract(manifest):
                 and texts(acceptance["subjects"]) and texts(acceptance["criteria"]), "acceptance_schema")
         require(any(node_verify.TEST_FILE.search(p) for p in outputs), "no_test_output")
         check_updates(manifest)
+        check_multi_scope(manifest)
         return
     require(harness(manifest) == "python-unittest", "harness")
     require(set(acceptance) - {"harness"} == {"module", "suite", "sandbox_paths", "never_echo", "cli"}
@@ -147,6 +176,7 @@ def check_contract(manifest):
     # New tests must fail without the change; with tests alone there is nothing to take away.
     require(any(not p.startswith("tests/") for p in outputs), "tests_only_unsupported")
     check_updates(manifest)
+    check_multi_scope(manifest)
 
 
 def preflight(manifest, root, projects=None):
@@ -174,7 +204,8 @@ def preflight(manifest, root, projects=None):
         for p in projects), "route")
     require(spec.max_turns <= 20 and spec.timeout_seconds <= 480, "limits")
     outputs = manifest["output_files"]
-    require(1 <= len(outputs) <= 2 and len(set(outputs)) == len(outputs), "outputs")
+    cap = MULTI_MAX_OUTPUTS if manifest["manifest_version"] == 2 else 2
+    require(1 <= len(outputs) <= cap and len(set(outputs)) == len(outputs), "outputs")
     suffix = node_verify.SOURCE_FILE if harness(manifest) == "node-test" else re.compile(r"\.py$")
     require(all(_path(p) and suffix.search(p) and not p.startswith(".")
                 and any(p.startswith(a + "/") or p == a for a in spec.allowed_paths)
@@ -269,6 +300,9 @@ def prepare(repo, root):
     use(manifest)
     _, compiled = preflight(manifest, root)
     core.prepare(repo)
+    if manifest["manifest_version"] == 2:
+        require(sum(os.path.getsize(os.path.join(core.view_path(), path)) for path in manifest["context_files"])
+                <= MULTI_MAX_CONTEXT_BYTES, "multi_context_bytes")
     check_base(manifest, repo)  # before any quota is spent
     listing = "\n".join("- " + name for name in manifest["context_files"])
     existing = (' (existing file: return "edits", not "content"; each "old" is copied exactly from the file and'

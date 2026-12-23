@@ -1,6 +1,6 @@
 # Despacho de una tarea aprobada
 
-Estado: **preparado, sin lanzar ni armar**. Claude Code desarrolla, Codex revisa, Dot coordina. El puente Cloud sigue deshabilitado.
+Estado: **tres despachos históricos acreditados; suspendido para nuevas ejecuciones**. El propietario ha ordenado separar secretos y workflow en un ejecutor privilegiado (D1); solo diseño, sin crear el repo ni restaurar secretos aquí. No armar, despachar ni aplicar la configuración histórica siguiente sin autorización específica. [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS delimitan el mandato vigente. El puente Cloud sigue inactivo; prueba nativa aplazada.
 
 Piezas: `.github/workflows/orch-dispatch.yml`, `.github/pilot/dispatch.py` (reutiliza `phase_2e.py` sin editarlo) y un manifest por tarea en `.github/pilot/tasks/`.
 
@@ -27,7 +27,7 @@ Aceptación: `{"harness": "node-test", "subjects": [...], "criteria": [...]}`; l
 
 Límites: solo scripts `node --test …` o `tsx --test …`; no ejecuta lint, build, e2e ni `test:db`; si `tsc` ya falla en la base (hoy, `agencia-clinicas`), los tipos no se exigen. Como en Python, las pruebas nuevas informan su propio resultado y la revisión del diff sigue siendo necesaria.
 
-## Acceso a los repositorios de negocio (propietario, una vez)
+## Acceso a los repositorios de negocio (referencia histórica, no configurar ahora)
 
 El `GITHUB_TOKEN` del workflow solo alcanza a este repositorio. Para los demás se usa una GitHub App propia, gratuita, con tokens de una hora, limitados a un repositorio y de solo lectura:
 
@@ -66,9 +66,9 @@ Corrige que `nombre`, `despacho` y `web` del formulario de captación de iBufete
 /dispatch ibf-lead-lines-1 51af4d928e3813ee8ea3a2995869ef49a071a9638063fabb4e1e5088764b6a13
 ```
 
-## Tarea preparada: `ibf-cookie-tests-1`
+## Tarea histórica: `ibf-cookie-tests-1` (ejecutada; no repetir)
 
-Pruebas para `cookieSettings.ts` en `iabogadosmarketing`. Manifest en `.github/pilot/tasks/`, caduca el 2027-01-06, **sin armar**. Tras la fusión y los pasos de arriba, comando en la issue 19:
+Pruebas para `cookieSettings.ts` en `iabogadosmarketing`. Ejecutada en run 51267912847. Manifest histórico en `.github/pilot/tasks/`; no armar ni repetir. Comando conservado solo como evidencia:
 
 ```
 /dispatch ibf-cookie-tests-1 798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db
@@ -90,7 +90,7 @@ Fija la TaskSpec completa (repo, SHA base, permisos, archivos, turnos, tiempo, m
 
 Para otra tarea de bajo riesgo: añadir otro manifest con un `task_id` nuevo, revisarlo e incorporarlo, y armar su digest.
 
-## Fases
+## Fases (referencia histórica; nuevas ejecuciones no autorizadas)
 
 1. **Incorporar.** Revisión de Codex y fusión autorizada. No lanza nada.
 2. **Aprobar (propietario).** Comprobar que GitHub no puede cobrar de más, que hay cuota en `claude.ai/settings/usage` con uso extra desactivado y que existe el secreto `CLAUDE_CODE_OAUTH_TOKEN` sin mostrarlo. Crear la variable de repositorio `ORCH_ARMED_DIGEST` con el digest. Armar es además tu declaración de que Claude Code está disponible: el compilador la exige y el workflow no puede medirla.
@@ -116,6 +116,6 @@ Límites de esa garantía:
 
 ## Lo que no está comprobado
 
-- Ningún run real de este workflow: ni el prompt compilado en fichero, ni que Claude entregue dos archivos completos en una respuesta.
-- `via_app` identifica el conector, **no a Dot**. No se ha comprobado que Dot pueda publicar ese comentario; si no puede, ese es el bloqueo y no se sustituye por otro remitente bajo su nombre.
-- El control de intento único depende del historial de runs; borrar la variable tras el intento lo cubre.
+- Runs históricos acreditados: 51255798935 (PR #21), 51267912847 (multiproyecto) y 51280408572 (actualización, PR #31). No equivalen a autonomía de extremo a extremo. Edición parcial y publicación reanudable necesitan su propia evidencia; estado vivo en CHECKPOINT DVS.
+- `via_app` identifica el conector, **no a Dot**. Comentarios de ChatGPT acreditados en runs históricos; la separación de identidad/autorización sigue pendiente (DVS-01). No sustituir remitentes ni afirmar un handoff nuevo sin evidencia.
+- El control de intento único depende del historial de runs, que caduca. Retirar la variable reduce riesgo pero no sustituye un registro autoritativo duradero. DVS-14 sigue parcialmente abierto.

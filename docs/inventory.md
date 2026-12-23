@@ -55,4 +55,4 @@ Reddit: los hilos indicados en la issue **no son accesibles** desde la sesión; 
 | GitHub Actions | Claude (OAuth), Kaggle (estado, cuota, GPU) | — | sin MCP ni skills por diseño |
 | Codex | revisión de PR | skills incluidas: `create-statusline`, `imagegen`, `match-settings-to-the-task`, `openai-docs`, `review-agent`, `skill-creator`, `skill-installer` (nombres vistos en `openai/codex`; contenido y licencia no auditados) | documentación de skills de Codex no accesible desde la sesión |
 
-Vercel y Google Cloud: sin conector. Las skills de negocio instaladas en la cuenta (ventas, marketing, legal, finanzas, anuncios) quedan fuera del metaorquestador: no se cargan.
+Actualización del mandato 23/12: PR #38 registra Vercel y GSC en lectura, GA4 bloqueado; conciliar estado en CHECKPOINT DVS. No implica escritura ni deploy. Las credenciales históricas de Actions no se consideran disponibles; D1 pendiente. Superpowers permanece descartado para el dispatcher; ninguna instalación nueva autorizada. Las skills de negocio se seleccionan por tarea y superficie, sin gasto ni instalación adicional.

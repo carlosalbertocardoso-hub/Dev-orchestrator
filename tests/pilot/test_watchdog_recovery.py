@@ -20,3 +20,9 @@ class RecoveryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(coordinator, "repair", side_effect=ValueError("repair_budget_exhausted")):
             result = coordinator.recover_failed([], [{"task_id":"a-r2","state":"failed"}], Path(tmp))
             self.assertEqual(result["recovery"][0]["action"], "escalate")
+
+    def test_fresh_active_run_blocks_failed_record_recovery(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(coordinator, "repair") as repair:
+            rows = [{"task_id":"a","state":"failed","watchdog_alerts":[],"active_run_ids":[123]}]
+            self.assertEqual(coordinator.recover_failed([], rows, Path(tmp))["recovery"], [])
+            repair.assert_not_called()

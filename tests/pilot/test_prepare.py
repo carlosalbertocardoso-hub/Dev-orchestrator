@@ -60,6 +60,12 @@ class PrepareTests(unittest.TestCase):
     def prepare(self, request, **options):
         return prepare.prepare(request, self.repo, now=NOW, **options)
 
+    def test_context_size_thresholds_survive_simulator_archival(self):
+        for size, expected in ((0, "small"), (4000, "small"), (4001, "medium"),
+                               (20000, "medium"), (20001, "large")):
+            with self.subTest(size=size):
+                self.assertEqual(prepare._context_size("x" * size), expected)
+
     def test_a_task_is_prepared_for_human_approval_and_never_overwritten(self):
         plan, raw = self.prepare(self.request(compute="kaggle"))
         self.assertEqual((plan["status"], plan["dispatched"], plan["approved"]),

@@ -17,7 +17,7 @@ Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en
 | Escalada automática tras fallo (#3) | Verificado solo en simulación | `tests/orchestrator/` | la ruta real no escala: `repair` + nueva aprobación |
 | TaskSpec, compilador y crítica del prompt (#7, #8) | Verificado | pruebas; `prepare.py` | crítica determinista; la semántica es la revisión de Codex del manifest, no un crítico LLM aparte |
 | Bucles acotados y recuperación (#7, #9) | Verificado | un intento por digest, `repair` máx. 2 | sin bucle automático dentro del run |
-| Motor con estados, SQLite y puente Cloud (#9, #11) | Verificado, inactivo | pruebas con adaptadores falsos | la ruta real usa runs de GitHub y el ledger; `/fire` no tiene idempotencia |
+| Motor con estados, SQLite y puente Cloud (#9, #11) | Archivo histórico | fuentes y pruebas originales en [archive/simulation](../archive/simulation/README.md); verificaciones históricas con adaptadores falsos | no se ejecuta en producción ni en CI activa; la ruta real usa runs y ledger |
 | Conciliación duradera y sin duplicados (#24) | Operativo | `status` reconstruyó desde GitHub los dos runs históricos | los logs caducan |
 | Publicación de lo verificado (#24, #26) | Operativo en local; `--publish` verificado sin uso real | `materialize` reprodujo la PR #21; prueba de `publish` con GitHub simulado | armar, despachar y fusionar siguen siendo humanos |
 | Punto de entrada único (#22, #29) | Operativo | `coordinator.py` | Dot no puede ejecutarlo: lo hace una sesión |

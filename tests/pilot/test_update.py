@@ -109,6 +109,18 @@ class PublicationTests(Case):
         self.log = (f"2026-12-23T00:00:00Z PILOT_VERIFICATION {json.dumps(record)}\n"
                     f"2026-12-23T00:00:00Z PILOT_PATCH passed {base64.b64encode(raw).decode()}\n")
 
+    def test_the_command_line_runs_from_anywhere(self):
+        raw = json.dumps(self.manifest).encode()
+        log = self.log.replace('"digest": "d"', f'"digest": "{dispatch.sha256(raw)}"')
+        with tempfile.TemporaryDirectory() as out:
+            Path(out, "m.json").write_bytes(raw)
+            Path(out, "run.log").write_text(log)
+            git(self.repo, "branch", "current")
+            reply = subprocess.run([sys.executable, "-B", str(ROOT / ".github/pilot/dispatch.py"), "apply",
+                                    self.repo, str(Path(out, "m.json")), str(Path(out, "run.log")), "current"],
+                                   capture_output=True, text=True, cwd=out)
+        self.assertEqual(reply.returncode, 0, reply.stderr)
+
     def test_only_the_verified_diff_is_accepted(self):
         git(self.repo, "branch", "current")
         self.assertEqual(dispatch.apply_patch(self.repo, self.manifest, "d", self.log, "current"), [MODULE, TEST])

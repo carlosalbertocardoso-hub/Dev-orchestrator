@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.3",
+ "version": "2026-12-23.4",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -235,9 +235,9 @@
    ],
    "access": "`kaggle benchmarks` (alias `b`)",
    "status": "pending",
-   "evidence": "Run 51272799022: cuota de inferencia legible. Ninguna tarea ejecutada todavía.",
+   "evidence": "Run 51274266213: cuota de inferencia y lista de modelos legibles. Ninguna tarea ejecutada.",
    "quota": "`kaggle benchmarks quota`, 2026-12-23: 10 USD diarios y 100 USD mensuales incluidos, sin uso. Distinta de GPU/TPU.",
-   "restrictions": "Evaluación legítima; no usar como endpoint",
+   "restrictions": "Términos de Kaggle: uso no comercial; decisión del propietario antes de usarlo para negocio (docs/benchmarks.md)",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "No se ha probado ninguna evaluación",

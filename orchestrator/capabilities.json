@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.5",
+ "version": "2026-12-23.6",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -35,7 +35,7 @@
    ],
    "access": "workflow orch-dispatch.yml con OAuth de suscripción",
    "status": "verified",
-   "evidence": "Runs 51255798935 y 51267912847: claude-sonnet-5-6, using_overage=false.",
+   "evidence": "Runs 51255798935, 51267912847 y 51280408572 (este último modificó un archivo existente, PR #31). 13 turnos, 19.761 tokens de salida, 0,35 USD estimados, sin uso extra.",
    "quota": "Suscripción; no consultable en modo no interactivo",
    "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos; actualizar uno existente exige su preimagen (sin run real todavía)",
    "incremental_cost_eur": 0,
@@ -96,7 +96,7 @@
    ],
    "access": "comentario @codex review",
    "status": "verified",
-   "evidence": "PR #25, #28 y #30: hallazgos reales, corregidos y vueltos a revisar sobre el SHA exacto.",
+   "evidence": "PR #25, #28, #30 y #31: revisiones sobre el SHA exacto.",
    "quota": "Suscripción; no observable",
    "restrictions": "No acepta ni informa modelo o esfuerzo",
    "incremental_cost_eur": 0,
@@ -252,7 +252,7 @@
    "use_cases": [
     "model_discovery"
    ],
-   "access": "conector Hugging Face de claude.ai (requiere reconectar)",
+   "access": "conector en Claude en needs_reconnect; no aparece en la sesión de ChatGPT inventariada",
    "status": "pending",
    "evidence": "2026-12-23: conector instalado en estado needs_reconnect; huggingface.co fuera de la red de la sesión.",
    "quota": "unknown",
@@ -291,16 +291,16 @@
     "persistence",
     "deploy"
    ],
-   "access": "conector Supabase de claude.ai (requiere reconectar)",
-   "status": "pending",
-   "evidence": "2026-12-23: conector instalado en estado needs_reconnect.",
+   "access": "conector de ChatGPT; en Claude requiere reconexión",
+   "status": "verified",
+   "evidence": "Comentario 7984709674 de la issue #29: consulta de solo lectura de organizaciones desde ChatGPT. No repetida desde Claude; no se consultaron proyectos ni datos.",
    "quota": "unknown",
-   "restrictions": "",
+   "restrictions": "Acreditado solo en la superficie ChatGPT; escrituras no autorizadas",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "",
    "data_handling": "Datos de clientes: aprobación específica",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -388,15 +388,15 @@
     "strategy"
    ],
    "access": "catálogo de la sesión",
-   "status": "pending",
-   "evidence": "Listadas en la sesión; calidad no evaluada en este circuito.",
+   "status": "verified",
+   "evidence": "Catálogo y filtro en orchestrator/toolbox.json y toolbox.py; lista de skills de una sesión de Claude Code 2.1.357. Catalogar no acredita que cada skill funcione.",
    "quota": "unknown",
-   "restrictions": "",
+   "restrictions": "El dispatcher las desactiva (--disable-slash-commands)",
    "incremental_cost_eur": 0,
    "compatible_with": [],
    "risks": "",
    "data_handling": "",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -439,6 +439,27 @@
    "data_handling": "Anthropic",
    "last_verified": null,
    "source": "https://code.claude.com/docs/en/routines"
+  },
+  {
+   "id": "chatgpt-connectors",
+   "name": "Conectores visibles en ChatGPT",
+   "function": "GitHub, Google, correo, SEO, multimedia y otros",
+   "use_cases": [
+    "research"
+   ],
+   "access": "descubiertos en una sesión de ChatGPT; conexión, plan y cuota sin comprobar",
+   "status": "pending",
+   "evidence": "Comentario 7984709674 de la issue #29 (inventario de descubrimiento: 145 skills y conectores visibles). No extrapolable a Dot, Claude, Codex ni Actions.",
+   "quota": "unknown",
+   "restrictions": "Cuota desconocida: no consumir hasta comprobarla",
+   "incremental_cost_eur": null,
+   "compatible_with": [
+    "chatgpt-dot"
+   ],
+   "risks": "Saldo de pago en servicios de marketing y multimedia",
+   "data_handling": "Según cada proveedor",
+   "last_verified": null,
+   "source": null
   }
  ]
 }

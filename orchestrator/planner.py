@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from .capabilities import load
 from .router import load_catalog
 from .selection import select
+from .toolbox import CATEGORIES, choose
 
 # kind -> (capability, uses an LLM). Agent kinds are confirmed against catalog.json.
 KINDS = {
@@ -27,6 +28,10 @@ KINDS = {
     "model_discovery": ("huggingface", False),
     "deploy": ("vercel", False),
 }
+# kind -> (skill category, surface) used when the subtask names no "category".
+SKILLS = {"implementation": ("prompt", "dispatcher"), "tests": ("prompt", "dispatcher"),
+          "review": ("qa", "github"), "research": ("research", "claude-code-cloud"),
+          "strategy": ("planning", "claude-code-cloud"), "verification": ("qa", "claude-code-cloud")}
 DATA = ("public", "synthetic", "internal", "confidential", "personal")
 PUBLIC_ONLY = {"ml_experiment", "llm_evaluation", "model_discovery"}
 APPROVAL_ACTIONS = {"spend", "widen_permissions", "sensitive_data", "irreversible", "merge", "production_dispatch"}
@@ -46,7 +51,15 @@ def assign(subtask, registry=None, catalog=None):
         actions.add("production_dispatch")  # these spend a quota
     result = {"id": subtask.get("id"), "kind": kind, "capability": name, "uses_llm": uses_llm,
               "model": None, "effort": None, "status": "blocked", "reason": None,
-              "approval": sorted(actions)}
+              "approval": sorted(actions), "skills": [], "accelerator": None}
+    category, surface = SKILLS.get(kind, (None, "claude-code-cloud"))
+    category = subtask.get("category", category)
+    if category is not None:
+        if category not in CATEGORIES:
+            raise ValueError(f"unknown category: {category}")
+        result["skills"] = choose(category, subtask.get("surface", surface))
+    if kind == "ml_experiment":  # CPU unless the work really benefits; TPU is not accredited
+        result["accelerator"] = next((a for a in ("tpu", "gpu") if a in subtask.get("traits", ())), "cpu")
 
     if data == "personal" and name != "local-tooling":
         result["reason"] = "personal data stays local without specific authorization"
@@ -56,6 +69,8 @@ def assign(subtask, registry=None, catalog=None):
         result["reason"] = "confidential data needs specific authorization"
     elif capability["status"] != "verified":
         result["reason"] = f"capability is {capability['status']}: {capability['access']}"
+    elif result["accelerator"] == "tpu":
+        result["reason"] = "TPU has no accredited run"
     elif subtask.get("quota") == "exhausted":
         result["reason"] = "quota exhausted"
     elif capability["incremental_cost_eur"] != 0:

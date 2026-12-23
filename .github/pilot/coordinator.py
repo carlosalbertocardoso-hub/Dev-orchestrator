@@ -3,12 +3,13 @@
     python3 .github/pilot/coordinator.py plan PLAN.json
     python3 .github/pilot/coordinator.py prepare BRIEF.json --checkout CLONE --out DIR
     python3 .github/pilot/coordinator.py status
-    python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE]
+    python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE] [--publish]
     python3 .github/pilot/coordinator.py repair TASK_ID --out FILE
     python3 .github/pilot/coordinator.py capabilities [--stale-days 30]
 
-It never dispatches, arms, pushes or merges. `status` reads GitHub and records
-finished runs in the ledger; `materialize` commits the verified files locally.
+It never dispatches, arms or merges. `status` reads GitHub and records finished runs
+in the ledger; `materialize` commits the verified files locally and only with
+`--publish` pushes that new branch and opens a draft PR.
 """
 
 import argparse
@@ -165,6 +166,26 @@ def materialize(task_id, checkout, log, base_ref, tasks=TASKS):
                      f"python3 -m orchestrator.ledger link {task_id} RUN_ID PR_URL"]}
 
 
+def publish(result, task_id, checkout, manifest, send):
+    """Push the materialized branch (never forced), open a draft PR and ask Codex. Merge stays human."""
+    repository, branch = manifest["spec"]["repository"], result["branch"]
+    project = next(p for p in load_catalog(prepare.PROJECTS)["projects"] if p["repository"] == repository)
+    send(["git", "-C", str(checkout), "push", "--quiet", "origin", f"{branch}:{branch}"])
+    reply = send(["gh", "api", f"repos/{repository}/pulls", "-f", f"title={task_id}: verified change",
+                  "-f", f"head={branch}", "-f", f"base={project['default_branch']}", "-F", "draft=true",
+                  "-f", f"body=Files verified in an isolated run for task `{task_id}`. Merge is manual."])
+    pull = json.loads(reply)
+    send(["gh", "api", f"repos/{repository}/issues/{int(pull['number'])}/comments",
+          "-f", f"body=@codex review {result['commit']}"])
+    return dict(result, pr=pull["html_url"], next=["read the Codex review on that SHA", "merge is human"])
+
+
+def run_command(command):
+    reply = subprocess.run(command, capture_output=True, text=True)
+    require(reply.returncode == 0, f"{command[0]} failed: {reply.stderr.strip()[:300]}")
+    return reply.stdout
+
+
 # --- repair -----------------------------------------------------------------
 
 def repair(task_id, records, tasks=TASKS, now=None, projects=None):
@@ -196,6 +217,7 @@ def repair(task_id, records, tasks=TASKS, now=None, projects=None):
         request["base_branch"] = project["default_branch"]
     if dispatch.updates(manifest):
         request["update_files"] = sorted(dispatch.updates(manifest))
+        request["edit_format"] = "full"  # recovery: a retry returns whole files, whatever failed
     return request
 
 
@@ -216,6 +238,8 @@ def main(argv=None):
     apply.add_argument("--checkout", required=True)
     apply.add_argument("--log", help="saved run log; read from GitHub when omitted")
     apply.add_argument("--base-ref", help="ref the draft PR will target; default origin/<default branch>")
+    apply.add_argument("--publish", action="store_true",
+                       help="also push the branch, open a draft PR and request the Codex review")
     again = commands.add_parser("repair")
     again.add_argument("task_id")
     again.add_argument("--out", required=True)
@@ -239,6 +263,9 @@ def main(argv=None):
                               if p["repository"] == repository)
                 base_ref = f"origin/{branch}"
             result = materialize(args.task_id, args.checkout, log, base_ref)
+            if args.publish:
+                manifest = json.loads((TASKS / f"{args.task_id}.json").read_bytes())
+                result = publish(result, args.task_id, args.checkout, manifest, run_command)
         else:
             out = Path(args.out)
             require(not out.exists(), "output_exists")

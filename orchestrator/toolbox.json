@@ -1,0 +1,447 @@
+{
+ "version": "2026-12-23.1",
+ "skills": [
+  {
+   "id": "prompt-contract",
+   "category": "prompt",
+   "surfaces": [
+    "dispatcher",
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "own",
+   "decision": "adopt",
+   "source": "orchestrator/prompt_compiler.py + critic.py",
+   "version": "repo",
+   "license": "propio",
+   "runs_code": false,
+   "reason": "Contrato verificable sin coste de modelo",
+   "evidence": "pruebas en CI",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "claude-api",
+   "category": "prompt",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "on_demand",
+   "source": "https://code.claude.com/docs/en/skills",
+   "version": "Claude Code 2.1.357",
+   "license": "con Claude Code",
+   "runs_code": false,
+   "reason": "Solo al construir sobre la API de Claude",
+   "evidence": "en la lista de skills de esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "planner",
+   "category": "planning",
+   "surfaces": [
+    "dispatcher",
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "own",
+   "decision": "adopt",
+   "source": "orchestrator/planner.py",
+   "version": "repo",
+   "license": "propio",
+   "runs_code": false,
+   "reason": "Reparto determinista; evita una segunda planificación por LLM",
+   "evidence": "pruebas en CI",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "superpowers",
+   "category": "planning",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "discard",
+   "source": "https://github.com/obra/superpowers",
+   "version": "7.1.0",
+   "license": "MIT",
+   "runs_code": true,
+   "reason": "Plugin completo con hook de arranque; duplica planificación y revisión",
+   "evidence": "#1600: ~3.315 tokens de arranque (2026-05, cerrada); #1152 sigue abierta (consumo); #1953 sin benchmark controlado",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "systematic-debugging",
+   "category": "debugging",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "evaluate",
+   "source": "https://github.com/obra/superpowers",
+   "version": "7.1.0",
+   "license": "MIT",
+   "runs_code": "unchecked",
+   "reason": "Candidato aislado; sin comparación propia con/sin skill",
+   "evidence": "README; no auditado el contenido",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "claude-debug",
+   "category": "debugging",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "on_demand",
+   "source": "https://code.claude.com/docs/en/skills",
+   "version": "Claude Code 2.1.357",
+   "license": "con Claude Code",
+   "runs_code": false,
+   "reason": "Nativa, sin instalar nada",
+   "evidence": "documentación oficial; no probada aquí",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "code-review",
+   "category": "qa",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "adopt",
+   "source": "https://code.claude.com/docs/en/skills",
+   "version": "Claude Code 2.1.357",
+   "license": "con Claude Code",
+   "runs_code": false,
+   "reason": "Revisión previa local; Codex sigue siendo la revisión independiente",
+   "evidence": "en la lista de skills de esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "codex-review",
+   "category": "qa",
+   "surfaces": [
+    "github"
+   ],
+   "origin": "native",
+   "decision": "adopt",
+   "source": "https://chatgpt.com/codex",
+   "version": "servicio",
+   "license": "suscripción",
+   "runs_code": false,
+   "reason": "Revisor independiente del autor",
+   "evidence": "PR #25, #28, #30, #31",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "pr-review-toolkit",
+   "category": "qa",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "discard",
+   "source": "https://github.com/anthropics/claude-plugins-official",
+   "version": "c9308d8 (repo)",
+   "license": "por plugin",
+   "runs_code": "unchecked",
+   "reason": "Duplica code-review y Codex",
+   "evidence": "catálogo del repositorio",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "webapp-testing",
+   "category": "qa",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "on_demand",
+   "source": "https://github.com/anthropics/skills",
+   "version": "719bc4d (repo)",
+   "license": "Apache-2.0 (según repo)",
+   "runs_code": true,
+   "reason": "Pruebas de interfaz con Playwright; incluye scripts",
+   "evidence": "copia sincronizada en esta sesión; no ejecutada",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "security-review",
+   "category": "security",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "adopt",
+   "source": "https://code.claude.com/docs/en/skills",
+   "version": "Claude Code 2.1.357",
+   "license": "con Claude Code",
+   "runs_code": false,
+   "reason": "Nativa, para cambios sensibles hechos en sesión",
+   "evidence": "en la lista de skills de esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "codex-security",
+   "category": "security",
+   "surfaces": [
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "evaluate",
+   "source": "https://github.com/openai/plugins",
+   "version": "0.16.0 (7c21213)",
+   "license": "no vista",
+   "runs_code": "unchecked",
+   "reason": "Sin licencia visible ni auditoría",
+   "evidence": "catálogo del repositorio",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "frontend-design",
+   "category": "frontend",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "adopt",
+   "source": "https://github.com/anthropics/skills",
+   "version": "SKILL.md sha256 42404e3879f2",
+   "license": "Apache-2.0",
+   "runs_code": false,
+   "reason": "Solo instrucciones",
+   "evidence": "archivo y LICENSE revisados en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "xlsx",
+   "category": "data",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "on_demand",
+   "source": "https://github.com/anthropics/skills",
+   "version": "719bc4d (repo)",
+   "license": "Apache-2.0",
+   "runs_code": true,
+   "reason": "Hojas de cálculo; ejecuta scripts",
+   "evidence": "LICENSE revisado en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "data-plugin",
+   "category": "data",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "on_demand",
+   "source": "https://claude.com/plugins",
+   "version": "sincronizado",
+   "license": "no vista",
+   "runs_code": "unchecked",
+   "reason": "Ya instalado en la cuenta; cargar solo la skill concreta",
+   "evidence": "presente en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "deep-research",
+   "category": "research",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "bundled",
+   "decision": "on_demand",
+   "source": "claude.ai",
+   "version": "sincronizado",
+   "license": "no vista",
+   "runs_code": false,
+   "reason": "Cara en turnos: solo si una búsqueda dirigida no basta",
+   "evidence": "presente en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "algorithmic-art",
+   "category": "media",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "on_demand",
+   "source": "https://github.com/anthropics/skills",
+   "version": "719bc4d (repo)",
+   "license": "Apache-2.0",
+   "runs_code": true,
+   "reason": "Generación visual local, sin servicio de pago",
+   "evidence": "LICENSE revisado en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "ffmpeg",
+   "category": "media",
+   "surfaces": [
+    "claude-code-cloud"
+   ],
+   "origin": "oss",
+   "decision": "on_demand",
+   "source": "https://ffmpeg.org",
+   "version": "6.1.1 (Ubuntu)",
+   "license": "LGPL/GPL según compilación",
+   "runs_code": true,
+   "reason": "Vídeo y audio en local, sin cuota",
+   "evidence": "instalado en este contenedor",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "pillow",
+   "category": "media",
+   "surfaces": [
+    "claude-code-cloud"
+   ],
+   "origin": "oss",
+   "decision": "on_demand",
+   "source": "https://python-pillow.org",
+   "version": "13.0.0",
+   "license": "MIT-CMU",
+   "runs_code": true,
+   "reason": "Imagen en local, sin cuota",
+   "evidence": "instalado en este contenedor",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "codex-imagegen",
+   "category": "media",
+   "surfaces": [
+    "codex"
+   ],
+   "origin": "bundled",
+   "decision": "evaluate",
+   "source": "https://github.com/openai/codex",
+   "version": "0.180.0 (cc8ab2e)",
+   "license": "no vista",
+   "runs_code": "unchecked",
+   "reason": "Consume cuota o saldo no verificado",
+   "evidence": "nombre listado en los ejemplos del repositorio",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "codex-skill-creator",
+   "category": "prompt",
+   "surfaces": [
+    "codex"
+   ],
+   "origin": "bundled",
+   "decision": "on_demand",
+   "source": "https://github.com/openai/codex",
+   "version": "0.180.0 (cc8ab2e)",
+   "license": "no vista",
+   "runs_code": "unchecked",
+   "reason": "Solo para crear skills",
+   "evidence": "nombre listado; contenido no auditado",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "skill-creator",
+   "category": "prompt",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "adapt",
+   "source": "https://github.com/anthropics/skills",
+   "version": "719bc4d (repo)",
+   "license": "Apache-2.0",
+   "runs_code": true,
+   "reason": "Se adopta el método con/sin skill, no su ejecución automática",
+   "evidence": "LICENSE revisado en esta sesión",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "openai-skills",
+   "category": "prompt",
+   "surfaces": [
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "discard",
+   "source": "https://github.com/openai/skills",
+   "version": "49f948f",
+   "license": "por skill",
+   "runs_code": true,
+   "reason": "Repositorio deprecado",
+   "evidence": "README; openai/codex#40185",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "security-guidance",
+   "category": "security",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "community",
+   "decision": "evaluate",
+   "source": "https://github.com/anthropics/claude-plugins-official",
+   "version": "c9308d8 (repo)",
+   "license": "Apache-2.0 (repo)",
+   "runs_code": "unchecked",
+   "reason": "Posibles hooks sin auditar",
+   "evidence": "catálogo del repositorio",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "rtk",
+   "category": "context",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "oss",
+   "decision": "discard",
+   "source": "https://github.com/rtk-ai/rtk",
+   "version": "a73d9bb",
+   "license": "Apache-2.0 y BUSL-1.1",
+   "runs_code": true,
+   "reason": "El dispatcher no usa Bash; el hook reescribe comandos",
+   "evidence": "#5005 abierta: reglas de permisos no casan; #1035: salida de CI truncada",
+   "checked": "2026-12-23"
+  },
+  {
+   "id": "native-context",
+   "category": "context",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli"
+   ],
+   "origin": "native",
+   "decision": "adopt",
+   "source": "https://code.claude.com/docs/en/features-overview",
+   "version": "Claude Code 2.1.357",
+   "license": "con Claude Code",
+   "runs_code": false,
+   "reason": "Skills bajo demanda, disable-model-invocation y compactación",
+   "evidence": "documentación oficial",
+   "checked": "2026-12-23"
+  }
+ ]
+}

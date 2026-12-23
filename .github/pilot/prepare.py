@@ -37,7 +37,7 @@ PROJECTS = ROOT / "orchestrator/projects.json"
 MAX_LIFETIME = datetime.timedelta(days=14)
 MAX_CONTEXT_FILES = 6
 REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance", "limits",
-                "expires_at", "quota", "compute", "base_branch", "update_files"}
+                "expires_at", "quota", "compute", "base_branch", "update_files", "edit_format"}
 BRIEF_KEYS = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria",
               "context", "base_branch", "baseline_tests", "min_new_tests", "subjects", "module",
               "quota", "compute", "update_files"}
@@ -277,6 +277,11 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
     require(type(manifest["acceptance"]) is dict, "acceptance_schema")
     if changed:  # absent otherwise, so a create-only manifest keeps its format
         manifest["update_files"] = {path: context[path] for path in changed}
+    # Updates answer with replacements unless the request asks for whole files.
+    form = request.get("edit_format", dispatch.EDIT_FORMAT if changed else "full")
+    require(form in ("full", dispatch.EDIT_FORMAT) and (changed or form == "full"), "edit_format")
+    if form == dispatch.EDIT_FORMAT:
+        manifest["edit_format"] = form
     raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     require(not has_secret(raw.decode("utf-8")), "secret_shaped_manifest")
 

@@ -1,0 +1,38 @@
+import unittest
+
+from orchestrator import toolbox
+from orchestrator.planner import assign
+
+
+class SkillSelectionTests(unittest.TestCase):
+    def test_only_accepted_entries_are_offered_and_at_most_two(self):
+        entries = toolbox.load()
+        refused = {e["id"] for e in entries if e["decision"] in ("evaluate", "discard", "adapt")}
+        for category in toolbox.CATEGORIES:
+            for surface in toolbox.SURFACES:
+                chosen = toolbox.choose(category, surface, entries)
+                self.assertLessEqual(len(chosen), toolbox.MAX_LOADED)
+                self.assertFalse(set(chosen) & refused, (category, surface))
+        self.assertIn("superpowers", refused)
+
+    def test_the_dispatcher_only_gets_our_own_contract(self):
+        own = {e["id"] for e in toolbox.load() if e["origin"] == "own"}
+        for category in toolbox.CATEGORIES:
+            self.assertLessEqual(set(toolbox.choose(category, "dispatcher")), own)
+        self.assertEqual(["prompt-contract"], toolbox.choose("prompt", "dispatcher"))
+        with self.assertRaises(ValueError):
+            toolbox.choose("unknown", "codex")
+
+    def test_the_planner_names_skills_and_the_smallest_accelerator(self):
+        self.assertEqual(["codex-review"], assign({"kind": "review"})["skills"])
+        front = assign({"kind": "implementation", "category": "frontend", "surface": "claude-code-cloud"})
+        self.assertEqual(["frontend-design"], front["skills"])
+        base = {"kind": "ml_experiment", "data": "synthetic"}
+        self.assertEqual("cpu", assign(base)["accelerator"])
+        self.assertEqual("gpu", assign(dict(base, traits=["gpu"]))["accelerator"])
+        tpu = assign(dict(base, traits=["tpu"]))
+        self.assertEqual(("blocked", "tpu"), (tpu["status"], tpu["accelerator"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

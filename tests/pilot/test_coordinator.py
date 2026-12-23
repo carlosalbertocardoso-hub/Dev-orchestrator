@@ -100,6 +100,13 @@ class Repair(unittest.TestCase):
         self.assertEqual("awaiting_human_approval", plan["status"], plan["blockers"])
         self.assertNotEqual(DIGEST, sha256(manifest).hexdigest())
 
+    def test_a_retried_update_asks_for_whole_files(self):
+        manifest = dict(json.loads(MANIFEST), update_files={"orchestrator/task_preflight.py": "0" * 64},
+                        edit_format="replace-v1")
+        with tempfile.TemporaryDirectory() as tasks:
+            Path(tasks, f"{TASK}.json").write_text(json.dumps(manifest))
+            self.assertEqual("full", coordinator.repair(TASK, self.records(), tasks, NOW)["edit_format"])
+
     def test_only_failures_are_repaired_and_the_rounds_are_bounded(self):
         with self.assertRaises(coordinator.Stop):
             coordinator.repair(TASK, self.records(state="verified"), now=NOW)
@@ -119,6 +126,25 @@ class Materialize(unittest.TestCase):
                 coordinator.materialize(TASK, directory, log(state="failed"), "HEAD")
             self.assertEqual("", subprocess.run(["git", "-C", directory, "status", "--porcelain"],
                                                 capture_output=True, text=True).stdout)
+
+
+class Publish(unittest.TestCase):
+    def test_a_draft_pull_request_is_opened_and_reviewed_without_force(self):
+        sent = []
+
+        def send(command):
+            sent.append(command)
+            return json.dumps({"number": 9, "html_url": "https://x/pull/9"}) if command[2].endswith("/pulls") else ""
+
+        result = coordinator.publish({"branch": f"orch/{TASK}", "commit": "a" * 40}, TASK, "clone",
+                                     json.loads(MANIFEST), send)
+        self.assertEqual("https://x/pull/9", result["pr"])
+        push, pull, review = sent
+        self.assertEqual(push[-2:], ["origin", f"orch/{TASK}:orch/{TASK}"])
+        self.assertFalse(any("force" in part or part.startswith("+") for part in push))
+        self.assertIn("draft=true", pull)
+        self.assertEqual(review[-1], f"body=@codex review {'a' * 40}")
+        self.assertFalse(any("merge" in part and "merge is" not in part.lower() for c in sent for part in c[:3]))
 
 
 class Critic(unittest.TestCase):

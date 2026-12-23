@@ -18,12 +18,12 @@ La petición en lenguaje natural la traduce el coordinador; no hay intérprete a
 python3 .github/pilot/coordinator.py plan PLAN.json        # reparte subtareas; marca lo que exige aprobación
 python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out DIR
 python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
-python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON
+python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --publish
 python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json
 python3 .github/pilot/coordinator.py capabilities --stale-days 30
 ```
 
-- `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions"}]}`. Tipos en `orchestrator/planner.py`.
+- `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions", "category", "surface"}]}`. Tipos en `orchestrator/planner.py`. El plan devuelve modelo, esfuerzo, skills (máx. 2) y, para ML, CPU o GPU.
 - `ENCARGO.json`: ejemplos en `orchestrator/prepared/`.
 - `status` escribe `orchestrator/ledger.json`; confirma el cambio con git. Los logs de Actions caducan.
 
@@ -33,10 +33,10 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 2. **Propietario:** comprueba cuota de Claude y uso extra desactivado, y crea la variable `ORCH_ARMED_DIGEST` con el digest.
 3. Dot comenta `/dispatch TASK_ID DIGEST` en la issue 19. Hay un intento por tarea y digest.
 4. `status` hasta que el run termine.
-5. `materialize`, subir la rama, abrir PR en borrador, comentar `@codex review SHA` y corregir solo hallazgos fundados.
+5. `materialize --publish`: sube la rama nueva, abre la PR en borrador y pide la revisión de Codex. Sin `--publish` solo confirma en local. Corregir solo hallazgos fundados.
 6. **Propietario:** fusiona.
 
-Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación. Si es ambiguo, no se reintenta.
+Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
 
 ## Qué tipos de cambio admite
 
@@ -49,8 +49,13 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 - Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Cualquier otro requisito bloquea y se escala.
 - Revisión: Codex (modelo no seleccionable ni observable).
 - Lo determinista (conciliar, preparar, aplicar, comprobar) no usa LLM.
+- Las actualizaciones devuelven solo los fragmentos cambiados (en el caso de `store.py` de la PR #31: 971 bytes frente a 15.859; ahorro de tokens sin medir).
 - Ahorro en el run: contexto de 6 archivos como máximo, solo la herramienta `Read`, sin MCP ni sesión persistente, turnos por clase (5 a 8), tope `--max-budget-usd 1.00` y parada ante cuota agotada.
-- Medido en dos runs: 0,165 y 0,047 USD **estimados** (no cargos), sin uso extra. `status` muestra los totales.
+- Medido en tres runs: 13 turnos, 19.761 tokens de salida, 16.368 de lectura de caché, 0,35 USD **estimados** (no cargos), sin uso extra. `status` muestra los totales.
+
+## Skills y herramientas
+
+`python3 -m orchestrator.toolbox CATEGORÍA SUPERFICIE` devuelve como máximo dos skills aceptadas; cargar solo esas. Decisiones y motivos en [inventory.md](inventory.md). No instalar plugins ni hooks de terceros sin aprobar versión y alcance.
 
 ## Kaggle
 

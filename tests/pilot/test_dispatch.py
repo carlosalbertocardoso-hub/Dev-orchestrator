@@ -84,6 +84,27 @@ class GateTests(Case):
             with self.subTest(change=change):
                 self.refused(reason, dispatch.preflight, manifest, str(ROOT))
 
+    def test_exclusions_win_over_a_broader_grant(self):
+        for excluded in ("orchestrator/private", "orchestrator/private/new.py"):
+            manifest = copy.deepcopy(MANIFEST)
+            manifest["output_files"] = ["orchestrator/private/new.py"]
+            manifest["spec"].update(allowed_paths=["orchestrator"], excluded_paths=[excluded])
+            with self.subTest(excluded=excluded):
+                self.refused("output_excluded", dispatch.preflight, manifest, str(ROOT))
+        manifest["spec"]["excluded_paths"] = ["orchestrator/private/other"]
+        dispatch.preflight(manifest, str(ROOT))
+
+    def test_silent_answers_fail_the_external_cli_checks(self):
+        cases = MANIFEST["acceptance"]["cli"]
+        codes = {case["name"]: case["exit"] for case in cases}
+
+        def silent(tree, arguments, timeout):  # right exit code, no diagnostics
+            return codes[arguments[-1].split("/")[-1]], "", ""
+
+        with tempfile.TemporaryDirectory() as tree, patch.object(dispatch, "sandbox", silent):
+            results = dispatch.check_cli(tree, MANIFEST["acceptance"], tree)
+        self.assertEqual({r["name"] for r in results if not r["ok"]}, {"valid", "no-availability", "paid-usage"})
+
     def test_one_attempt_per_id_and_digest(self):
         def run(number, task=TASK, digest=DIGEST):
             return {"id": number, "display_title": f"orch attempt /dispatch {task} {digest} (comment 5)"}

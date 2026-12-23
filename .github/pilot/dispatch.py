@@ -80,6 +80,9 @@ def preflight(manifest, root):
     require(all(_path(p) and p.endswith(".py") and not p.startswith(".")
                 and any(p.startswith(a + "/") or p == a for a in spec.allowed_paths)
                 for p in list(outputs)), "output_path")
+    # As in the core policy, an exclusion wins over a broader grant.
+    require(not any((p + "/").startswith(x + "/") for p in outputs for x in spec.excluded_paths),
+            "output_excluded")
     require(all(_path(p) and re.fullmatch(r"[0-9a-f]{64}", d)
                 for p, d in manifest["context_files"].items()), "context")
     return spec, compiled

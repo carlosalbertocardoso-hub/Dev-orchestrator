@@ -9,7 +9,7 @@ Piezas: `.github/workflows/orch-dispatch.yml`, `.github/pilot/dispatch.py` (reut
 Comando, en la issue 19 y sin nada más (caduca el 2027-01-06):
 
 ```
-/dispatch preflight-cli-1 82938853bb40e84e8b9feada9fb7fe16ee43b3aafd2ff7b46d3e8ee5795defa6
+/dispatch preflight-cli-1 1024397351aa046671426ce0ce99f0e7ca40b6466133042c6deab2329e0ea655
 ```
 
 El digest es el SHA-256 del manifest: `sha256sum .github/pilot/tasks/preflight-cli-1.json`. Cualquier cambio en él invalida la aprobación.

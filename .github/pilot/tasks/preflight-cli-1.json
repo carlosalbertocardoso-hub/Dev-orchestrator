@@ -14,14 +14,18 @@
      "claude-code",
      "codex",
      "sonnet",
-     "medium"
+     "medium",
+     "preflight only: dispatch not authorized"
     ]
    },
    {
     "args": [],
     "exit": 2,
     "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
-    "name": "no-availability"
+    "name": "no-availability",
+    "stdout": [
+     "Claude Code unavailable"
+    ]
    },
    {
     "args": [
@@ -29,7 +33,10 @@
     ],
     "exit": 2,
     "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":5,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
-    "name": "paid-usage"
+    "name": "paid-usage",
+    "stdout": [
+     "paid usage prohibited"
+    ]
    },
    {
     "args": [
@@ -125,9 +132,9 @@
    "Se rechazan claves duplicadas o desconocidas, campos que faltan, NaN o infinitos, tipos erróneos y entradas de más de 65536 bytes.",
    "Exit 1: archivo ausente o entrada que no se puede convertir en un TaskSpec correctamente tipado.",
    "Exit 2: TaskSpec legible que validate, compile_prompt o la selección de modelo bloquean, incluida la falta de --claude-available.",
-   "Exit 0: preflight válido. La salida dice que no equivale a autorización de despacho.",
+   "Exit 0: preflight válido. La salida estándar incluye literalmente: preflight only: dispatch not authorized",
    "Con exit 0 la salida incluye la huella de compile_prompt, los agentes claude-code y codex (revisor) y la familia y esfuerzo solicitados; no afirma cuota ni modelo efectivo.",
-   "Con exit 2 la salida enumera los motivos de bloqueo.",
+   "Con exit 2 la salida estándar enumera cada motivo de bloqueo con el texto exacto que devuelven validate o compile_prompt.",
    "Ningún mensaje repite contenido de la entrada; nunca se muestra un traceback; la salida es determinista."
   ],
   "allowed_paths": [

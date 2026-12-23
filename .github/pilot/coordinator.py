@@ -125,9 +125,12 @@ def status(records, tasks=TASKS, read=gh, today=None):
         else:
             state, action = "prepared", "owner arms the digest, then /dispatch on issue 19"
         alerts = [alert for run in mine if (alert := watchdog.classify(run, today)) is not None]
+        active_run_ids = [run["id"] for run in mine if run["status"] != "completed"]
+        if active_run_ids and state == "failed":
+            action = "reconcile conflicting active run; never dispatch again"
         if alerts and state == "running":
             action = "reconcile stale run; escalate if unresolved; never dispatch again"
-        rows.append({"watchdog_alerts": alerts, "task_id": task, "repository": manifest["spec"]["repository"], "state": state,
+        rows.append({"active_run_ids": active_run_ids, "watchdog_alerts": alerts, "task_id": task, "repository": manifest["spec"]["repository"], "state": state,
                      "digest": digest, "runs": [run["id"] for run in mine],
                      "pr": record["pr"] if record else None, "next_action": action, "note": note})
     return records, rows
@@ -234,7 +237,7 @@ def recover_failed(records, rows, directory):
     actions = []
     for row in rows:
         task = row["task_id"]
-        if row["state"] != "failed" or row.get("watchdog_alerts"):
+        if row["state"] != "failed" or row.get("watchdog_alerts") or row.get("active_run_ids"):
             continue
         try:
             request = repair(task, records)

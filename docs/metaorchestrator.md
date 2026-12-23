@@ -49,7 +49,7 @@ Coste incremental cero en las tres; impacto y esfuerzo son estimaciones, sin med
 | # | Oportunidad | Evidencia | Impacto | Esfuerzo | Condición |
 |---|---|---|---|---|---|
 | 1 | Despachar `ibf-lead-lines-1`: cierra la falsificación de líneas en el aviso de leads de iBufetes | puerta simulada y preimagen vigentes el 2026-12-23 | medio | muy bajo | aprobar el digest |
-| 2 | Llevar a iBufetes el filtro de enlaces y señuelos que iClínicas ya tiene (`src/lib/leads/antispam.ts`) | iBufetes no lo tiene | medio | bajo | preparar el encargo tras el 1 |
-| 3 | Revisor de cumplimiento de textos publicitarios para iBufetes e iClínicas ([benchmarks.md](benchmarks.md)) | reglas escritas en iBufetes | alto | medio | decidir sobre los términos de Kaggle |
+| 2 | Revisor de cumplimiento de textos publicitarios para iBufetes e iClínicas ([benchmarks.md](benchmarks.md)) | reglas escritas en el `AGENTS.md` de iBufetes | alto | medio | decidir sobre los términos de Kaggle |
+| 3 | Llevar a iBufetes el filtro de enlaces y señuelos de iClínicas (`src/lib/leads/antispam.ts`) | iBufetes tiene campo trampa y tiempo mínimo, no filtro de enlaces; su confirmación es un texto fijo, así que solo reduce el phishing que llega al buzón interno | bajo | bajo | preparar el encargo tras el 1 |
 
 Sin priorizar: Proximiti y Condoti (este sin repositorio registrado). El `tsc` de iClínicas no se puede corregir por el dispatcher, porque ninguna prueba nueva fallaría en la base.

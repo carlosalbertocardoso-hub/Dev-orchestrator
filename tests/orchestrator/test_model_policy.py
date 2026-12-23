@@ -1,10 +1,7 @@
 import unittest
-from dataclasses import replace
-from unittest.mock import patch
 
 from orchestrator.model_policy import CRITICAL_TRAITS, candidates
 from orchestrator.policies import validate
-from test_engine import Base, done, failing
 from test_task_spec import task
 
 
@@ -67,32 +64,6 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(validate(task(traits=("security",)), claude_available=True), ())
         for traits in (("fast",), ("mechanical", "security"), ["security"]):
             self.assertTrue(validate(task(traits=traits), claude_available=True))
-
-
-class ApprovalBindingTests(Base):
-    def test_a_different_model_or_effort_invalidates_the_approval(self):
-        self.approved()
-        with patch("orchestrator.engine.candidates", lambda spec, failures=0: tuple(
-                replace(o, effort_requested="high") for o in candidates(spec, failures))):
-            task = self.engine.dispatch("T-1")
-        self.assertEqual((task.state, task.approval), ("awaiting_approval", None))
-        self.assertEqual(self.calls(), (0, 0))
-
-    def test_escalation_after_two_failures_asks_again(self):
-        self.claude.reports = [done(1), done(2), done(3)]
-        self.verifier.verdicts = [failing("a"), failing("b"), failing("c")]
-        self.approved()
-        self.assertEqual(self.engine.run("T-1").state, "awaiting_approval")
-        selection = self.engine.approval_request("T-1")["plan"]["selection"]
-        self.assertEqual((selection["family"], selection["effort_requested"], selection["reason"]),
-                         ("opus", "high", "2 failed attempts"))
-
-    def test_effective_model_must_match_when_it_is_known(self):
-        self.claude.reports = [done(model_effective="claude-other-1")]
-        self.approved()
-        task = self.engine.run("T-1")
-        self.assertEqual((task.state, task.reason),
-                         ("blocked", "model_effective differs from what was approved"))
 
 
 if __name__ == "__main__":

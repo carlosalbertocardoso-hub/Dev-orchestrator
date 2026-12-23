@@ -24,7 +24,6 @@ sys.path[:0] = [str(HERE), str(ROOT)]
 import dispatch  # noqa: E402
 import node_verify  # noqa: E402
 from orchestrator import critic, ledger  # noqa: E402
-from orchestrator.engine import _context_size  # noqa: E402
 from orchestrator.policies import _path  # noqa: E402
 from orchestrator.prompt_compiler import compile_prompt  # noqa: E402
 from orchestrator.redaction import has_secret  # noqa: E402
@@ -72,6 +71,11 @@ def read_spec(data):
 def git(checkout, *arguments):
     reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True)
     return reply.stdout if reply.returncode == 0 else None
+
+
+def _context_size(text):
+    """Existing routing thresholds, independent of the archived simulator."""
+    return "small" if len(text) <= 4_000 else "medium" if len(text) <= 20_000 else "large"
 
 
 def read_context(checkout, spec, paths):

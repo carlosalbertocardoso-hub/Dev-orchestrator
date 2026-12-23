@@ -49,6 +49,20 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual((option.model_requested, option.model_effective, option.effort_effective,
                               option.quota, option.incremental_cost_cents), (None,) * 5)
 
+    def test_review_stays_with_codex_under_hard_conditions(self):
+        cases = (
+            dict(traits=(), risk="critical", xhigh_justification="Key rotation"),
+            dict(traits=("architecture",), risk="low"),
+            dict(traits=("architecture", "concurrency", "permissions", "persistence", "provider-integration", "security"), risk="critical", xhigh_justification="Key rotation"),
+            dict(traits=("concurrency", "persistence"), risk="high"),
+            dict(traits=("permissions", "provider-integration"), risk="medium", xhigh_justification="Key rotation"),
+            dict(traits=("security",), risk="low", xhigh_justification="Key rotation"),
+        )
+        for changes in cases:
+            options = candidates(task(task_type="review", **changes), failures=2)
+            self.assertEqual([(o.agent, o.family, o.effort_requested) for o in options],
+                             [("codex", None, None)], changes)
+
     def test_traits_are_validated(self):
         self.assertEqual(validate(task(traits=("security",)), claude_available=True), ())
         for traits in (("fast",), ("mechanical", "security"), ["security"]):

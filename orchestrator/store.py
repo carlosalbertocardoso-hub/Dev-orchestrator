@@ -262,10 +262,12 @@ class Store:
         """
         with self.tx() as db:
             db.execute(
-                "UPDATE attempts SET actual_cents=MAX(COALESCE(actual_cents, ?1), COALESCE(?1, actual_cents)), "
-                "turns=MAX(COALESCE(turns, ?2), COALESCE(?2, turns)), "
-                "subscription_units=COALESCE(?3, subscription_units) WHERE key=?4",
-                (actual_cents, turns, subscription_units, key))
+                "UPDATE attempts SET actual_cents=MAX(COALESCE(actual_cents, :actual_cents), "
+                "COALESCE(:actual_cents, actual_cents)), "
+                "turns=MAX(COALESCE(turns, :turns), COALESCE(:turns, turns)), "
+                "subscription_units=COALESCE(:subscription_units, subscription_units) WHERE key=:key",
+                {"actual_cents": actual_cents, "turns": turns,
+                 "subscription_units": subscription_units, "key": key})
             if actual_cents:
                 self._raise_incident(db, key)
 

@@ -17,6 +17,9 @@ KINDS = {
     "llm_evaluation": "compare language models or prompts on test cases",
     "model_discovery": "look for open models or datasets",
     "deploy": "publish an application to a hosting service",
+    "hosting_read": "inspect an existing hosting deployment state or build logs without changing it",
+    "gsc_read": "read aggregate Google Search Console search performance metrics",
+    "ga4_read": "read aggregate Google Analytics 4 sessions or events",
 }
 
 CASES = [
@@ -31,6 +34,9 @@ CASES = [
     ("Measure which of three language models follows our prompt template best.", "llm_evaluation"),
     ("Search for an open speech-to-text model with a permissive licence.", "model_discovery"),
     ("Put the new web application online on our hosting provider.", "deploy"),
+    ("Read the build logs for the existing preview; do not redeploy.", "hosting_read"),
+    ("Read aggregate Search Console impressions and clicks for the last complete month.", "gsc_read"),
+    ("Read aggregate GA4 sessions and key events without changing any settings.", "ga4_read"),
     ("Rename a variable in every file with a search and replace.", "deterministic"),
 ]
 

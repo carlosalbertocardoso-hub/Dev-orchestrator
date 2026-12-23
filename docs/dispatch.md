@@ -117,3 +117,7 @@ Límites de esa garantía:
 - Ningún run real de este workflow: ni el prompt compilado en fichero, ni que Claude entregue dos archivos completos en una respuesta.
 - `via_app` identifica el conector, **no a Dot**. No se ha comprobado que Dot pueda publicar ese comentario; si no puede, ese es el bloqueo y no se sustituye por otro remitente bajo su nombre.
 - El control de intento único depende del historial de runs; borrar la variable tras el intento lo cubre.
+
+## Encargos internos de varios archivos (manifest v2)
+
+La petición o brief puede declarar `"manifest_version": 2` para un encargo Python del propio Dev-orchestrator de riesgo y complejidad bajos o medios, con hasta seis archivos de salida explícitos, doce archivos de contexto, 96.000 bytes de contexto y 48.000 bytes de archivos finales. Se mantiene la aprobación del digest exacto, el perfil acreditado, la verificación aislada, la prohibición de modificar rutas protegidas y pruebas existentes, y la revisión de Codex. Las sustituciones `replace-v1` están disponibles como en v1. No se amplían los permisos del modelo. Los manifests v1 conservan sus límites. Esta ampliación no habilita la ejecución nativa de Claude Cloud ni elimina la aprobación de cuota. Pendiente de CI, revisión y acreditación real antes de considerarla operativa.

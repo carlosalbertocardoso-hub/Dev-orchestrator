@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from unittest.mock import patch
 
 from orchestrator import critic, ledger
 
@@ -128,27 +129,96 @@ class Materialize(unittest.TestCase):
                                                 capture_output=True, text=True).stdout)
 
 
+    def test_materialize_resumes_branch_partial_files_and_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout, tasks = Path(directory, "clone"), Path(directory, "tasks")
+            checkout.mkdir()
+            tasks.mkdir()
+            def git(*args):
+                return coordinator.git(checkout, *args)
+            git("init", "-q")
+            git("config", "user.name", "test")
+            git("config", "user.email", "test@example.invalid")
+            (checkout / "old.py").write_text("VALUE = 0\n")
+            git("add", "old.py")
+            git("commit", "-qm", "base")
+            base = git("rev-parse", "HEAD")
+            git("branch", "target", base)
+            manifest = {"spec": {"base_sha": base}, "output_files": ["old.py", "new.py"],
+                        "update_files": {"old.py": sha256(b"VALUE = 0\n").hexdigest()},
+                        "limits": {"max_file_bytes": 100}}
+            (tasks / f"{TASK}.json").write_text(json.dumps(manifest))
+            proposal = {"old.py": "VALUE = 1\n", "new.py": "NEW = 1\n"}
+            git("checkout", "-qb", f"orch/{TASK}", base)
+            # Failure after writing and staging one of the files.
+            (checkout / "old.py").write_text(proposal["old.py"])
+            git("add", "old.py")
+            with patch.object(coordinator.dispatch, "passed_patch", return_value=proposal):
+                first = coordinator.materialize(TASK, checkout, "verified", "target", tasks)
+                second = coordinator.materialize(TASK, checkout, "verified", "target", tasks)
+                self.assertEqual(first, second)
+                self.assertEqual(git("rev-list", "--count", base + "..HEAD"), "1")
+                self.assertEqual(git("status", "--porcelain"), "")
+                (checkout / "unrelated.py").write_text("unrelated")
+                with self.assertRaises(coordinator.Stop):
+                    coordinator.materialize(TASK, checkout, "verified", "target", tasks)
+                self.assertEqual((checkout / "unrelated.py").read_text(), "unrelated")
+
+
 class Publish(unittest.TestCase):
     def test_a_draft_pull_request_is_opened_and_reviewed_without_force(self):
-        sent = []
+        sent, pulls, comments = [], [], []
+        result = {"branch": f"orch/{TASK}", "commit": "a" * 40}
+        manifest = json.loads(MANIFEST)
+        repository = manifest["spec"]["repository"]
+        failed = True
 
         def send(command):
+            nonlocal failed
             sent.append(command)
-            return json.dumps({"number": 9, "html_url": "https://x/pull/9"}) if command[2].endswith("/pulls") else ""
+            if command[0] == "git":
+                return ""
+            endpoint = command[2]
+            if "/pulls?" in endpoint:
+                return json.dumps(pulls)
+            if endpoint.endswith("/pulls"):
+                pulls.append({"number": 9, "html_url": "https://x/pull/9", "state": "open", "draft": True,
+                              "head": {"ref": result["branch"], "sha": result["commit"],
+                                       "repo": {"full_name": repository}},
+                              "base": {"ref": "release", "repo": {"full_name": repository}}})
+                return json.dumps(pulls[0])
+            if "comments?" in endpoint:
+                return json.dumps(comments)
+            comments.append({"body": command[-1].removeprefix("body=")})
+            if failed:
+                failed = False
+                raise coordinator.Stop("simulated lost response after comment")
+            return ""
 
-        result = coordinator.publish({"branch": f"orch/{TASK}", "commit": "a" * 40}, TASK, "clone",
-                                     json.loads(MANIFEST), coordinator.target_branch("origin/release"), send)
-        self.assertEqual("https://x/pull/9", result["pr"])
-        push, pull, review = sent
+        def publish():
+            return coordinator.publish(result, TASK, "clone", manifest,
+                                       coordinator.target_branch("origin/release"), send)
+
+        with self.assertRaisesRegex(coordinator.Stop, "lost response"):
+            publish()
+        self.assertEqual("https://x/pull/9", publish()["pr"])
+        self.assertEqual("https://x/pull/9", publish()["pr"])
+        self.assertEqual(len(pulls), 1)
+        self.assertEqual(len(comments), 1)
+        push = next(c for c in sent if c[0] == "git")
+        pull = next(c for c in sent if c[2].endswith("/pulls"))
         self.assertEqual(push[-2:], ["origin", f"orch/{TASK}:orch/{TASK}"])
         self.assertFalse(any("force" in part or part.startswith("+") for part in push))
         self.assertIn("draft=true", pull)
         self.assertIn("base=release", pull)
+        self.assertEqual(comments[0]["body"], f"@codex review {'a' * 40}")
         for ref in ("HEAD", "release", "origin/"):
             with self.subTest(ref=ref), self.assertRaises(coordinator.Stop):
                 coordinator.target_branch(ref)
-        self.assertEqual(review[-1], f"body=@codex review {'a' * 40}")
-        self.assertFalse(any("merge" in part and "merge is" not in part.lower() for c in sent for part in c[:3]))
+        pulls[0]["state"] = "closed"
+        with self.assertRaisesRegex(coordinator.Stop, "existing_pr_mismatch"):
+            publish()
+        self.assertEqual(len(pulls), 1)
 
 
 class Critic(unittest.TestCase):

@@ -94,6 +94,31 @@ class GateTests(Case):
         manifest["spec"]["excluded_paths"] = ["orchestrator/private/other"]
         dispatch.preflight(manifest, str(ROOT))
 
+    def test_v2_multi_file_scope_is_opt_in_and_bounded(self):
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["output_files"].insert(1, "orchestrator/extra.py")
+        manifest["spec"].update(allowed_paths=["orchestrator", "tests"], excluded_paths=[])
+        self.refused("outputs", dispatch.preflight, manifest, str(ROOT))
+        manifest["manifest_version"] = 2
+        dispatch.preflight(manifest, str(ROOT))
+        for reason, changes in (
+                ("multi_protected_path", {"output_files": ["orchestrator/policies.py", "tests/orchestrator/test_new.py"]}),
+                ("multi_size", {"limits": dict(manifest["limits"], max_total_bytes=48001)}),
+                ("multi_context", {"context_files": {f"orchestrator/c{i}.py": "0"*64 for i in range(13)}}),
+                ("outputs", {"output_files": [f"orchestrator/c{i}.py" for i in range(6)] + ["tests/orchestrator/test_new.py"]}),
+                ("multi_harness", {"acceptance": dict(manifest["acceptance"], sandbox_paths=["orchestrator", "tests", "docs"])})):
+            with self.subTest(reason=reason):
+                self.refused(reason, dispatch.preflight, dict(manifest, **changes), str(ROOT))
+
+    def test_v2_still_rejects_protected_updates(self):
+        manifest = copy.deepcopy(MANIFEST)
+        manifest["manifest_version"] = 2
+        manifest["output_files"] = ["orchestrator/policies.py", "tests/orchestrator/test_new.py"]
+        manifest["spec"].update(allowed_paths=["orchestrator", "tests"], excluded_paths=[])
+        manifest["context_files"]["orchestrator/policies.py"] = "0"*64
+        manifest["update_files"] = {"orchestrator/policies.py": "0"*64}
+        self.refused("update_protected_path", dispatch.preflight, manifest, str(ROOT))
+
     def test_silent_answers_fail_the_external_cli_checks(self):
         cases = MANIFEST["acceptance"]["cli"]
         codes = {case["name"]: case["exit"] for case in cases}

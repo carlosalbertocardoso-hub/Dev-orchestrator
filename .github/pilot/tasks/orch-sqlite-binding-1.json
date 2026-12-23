@@ -1,0 +1,111 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator.store",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/store.py": "5bb274165a5d9ca7e5d15eac73b2b08a360954bf055d2dff5c8586ee96895895"
+  },
+  "expires_at": "2027-01-05T00:00:00Z",
+  "limits": {
+    "baseline_tests": 191,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/store.py",
+    "tests/orchestrator/test_store_binding.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The source of Store.record_usage contains no placeholder made of a question mark followed by a digit; values are bound by name",
+      "record_usage still ignores None, never lowers actual_cents or turns, and raises an incident for a positive cost",
+      "The new test file checks the first criterion with inspect.getsource, so it fails on the unchanged module, and checks the second with a temporary database",
+      "Nothing else in orchestrator/store.py changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/store.py",
+      "tests/orchestrator/test_store_binding.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "3bfd2e654407a2b4e4f8b6415225c37753418a3c",
+    "branch": "orch/orch-sqlite-binding-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/store.py, tests/orchestrator/test_store_binding.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 6,
+    "objective": "Replace the numbered SQLite placeholders in Store.record_usage with named ones, keeping its behaviour",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "orch-sqlite-binding-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "orch-sqlite-binding-1",
+  "update_files": {
+    "orchestrator/store.py": "5bb274165a5d9ca7e5d15eac73b2b08a360954bf055d2dff5c8586ee96895895"
+  }
+}

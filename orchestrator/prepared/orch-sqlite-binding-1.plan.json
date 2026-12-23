@@ -1,0 +1,64 @@
+{
+  "advice": [],
+  "approval": {
+    "command": "/dispatch orch-sqlite-binding-1 a234e95ae0bf1441ba50a065f6f500ab58341ae7871cd1604045e10cbd125afb",
+    "human": "arm the digest after checking quota and that extra usage is off",
+    "requires": []
+  },
+  "approved": false,
+  "base_branch": "claude/dreamy-goodall-2sattk",
+  "base_sha": "3bfd2e654407a2b4e4f8b6415225c37753418a3c",
+  "blockers": [],
+  "compute": null,
+  "dispatched": false,
+  "manifest_sha256": "a234e95ae0bf1441ba50a065f6f500ab58341ae7871cd1604045e10cbd125afb",
+  "metrics": {
+    "duration_s": null,
+    "quota_after": null,
+    "quota_before": null,
+    "tokens": null,
+    "turns": null
+  },
+  "project": "dev-orchestrator",
+  "prompt_fingerprint": "879034bdf423123480948c7c0c363bd7c3d7b7a09876c92df562213047a1a570",
+  "publication": {
+    "base_branch": "claude/dreamy-goodall-2sattk",
+    "base_sha": "3bfd2e654407a2b4e4f8b6415225c37753418a3c",
+    "branch": "orch/orch-sqlite-binding-1",
+    "draft": true,
+    "files": [
+      "orchestrator/store.py",
+      "tests/orchestrator/test_store_binding.py"
+    ],
+    "merge": "human",
+    "review": "@codex review on the exact head SHA",
+    "updates": [
+      "orchestrator/store.py"
+    ]
+  },
+  "rejected": [],
+  "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+  "selection": {
+    "agent": "claude-code",
+    "availability": "verified",
+    "context": "medium",
+    "effective": {
+      "effort": null,
+      "model": null
+    },
+    "evidence": "PR #21: dispatch run 51255798935 delivered verified code.",
+    "evidence_run": 51255798935,
+    "fallback_from": null,
+    "incremental_cost_eur": 0,
+    "quota": "unknown",
+    "reason": "ordinary development",
+    "requested": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-6"
+    },
+    "route_id": "claude-code-balanced",
+    "surface": "github-actions"
+  },
+  "status": "awaiting_human_approval",
+  "task_id": "orch-sqlite-binding-1"
+}

@@ -1,5 +1,7 @@
 # Manual de uso (v1)
 
+**Mandato vigente (23/12/2026):** leer [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS antes de operar. El ciclo de despacho que se describe abajo es una referencia histórica, suspendida hasta resolver D1 y obtener autorización específica. Trabajo ordinario autorizado solo en Dev-orchestrator, mediante ramas y PR draft con CI y Codex; sin /dispatch, merge, despliegue, gasto, instalaciones ni cambios de secretos/permisos.
+
 ## Quién hace qué
 
 | Actor | Hace | No hace |
@@ -61,6 +63,8 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 
 Actions → *Kaggle connection diagnostic*: sin marcar `evaluate`, solo lee estado, cuotas y modelos; marcado, ejecuta una única evaluación sintética (bloqueada hoy, ver la matriz). *Kaggle compute pilot* solo se lanza a mano. CPU por defecto; GPU/TPU solo para datos públicos o sintéticos que lo aprovechen. Nunca hosting, endpoints ni CI.
 
-## Congelado
+## Alcance por proyecto
 
-Por decisión del propietario (2026-12-23) no se arma ni despacha ningún encargo de otros proyectos, incluido `ibf-lead-lines-1`, aunque `status` lo muestre como `prepared`.
+Los encargos de otros repos siguen congelados, incluido `ibf-lead-lines-1`, aunque `status` lo muestre como `prepared`. Excepción: iClínicas está descongelado solo para actividad comercial y medición, sin modificar su repo, contactar clientes ni fijar precios sin autorización. Hasta Reyes: lista de 30 clínicas y 10 diagnósticos públicos, contactos existentes; entrega privada, no GitHub. Prospección desde 07/01/2027 solo autorizada; evaluación a final de mes.
+
+La continuidad se registra en un solo comentario CHECKPOINT DVS de #35; la ejecución programada debe acreditar su escritura. No duplicar automatizaciones ni declarar autonomía por un plan.

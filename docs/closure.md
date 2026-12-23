@@ -1,5 +1,7 @@
 # Matriz de cierre v1 (issue #29)
 
+**Evidencia histórica, no permiso de ejecución.** Auditoría DVS-AUDIT-001 en main a5d2e495: autorización eludible si el actor tiene escritura, pruebas falseables, rutas nuevas y componentes de control insuficientemente protegidos, main sin CI obligatoria. D1: separar repositorio privilegiado; no restaurar secretos ni despachar, no crear repositorio sin permiso. D3: piloto nativo aplazado. La cola y PR vigentes se concilian en [CHECKPOINT DVS](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/issues/35#issuecomment-8003328895); una PR draft no es main. iClínicas: solo investigación comercial y medición, sin cambios de repo ni contacto/precios sin aprobación.
+
 Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en CI o contenedor, sin uso real aún. **Bloqueado** = depende de algo externo o del propietario. **No implementado** = no existe.
 
 ## Requisitos
@@ -19,7 +21,7 @@ Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en
 | Conciliación duradera y sin duplicados (#24) | Operativo | `status` reconstruyó desde GitHub los dos runs históricos | los logs caducan |
 | Publicación de lo verificado (#24, #26) | Operativo en local; `--publish` verificado sin uso real | `materialize` reprodujo la PR #21; prueba de `publish` con GitHub simulado | armar, despachar y fusionar siguen siendo humanos |
 | Punto de entrada único (#22, #29) | Operativo | `coordinator.py` | Dot no puede ejecutarlo: lo hace una sesión |
-| Seguridad y aislamiento (#7, #19) | Operativo | contenedor sin red; 2 workflows con permisos de escritura retirados; CI sin secretos | `main` sin protección de rama comprobada |
+| Seguridad y aislamiento (#7, #19) | Parcial | contenedor sin red y CI sin secretos acreditados en runs históricos | DVS-01/10: main sin protección obligatoria, frontera de autorización pendiente; DVS-02: resultado de pruebas in-process no es garantía independiente |
 | Control de calidad (#7) | Operativo | CI en cada PR (PR #30: ambas suites en verde, con Docker) | — |
 | Ahorro de tokens, contexto y cuotas (#3, #24) | Límites operativos; edición parcial verificada sin run real | 3 runs: 19.761 tokens de salida, 0,35 USD estimados. Offline sobre PR #31: 971 frente a 15.859 bytes para `store.py` | ahorro de tokens sin medir; cuota restante de Claude no observable |
 | Revisión periódica de capacidades (#3) | Verificado el informe | paso semanal en `tests.yml` | el disparo programado se verá tras fusionar; no investiga novedades solo |
@@ -28,8 +30,8 @@ Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en
 | Kaggle: estado, cuotas, catálogo, GPU (#22, #24) | Operativo | runs [51272799022](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51272799022), 51274266213 | solo el benchmark piloto usó GPU; TPU sin probar |
 | Kaggle Benchmarks y Model Proxy (#29) | Bloqueado | [51277751033](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51277751033): la subida exige verificar teléfono e identidad | tarea y workflow listos; precios, tope de salida y condiciones sin comprobar |
 | Hugging Face y Supabase (#29) | Supabase acreditado desde ChatGPT; Hugging Face bloqueado | comentario en la issue #29 | en Claude ambos en `needs_reconnect`; opcional |
-| Vercel y Google Cloud | No disponible | sin conector ni credencial | opcional |
-| Traspaso nativo Dot → Codex Cloud / Claude Cloud con retorno | Bloqueado | OpenAI documenta iniciar trabajo desde un Dot, sin API ni parámetros de repo o PR; las tareas cloud de Claude requieren token y no son idempotentes | ruta real: `/dispatch`, o sesión iniciada por el propietario |
+| Vercel / Google Search Console / GA4 | Parcial | PR #38 documenta lecturas Vercel y GSC por superficie; GA4 bloqueado | verificar alcance real y estado de #38; no acredita deploy ni escritura |
+| Traspaso nativo Dot → Codex Cloud / Claude Cloud con retorno | No acreditado | las revisiones PR funcionan; el inicio nativo por etiqueta es candidato, no prueba | D3 aplazada hasta D1; despacho histórico suspendido |
 
 ## Lo que requiere al propietario
 

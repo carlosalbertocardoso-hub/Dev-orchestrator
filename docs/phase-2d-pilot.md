@@ -4,8 +4,8 @@ Estado: **preparado, no ejecutado**. Workflow: `.github/workflows/claude-phase-2
 
 ## Qué hace
 
-1. Trabajo `verify`, **sin secretos**: exige que sea la primera ejecución, descarga el commit `0d85418e12af04f0fa6aa6ff3de685352901c3aa` de #12 y ejecuta su suite con Python 3.11.
-2. Trabajo `pilot`, **sin ejecutar código del repositorio**: Claude lee `orchestrator/bridge.json` y `orchestrator/bridge.py` y responde si el puente está deshabilitado y qué controles quedan pendientes. El workflow compara la respuesta con los valores esperados.
+1. Trabajo `verify`, **sin secretos**: exige que sea la primera ejecución, descarga el commit `0d85418e12af04f0fa6aa6ff3de685352901c3aa` de #12 y ejecuta su suite con Python 3.11; deben pasar las 171 pruebas.
+2. Trabajo `pilot`, **sin ejecutar código del repositorio**: copia `orchestrator/bridge.json` y `orchestrator/bridge.py` a un directorio aparte, comprueba su tipo y su SHA-256, y borra el checkout antes de entregar el token. Claude lee esos dos ficheros y responde si el puente está deshabilitado y qué controles quedan pendientes. El workflow compara la respuesta con los valores esperados.
 
 ## Entrada
 
@@ -27,16 +27,27 @@ Una línea `PILOT_EVIDENCE {…}` en el log del trabajo `pilot` y el mismo JSON 
 | --- | --- |
 | `pilot_id`, `run_id`, `workflow_sha`, `code_sha` | texto |
 | `model_requested`, `effort_requested` | texto |
-| `models_served`, `tools` | lista o `null` |
+| `models_served`, `tools`, `quota_status`, `overage_status` | lista o `null` |
 | `effort_effective` | siempre `null`: no es observable |
-| `claude_code_version`, `api_key_source`, `permission_mode`, `quota_status`, `overage_status` | texto o `null` |
-| `num_turns`, `duration_ms`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `permission_denials`, `mcp_servers` | número o `null` |
+| `claude_code_version`, `api_key_source`, `permission_mode` | texto o `null` |
+| `num_turns`, `duration_ms`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `permission_denials`, `mcp_servers`, `reads_observed`, `reads_out_of_scope` | número o `null` |
+| `rate_limit_events` | número |
 | `cost_usd_estimate` | número o `null`; estimación del cliente, no un cargo |
 | `using_overage`, `answer_bridge_disabled`, `answer_pending_controls` | booleano o `null` |
-| `checkout_unchanged` | booleano |
+| `view_intact` | booleano |
 | `tests` | `{"python", "ran", "exit_code"}` |
 | `result` | `passed` o `failed` |
-| `failures` | lista de: `claude_step_failed`, `no_successful_result`, `wrong_answer`, `requested_model_not_served`, `too_many_turns`, `api_key_used`, `unexpected_tool`, `extra_usage`, `tests_failed`, `checkout_changed` |
+| `failures` | lista de: `trace_invalid`, `claude_step_failed`, `init_unconfirmed`, `no_successful_result`, `wrong_answer`, `model_not_exact`, `permission_mode_unconfirmed`, `mcp_unconfirmed`, `tools_not_allowed`, `read_out_of_scope`, `reads_unconfirmed`, `permission_denied_or_unknown`, `turns_unconfirmed`, `auth_unconfirmed`, `quota_unconfirmed`, `extra_usage`, `tests_unconfirmed`, `view_changed` |
+
+## Cuándo aprueba
+
+Un dato obligatorio ausente o ambiguo hace fallar la ejecución. Solo aprueba si:
+
+- hay un único `init` y un único resultado correcto, con entre 1 y 5 turnos;
+- el único modelo observado es `claude-sonnet-5-6`, el modo es `dontAsk`, no hay MCP y las herramientas son `Read` y `StructuredOutput` (la que la CLI añade para la [salida estructurada](https://code.claude.com/docs/en/agent-sdk/structured-outputs));
+- la traza muestra la lectura de los dos ficheros, ninguna otra, y ningún permiso denegado;
+- hay al menos un evento de cuota y **todos** indican `isUsingOverage: false` y `overageStatus: rejected`;
+- se ejecutaron 171 pruebas con código 0.
 
 Si fallan las pruebas, `pilot` no llega a ejecutarse y la evidencia es el log de `verify`.
 
@@ -58,7 +69,8 @@ En repositorios privados, los runners estándar consumen el uso incluido del pla
 
 - `verify`: `contents: read` y `actions: read` (para contar ejecuciones anteriores).
 - `pilot`: `contents: read`. Sin OIDC, sin app de GitHub, sin escritura. Se usa `base-action`, que no recibe ningún token de GitHub.
-- Claude: solo la herramienta `Read`, en modo `dontAsk`, dentro del checkout; `/proc` y los MCP denegados; sin ajustes del proyecto.
+- Claude: solo la herramienta `Read`, en modo `dontAsk`, con un directorio de trabajo que contiene esos dos ficheros y [`permissions.blockReadsOutsideWorkingDirectories`](https://code.claude.com/docs/en/settings-reference#permissions-blockreadsoutsideworkingdirectories) activado (CLI 2.1.257 o posterior); `/proc` y los MCP denegados; sin ajustes del proyecto.
+- El trabajo de fondo usa también Sonnet (`ANTHROPIC_DEFAULT_HAIKU_MODEL`).
 - El secreto solo se pasa al paso de Claude.
 
 La acción está fijada a `bbf0250` (v1.0.298). Instala en el runner Node 18, Bun 1.4.4, sus dependencias y Claude Code 2.1.345. Claude Code se descarga con `claude.ai/install.sh`, que no está fijado por hash.
@@ -78,6 +90,8 @@ Botón «Cancel workflow» de la ejecución, o `POST /repos/{owner}/{repo}/actio
 ## Lo que no está comprobado
 
 - No se ha ejecutado. La combinación de `--tools "Read"`, `dontAsk` y salida estructurada se probará por primera vez en esa ejecución; si falla, la ejecución queda consumida.
+- El bloqueo de lectura está documentado, pero no se ha ejercitado en este runner. No es un sandbox: la documentación deja legibles algunos ficheros propios de Claude Code bajo `~/.claude/`, y el proceso de la CLI puede leer más que sus herramientas. Una lectura fuera de alcance que se intente queda detectada en la traza, después.
+- Si la CLI omite un campo que se exige, la ejecución falla aunque Claude haya respondido bien, y queda consumida.
 - Que el secreto exista y sea válido hoy. La última ejecución correcta con OAuth fue el 22-12-2026; no prueba la disponibilidad actual.
 - El uso extra no se puede bloquear desde el workflow: solo se detecta después (`extra_usage`).
 - El token está en el entorno del proceso de Claude. Las restricciones anteriores lo reducen, pero no son un sandbox.

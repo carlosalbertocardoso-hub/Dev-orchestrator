@@ -81,17 +81,16 @@ jobs:
             echo "ran=$(sed -n 's/^Ran \([0-9]*\) tests.*/\1/p' "$RUNNER_TEMP/unittest.log")"
             echo "exit_code=$code"
           } >> "$GITHUB_OUTPUT"
-          exit "$code"
+          test "$code" = 0
+          grep -q '^Ran 171 tests ' "$RUNNER_TEMP/unittest.log"
 
-  # Receives the secret. It never executes anything from the checkout.
+  # Receives the secret. The agent only sees a copy of two files; no repository code runs.
   pilot:
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 7
     permissions:
       contents: read
-    env:
-      CLAUDE_WORKING_DIR: ${{ github.workspace }}/repo
     steps:
       - name: Refuse re-runs and debug logging
         run: |
@@ -102,20 +101,36 @@ jobs:
           ref: ${{ env.CODE_SHA }}
           path: repo
           persist-credentials: false
-      - name: Refuse project configuration in the checkout
-        working-directory: repo
+      - name: Keep only the two files the agent may read
         run: |
-          test "$(git rev-parse HEAD)" = "$CODE_SHA"
-          for path in .claude .mcp.json CLAUDE.md bunfig.toml .env; do
-            test ! -e "$path"
+          set -euo pipefail
+          test "$(git -C repo rev-parse HEAD)" = "$CODE_SHA"
+          test ! -L repo/orchestrator
+          view="$RUNNER_TEMP/agent-view"
+          mkdir "$view" "$view/orchestrator"
+          for file in orchestrator/bridge.json orchestrator/bridge.py; do
+            test "$(git -C repo ls-files --stage -- "$file" | cut -c1-6)" = 100644
+            test ! -L "repo/$file"
+            test -f "repo/$file"
+            cp -- "repo/$file" "$view/$file"
           done
+          (cd "$view" && sha256sum --check --strict --quiet) <<'SUMS'
+          52a813192c34be783e9e4b451a9b2b643b8f6185ab3f1658b78b2eab24cdd461  orchestrator/bridge.json
+          77181a74726c5ea7df0b4a9aff0145a0ea7eaa76027fc48be06178484a91631e  orchestrator/bridge.py
+          SUMS
+          rm -rf -- "$GITHUB_WORKSPACE/repo"
       - name: Claude reads two files and reports
         id: claude
         timeout-minutes: 4
         uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          CLAUDE_WORKING_DIR: ${{ runner.temp }}/agent-view
+          # Background work uses the same model, so only one model may appear.
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ env.MODEL }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           show_full_output: "false"
+          settings: '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}'
           prompt: |
             This is a read-only check. Read exactly two files of this repository:
             orchestrator/bridge.json and orchestrator/bridge.py.
@@ -144,18 +159,26 @@ jobs:
           TESTS_RAN: ${{ needs.verify.outputs.tests_ran }}
           TESTS_EXIT_CODE: ${{ needs.verify.outputs.tests_exit_code }}
         run: |
-          changes=$(git -C repo status --porcelain) && test -z "$changes" && export UNCHANGED=true || export UNCHANGED=false
           cd "$RUNNER_TEMP"
           python3 -I - <<'PY'
           # Only numbers, booleans and CLI metadata are printed. Nothing Claude wrote is copied.
-          import json, os, re
+          # Every mandatory control must be observed: absent or ambiguous data fails the run.
+          import hashlib, json, os, re
 
           EXPECTED = sorted(["http_client", "usage_observation", "model_observation", "cancellation",
                              "session_state", "sandbox", "artifact_modes", "isolated_verifier",
                              "secret_store", "verified_route"])
+          FILES = {
+              "orchestrator/bridge.json": "52a813192c34be783e9e4b451a9b2b643b8f6185ab3f1658b78b2eab24cdd461",
+              "orchestrator/bridge.py": "77181a74726c5ea7df0b4a9aff0145a0ea7eaa76027fc48be06178484a91631e",
+          }
+          TOOLS = {"Read", "StructuredOutput"}
 
           def word(value):
               return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._-]{1,48}", value) else None
+
+          def names(values):
+              return sorted({word(v) or "unrecognized" for v in values})
 
           def number(value):
               return value if type(value) in (int, float) else None
@@ -163,23 +186,57 @@ jobs:
           def mapping(value):
               return value if isinstance(value, dict) else {}
 
+          env = os.environ
+          view = os.path.realpath(os.path.join(env["RUNNER_TEMP"], "agent-view"))
+          allowed = {os.path.join(view, name) for name in FILES}
           try:
               with open("claude-execution-output.json", encoding="utf-8") as handle:
-                  messages = [m for m in json.load(handle) if isinstance(m, dict)]
-          except (OSError, ValueError, TypeError):
-              messages = []
-          init = next((m for m in messages if m.get("type") == "system" and m.get("subtype") == "init"), {})
-          result = next((m for m in reversed(messages) if m.get("type") == "result"), {})
-          limit = next((mapping(m.get("rate_limit_info")) for m in reversed(messages)
-                        if m.get("type") == "rate_limit_event"), {})
+                  messages = json.load(handle)
+          except (OSError, ValueError):
+              messages = None
+          trace_ok = isinstance(messages, list) and all(isinstance(m, dict) for m in messages)
+          messages = messages if trace_ok else []
+          inits = [m for m in messages if m.get("type") == "system" and m.get("subtype") == "init"]
+          results = [m for m in messages if m.get("type") == "result"]
+          limits = [mapping(m.get("rate_limit_info")) for m in messages if m.get("type") == "rate_limit_event"]
+          init = inits[0] if len(inits) == 1 else {}
+          result = results[0] if len(results) == 1 else {}
+
+          calls, spoken = [], []
+          for message in (mapping(m.get("message")) for m in messages if m.get("type") == "assistant"):
+              spoken.append(message.get("model"))
+              content = message.get("content")
+              calls += [b for b in (content if isinstance(content, list) else [])
+                        if str(mapping(b).get("type")).endswith("tool_use")]
+          targets = []
+          for call in calls:
+              if call.get("name") == "Read":
+                  path = mapping(call.get("input")).get("file_path")
+                  targets.append(os.path.realpath(os.path.join(view, path)) if isinstance(path, str) else None)
+
+          try:
+              found = set()
+              for folder, folders, files in os.walk(view):
+                  found |= {os.path.relpath(os.path.join(folder, n), view) for n in files + folders
+                             if n in files or os.path.islink(os.path.join(folder, n))}
+              view_intact = found == set(FILES) and all(
+                  not os.path.islink(os.path.join(view, n))
+                  and hashlib.sha256(open(os.path.join(view, n), "rb").read()).hexdigest() == digest
+                  for n, digest in FILES.items())
+          except OSError:
+              view_intact = False
+
           usage = mapping(result.get("usage"))
           answer = mapping(result.get("structured_output"))
-          names = answer.get("pending_controls")
-          tools = [word(t) for t in init.get("tools") or []]
-          served = sorted(filter(None, map(word, mapping(result.get("modelUsage")))))
+          pending = answer.get("pending_controls")
+          tools = init.get("tools") if isinstance(init.get("tools"), list) else None
+          served = mapping(result.get("modelUsage"))
           denials = result.get("permission_denials")
           servers = init.get("mcp_servers")
-          env = os.environ
+          turns = result.get("num_turns")
+          overage = [v.get("isUsingOverage") for v in limits]
+          extra = any(v.get("isUsingOverage") is True or str(v.get("overageStatus")).startswith("allowed")
+                      for v in limits)
 
           evidence = {
               "pilot_id": "phase-2d-pilot-1",
@@ -187,46 +244,63 @@ jobs:
               "workflow_sha": env["GITHUB_SHA"],
               "code_sha": env["CODE_SHA"],
               "model_requested": env["MODEL"],
-              "models_served": served or None,
+              "models_served": names(served) if served else None,
               "effort_requested": env["EFFORT"],
               "effort_effective": None,
               "claude_code_version": word(init.get("claude_code_version")),
               "api_key_source": word(init.get("apiKeySource")),
               "permission_mode": word(init.get("permissionMode")),
-              "tools": sorted(filter(None, tools)) if init else None,
+              "tools": None if tools is None else names(tools),
               "mcp_servers": len(servers) if isinstance(servers, list) else None,
               "permission_denials": len(denials) if isinstance(denials, list) else None,
-              "num_turns": number(result.get("num_turns")),
+              "reads_observed": len(targets) if trace_ok and messages else None,
+              "reads_out_of_scope": sum(t not in allowed for t in targets) if trace_ok and messages else None,
+              "num_turns": number(turns),
               "duration_ms": number(result.get("duration_ms")),
               "input_tokens": number(usage.get("input_tokens")),
               "output_tokens": number(usage.get("output_tokens")),
               "cache_read_tokens": number(usage.get("cache_read_input_tokens")),
               "cache_write_tokens": number(usage.get("cache_creation_input_tokens")),
               "cost_usd_estimate": number(result.get("total_cost_usd")),
-              "quota_status": word(limit.get("status")),
-              "overage_status": word(limit.get("overageStatus")),
-              "using_overage": limit.get("isUsingOverage") if type(limit.get("isUsingOverage")) is bool else None,
+              "rate_limit_events": len(limits),
+              "quota_status": names(v.get("status") for v in limits) if limits else None,
+              "overage_status": names(v.get("overageStatus") for v in limits) if limits else None,
+              "using_overage": True if True in overage else
+                               False if overage and all(v is False for v in overage) else None,
               "tests": {"python": word(env["PYTHON_VERSION"]), "ran": word(env["TESTS_RAN"]),
                         "exit_code": word(env["TESTS_EXIT_CODE"])},
-              "checkout_unchanged": env["UNCHANGED"] == "true",
+              "view_intact": view_intact,
               "answer_bridge_disabled": answer.get("bridge_enabled") is False if answer else None,
-              "answer_pending_controls": (isinstance(names, list) and sorted(map(str, names)) == EXPECTED
+              "answer_pending_controls": (isinstance(pending, list) and sorted(map(str, pending)) == EXPECTED
                                           if answer else None),
           }
 
-          forbidden = {"Bash", "Write", "Edit", "NotebookEdit", "WebFetch", "WebSearch", "Agent", "Task"}
           checks = {
+              "trace_invalid": not trace_ok,
               "claude_step_failed": env["CLAUDE_OUTCOME"] != "success",
+              "init_unconfirmed": len(inits) != 1,
               "no_successful_result": result.get("subtype") != "success" or result.get("is_error") is not False,
               "wrong_answer": not (evidence["answer_bridge_disabled"] and evidence["answer_pending_controls"]),
-              "requested_model_not_served": env["MODEL"] not in served,
-              "too_many_turns": (evidence["num_turns"] or 0) > 5,
-              "api_key_used": evidence["api_key_source"] not in (None, "none"),
-              "unexpected_tool": any(t is None or t in forbidden or t.startswith("mcp__") for t in tools),
-              "extra_usage": evidence["using_overage"] is True
-                             or str(evidence["overage_status"]).startswith("allowed"),
-              "tests_failed": env["TESTS_EXIT_CODE"] != "0",
-              "checkout_changed": not evidence["checkout_unchanged"],
+              "model_not_exact": set(served) != {env["MODEL"]} or init.get("model") != env["MODEL"]
+                                 or any(m != env["MODEL"] for m in spoken),
+              "permission_mode_unconfirmed": init.get("permissionMode") != "dontAsk",
+              "mcp_unconfirmed": servers != [],
+              "tools_not_allowed": tools is None or "Read" not in tools
+                                   or any(t not in list(TOOLS) for t in tools)
+                                   or any(c.get("name") not in list(TOOLS) for c in calls),
+              "read_out_of_scope": any(t not in allowed for t in targets),
+              "reads_unconfirmed": not allowed <= set(targets),
+              "permission_denied_or_unknown": denials != [],
+              "turns_unconfirmed": not (type(turns) is int and 1 <= turns <= 5),
+              "auth_unconfirmed": init.get("apiKeySource") != "none",
+              "quota_unconfirmed": not limits or any(
+                  v.get("status") not in ("allowed", "allowed_warning")
+                  or v.get("isUsingOverage") is not False or v.get("overageStatus") != "rejected"
+                  for v in limits),
+              "extra_usage": extra,
+              "tests_unconfirmed": not env["PYTHON_VERSION"].startswith("3.11.")
+                                   or env["TESTS_RAN"] != "171" or env["TESTS_EXIT_CODE"] != "0",
+              "view_changed": not view_intact,
           }
           evidence["failures"] = sorted(name for name, failed in checks.items() if failed)
           evidence["result"] = "failed" if evidence["failures"] else "passed"

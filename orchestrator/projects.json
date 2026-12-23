@@ -1,0 +1,13 @@
+{
+  "projects": [
+    {"alias": "dev-orchestrator", "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+     "confirmed": true, "default_branch": "main", "access": "workflow-token", "harness": "python-unittest"},
+    {"alias": "iclinicas", "repository": "carlosalbertocardoso-hub/agencia-clinicas",
+     "confirmed": true, "default_branch": "master", "access": "github-app", "harness": "node-test"},
+    {"alias": "iabogadosmarketing", "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+     "confirmed": true, "default_branch": "main", "access": "github-app", "harness": "node-test"},
+    {"alias": "proximiti", "repository": "carlosalbertocardoso-hub/proximidad",
+     "confirmed": true, "default_branch": "codex/paquete-legal", "explicit_base_branch": true,
+     "access": "github-app", "harness": "node-test"}
+  ]
+}

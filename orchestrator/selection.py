@@ -1,0 +1,48 @@
+"""Authorized-profile selection. Pure: it only says what may be requested."""
+
+from .model_policy import candidates
+from .router import route
+
+
+def select(spec, catalog, context="small", quota=None):
+    """The first policy candidate with an authorized profile. Never changes agent.
+
+    ``model_policy`` says what the task needs; the catalog says what is accredited.
+    Returns (selection or None, rejections).
+    """
+    decision = route({"id": spec.task_id, "type": spec.task_type, "difficulty": spec.complexity,
+                      "risk": spec.risk, "context": context,
+                      "required_capabilities": list(spec.required_capabilities),
+                      "acceptance_criteria": list(spec.acceptance_criteria)}, catalog)
+    routes = {item["id"]: item for item in catalog["routes"]}
+    rejected = []
+    for choice in candidates(spec):
+        wanted = [choice.family, choice.effort_requested]
+        for item in routes.values():
+            profile = item.get("profile", {})
+            if item["agent"] != choice.agent or [profile.get("family"), profile.get("effort")] != wanted:
+                continue
+            reasons = next((r["reasons"] for r in decision["rejected"] if r["route_id"] == item["id"]), [])
+            reasons = [r for r in reasons if r != "lower_priority"]
+            if choice.family is None:  # a GitHub review has no model or effort to raise
+                reasons = [r for r in reasons if r != "insufficient_tier"]
+            state = quota or item["quota"]
+            if state == "exhausted":
+                reasons.append("quota_exhausted")
+            if spec.preferred_model not in (None, item["model"]):
+                reasons.append("preferred_model_not_authorized")
+            if reasons:
+                rejected.append({"route_id": item["id"], "reasons": reasons})
+                continue
+            return {
+                "agent": choice.agent, "route_id": item["id"], "surface": item["surface"],
+                "reason": choice.reason, "fallback_from": choice.fallback_from,
+                "requested": {"model": item["model"], "effort": choice.effort_requested},
+                "effective": {"model": None, "effort": None},
+                "availability": item["status"], "evidence": item["evidence"],
+                "evidence_run": item.get("evidence_run"), "context": context,
+                "quota": state, "incremental_cost_eur": item["incremental_cost_eur"],
+            }, rejected
+        rejected.append({"candidate": "/".join(filter(None, (choice.agent, *wanted))),
+                         "reasons": ["no_eligible_profile"]})
+    return None, rejected

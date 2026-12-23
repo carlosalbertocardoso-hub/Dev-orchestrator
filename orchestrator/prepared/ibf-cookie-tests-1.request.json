@@ -1,0 +1,78 @@
+{
+  "project": "iabogadosmarketing",
+  "quota": "unknown",
+  "expires_at": "2027-01-06T00:00:00Z",
+  "context_files": [
+    "src/lib/analytics/cookieSettings.ts"
+  ],
+  "output_files": [
+    "tests/cookie-settings.test.ts"
+  ],
+  "limits": {
+    "max_file_bytes": 6000,
+    "max_total_bytes": 6000,
+    "baseline_tests": 110,
+    "min_new_tests": 3
+  },
+  "acceptance": {
+    "harness": "node-test",
+    "subjects": [
+      "src/lib/analytics/cookieSettings.ts"
+    ],
+    "criteria": [
+      "Only the new test file changes",
+      "npm test passes with the existing tests"
+    ]
+  },
+  "spec": {
+    "task_id": "ibf-cookie-tests-1",
+    "objective": "Add node:test coverage for src/lib/analytics/cookieSettings.ts in a new file tests/cookie-settings.test.ts.",
+    "context": "Node 24 runs TypeScript tests natively with node:test and node:assert/strict; import with a .ts extension. There is no DOM: stub window and document on globalThis and restore them.",
+    "task_type": "development",
+    "complexity": "low",
+    "risk": "low",
+    "impact": "low",
+    "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+    "branch": "orch/ibf-cookie-tests-1",
+    "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+    "allowed_paths": [
+      "tests/cookie-settings.test.ts",
+      "src/lib/analytics/cookieSettings.ts"
+    ],
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "restrictions": [
+      "Do not change product code or dependencies",
+      "No network access"
+    ],
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "acceptance_criteria": [
+      "openCookieSettings dispatches COOKIE_SETTINGS_EVENT and does nothing without window",
+      "deleteAnalyticsCookies expires only _ga and _ga_<id> cookies, without and with domain",
+      "deleteAnalyticsCookies does nothing without document"
+    ],
+    "verification_commands": [
+      "npm test",
+      "tsc --noEmit"
+    ],
+    "max_turns": 4,
+    "timeout_seconds": 480,
+    "stop_conditions": [
+      "The source differs from the context",
+      "A product change would be needed"
+    ],
+    "expected_result": "One new test file.",
+    "reversibility": "reversible",
+    "max_iterations": 1,
+    "permissions": [
+      "read",
+      "write"
+    ]
+  },
+  "base_branch": "main"
+}

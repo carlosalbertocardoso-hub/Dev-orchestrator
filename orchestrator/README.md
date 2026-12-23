@@ -2,6 +2,8 @@
 
 Decide qué agente/modelo **se usaría** para un encargo. No lanza nada, no usa red ni credenciales. Python 3.11, solo librería estándar.
 
+Para preparar encargos reales, ver [docs/dispatch.md](../docs/dispatch.md#preparar-un-encargo).
+
 ## Uso
 
 ```bash

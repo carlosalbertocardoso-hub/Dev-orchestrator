@@ -45,6 +45,9 @@ jobs:
       base_sha: ${{ steps.gate.outputs.base_sha }}
       max_turns: ${{ steps.gate.outputs.max_turns }}
       comment_id: ${{ steps.gate.outputs.comment_id }}
+      repository: ${{ steps.gate.outputs.repository }}
+      repo_name: ${{ steps.gate.outputs.repo_name }}
+      external: ${{ steps.gate.outputs.external }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -81,11 +84,29 @@ jobs:
           ref: ${{ github.sha }}
           path: main
           persist-credentials: false
+      # Another repository: a token for that one only, read-only, revoked right after the checkout.
+      - name: Mint a read-only token for the task's repository
+        id: app
+        if: needs.gate.outputs.external == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.ORCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ORCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ needs.gate.outputs.repo_name }}
+          permission-contents: read
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          repository: ${{ needs.gate.outputs.repository }}
+          token: ${{ steps.app.outputs.token || github.token }}
           ref: ${{ needs.gate.outputs.base_sha }}
           path: repo
           persist-credentials: false
+      - name: Revoke the repository token
+        if: always() && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api -X DELETE installation/token
       - name: Compile the prompt and keep only the context files
         run: |
           cp -R main "$RUNNER_TEMP/trusted"
@@ -129,7 +150,7 @@ jobs:
   verify:
     needs: [gate, propose]
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -138,11 +159,29 @@ jobs:
           ref: ${{ github.sha }}
           path: main
           persist-credentials: false
+      # Another repository: a token for that one only, read-only, revoked right after the checkout.
+      - name: Mint a read-only token for the task's repository
+        id: app
+        if: needs.gate.outputs.external == 'true'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.ORCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ORCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ needs.gate.outputs.repo_name }}
+          permission-contents: read
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          repository: ${{ needs.gate.outputs.repository }}
+          token: ${{ steps.app.outputs.token || github.token }}
           ref: ${{ needs.gate.outputs.base_sha }}
           path: repo
           persist-credentials: false
+      - name: Revoke the repository token
+        if: always() && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh api -X DELETE installation/token
       - name: Verify the proposal in isolation
         env:
           TASK_ID: ${{ needs.gate.outputs.task_id }}

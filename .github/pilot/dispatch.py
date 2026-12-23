@@ -18,12 +18,13 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import node_verify  # noqa: E402
 import phase_2e as core  # noqa: E402
 
 core.WORKFLOW = "orch-dispatch.yml"
 core.ISSUE = 19
 ATTEMPT = "orch attempt "
-MODEL, FAMILY, EFFORT = "claude-sonnet-5-6", "sonnet", "medium"
+MODEL, EFFORT = "claude-sonnet-5-6", "medium"
 IMAGE = ("gcr.io/distroless/python3-debian12@"
          "sha256:87406cabca8cc6846b5ea08bd9b25960b4e29b845f76c1af0e3f4a0affd1d7b4")
 MANIFEST_KEYS = {"manifest_version", "task_id", "expires_at", "route_evidence_run", "context_files",
@@ -56,12 +57,49 @@ def expiry(manifest):
         tzinfo=datetime.timezone.utc)
 
 
-def preflight(manifest, root):
+def harness(manifest):
+    return mapping(manifest["acceptance"]).get("harness", "python-unittest")
+
+
+def check_contract(manifest):
+    """Every field that evidence and verification consume, before any quota is spent."""
+    limits, acceptance, outputs = manifest["limits"], manifest["acceptance"], manifest["output_files"]
+
+    def texts(value, empty=False):
+        return type(value) is list and (empty or value) and all(type(v) is str and v for v in value)
+
+    require(type(limits) is dict
+            and set(limits) == {"max_file_bytes", "max_total_bytes", "baseline_tests", "min_new_tests"}
+            and all(type(v) is int and v > 0 for v in limits.values()), "limits_schema")
+    require(type(acceptance) is dict and texts(outputs), "acceptance_schema")
+    if harness(manifest) == "node-test":
+        require(set(acceptance) == {"harness", "subjects", "criteria"}
+                and texts(acceptance["subjects"]) and texts(acceptance["criteria"]), "acceptance_schema")
+        require(any(node_verify.TEST_FILE.search(p) for p in outputs), "no_test_output")
+        return
+    require(harness(manifest) == "python-unittest", "harness")
+    require(set(acceptance) - {"harness"} == {"module", "suite", "sandbox_paths", "never_echo", "cli"}
+            and all(type(acceptance[k]) is str and acceptance[k] for k in ("module", "suite"))
+            and texts(acceptance["sandbox_paths"]) and texts(acceptance["never_echo"], empty=True)
+            and type(acceptance["cli"]) is list, "acceptance_schema")
+    for case in acceptance["cli"]:
+        require(type(case) is dict
+                and {"name", "args", "input", "exit"} <= set(case) <= {"name", "args", "input", "exit",
+                                                                     "stdout", "pad", "repeat"}
+                and re.fullmatch(r"[A-Za-z0-9_-]+", str(case["name"])) and texts(case["args"], empty=True)
+                and (case["input"] is None or type(case["input"]) is str) and type(case["exit"]) is int
+                and texts(case.get("stdout", []), empty=True) and type(case.get("pad", 0)) is int,
+                "acceptance_schema")
+    require(any(p.startswith("tests/") for p in outputs), "no_test_output")
+
+
+def preflight(manifest, root, projects=None):
     """Compiler and policy from the trusted checkout. Arming attests availability."""
     sys.path.insert(0, root)
-    from orchestrator.model_policy import candidates
     from orchestrator.policies import _path
+    from orchestrator.selection import select
     from orchestrator.prompt_compiler import compile_prompt
+    from orchestrator.router import load_catalog
     from orchestrator.task_spec import Budget, ProviderCost, TaskSpec
 
     data = {k: tuple(v) if isinstance(v, list) else v for k, v in manifest["spec"].items()}
@@ -70,14 +108,19 @@ def preflight(manifest, root):
     spec = TaskSpec(**data)  # trusted, digest-pinned data; validate() checks the types
     compiled = compile_prompt(spec, claude_available=True)
     require(compiled.prompt is not None and compiled.recipient == "claude-code", "compiler_blocked")
-    first = candidates(spec)[0]
-    require((first.agent, first.family, first.effort_requested) == ("claude-code", FAMILY, EFFORT),
+    chosen, _ = select(spec, load_catalog(os.path.join(root, "orchestrator", "catalog.json")))
+    require(chosen is not None and chosen["agent"] == "claude-code"
+            and chosen["requested"] == {"model": MODEL, "effort": EFFORT},
             "policy_requires_another_route")
-    require(spec.preferred_model == MODEL and spec.repository == core.REPOSITORY, "route")
+    projects = projects or load_catalog(os.path.join(root, "orchestrator", "projects.json"))["projects"]
+    require(spec.preferred_model == MODEL and any(
+        p["repository"] == spec.repository and p["confirmed"] is True and p["harness"] == harness(manifest)
+        for p in projects), "route")
     require(spec.max_turns <= 20 and spec.timeout_seconds <= 480, "limits")
     outputs = manifest["output_files"]
     require(1 <= len(outputs) <= 2 and len(set(outputs)) == len(outputs), "outputs")
-    require(all(_path(p) and p.endswith(".py") and not p.startswith(".")
+    suffix = node_verify.SOURCE_FILE if harness(manifest) == "node-test" else re.compile(r"\.py$")
+    require(all(_path(p) and suffix.search(p) and not p.startswith(".")
                 and any(p.startswith(a + "/") or p == a for a in spec.allowed_paths)
                 for p in list(outputs)), "output_path")
     # As in the core policy, an exclusion wins over a broader grant.
@@ -85,6 +128,7 @@ def preflight(manifest, root):
             "output_excluded")
     require(all(_path(p) and re.fullmatch(r"[0-9a-f]{64}", d)
                 for p, d in manifest["context_files"].items()), "context")
+    check_contract(manifest)
     return spec, compiled
 
 
@@ -145,7 +189,9 @@ def gate(root):
     check_history(core.list_runs(), run_id, identity["pilot_id"], identity["digest"], was_accepted)
     for name, value in (("task_id", identity["pilot_id"]), ("digest", identity["digest"]),
                         ("base_sha", spec.base_sha), ("max_turns", spec.max_turns),
-                        ("comment_id", identity["comment_id"])):
+                        ("comment_id", identity["comment_id"]), ("repository", spec.repository),
+                        ("repo_name", spec.repository.split("/")[1]),
+                        ("external", str(spec.repository != core.REPOSITORY).lower())):
         core.output(name, value)
     core.report("PILOT_EVENT", dict(identity, run_id=run_id, accepted=True))
 
@@ -199,12 +245,16 @@ def parse_proposal(proposal, manifest):
         size = len(content.encode("utf-8"))
         require(size <= manifest["limits"]["max_file_bytes"], "file_too_large")
         require(not has_secret(content), "secret_shaped_content")
+        node = harness(manifest) == "node-test"
+        if node and node_verify.TEST_FILE.search(path):
+            require(node_verify.imports_subject(path, content, manifest["acceptance"]["subjects"]),
+                    "test_does_not_import_module")
         try:
-            tree = ast.parse(content)
+            tree = None if node else ast.parse(content)
         except (SyntaxError, ValueError, RecursionError):
             raise Refused("not_python")
-        module = manifest["acceptance"]["module"]
-        if path.startswith("tests/"):
+        if not node and path.startswith("tests/"):
+            module = manifest["acceptance"]["module"]
             imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
             imported |= {f"{n.module}.{a.name}" for n in ast.walk(tree)
                          if isinstance(n, ast.ImportFrom) for a in n.names}
@@ -278,16 +328,19 @@ print(json.dumps({
 """
 
 
-def sandbox(tree, arguments, timeout=60):
-    """Run Python on a read-only tree without network or privileges."""
+def sandbox(tree, arguments, timeout=60, image=IMAGE, entrypoint="/usr/bin/python3", mounts=(),
+            env=("PYTHONDONTWRITEBYTECODE=1",), memory="512m", pids=64, cpus="1", tmp="64m"):
+    """Run one program on a read-only tree without network or privileges."""
     name = "orch-" + os.urandom(8).hex()
     # prlimit bounds what a noisy program can make the client write on the host.
     command = ["prlimit", f"--fsize={1 << 20}", "docker", "run", "--rm", "--pull", "never", "--name", name, "--network", "none",
-               "--read-only", "--tmpfs", "/tmp:size=64m", "--user", "65534:65534", "--cap-drop", "ALL",
-               "--security-opt", "no-new-privileges", "--pids-limit", "64", "--memory", "512m",
-               "--memory-swap", "512m", "--cpus", "1", "--env", "PYTHONDONTWRITEBYTECODE=1",
-               "--volume", tree + ":/work:ro", "--workdir", "/work", "--entrypoint", "/usr/bin/python3",
-               IMAGE, *arguments]
+               "--read-only", "--tmpfs", f"/tmp:size={tmp}", "--user", "65534:65534", "--cap-drop", "ALL",
+               "--security-opt", "no-new-privileges", "--pids-limit", str(pids), "--memory", memory,
+               "--memory-swap", memory, "--cpus", cpus, "--volume", tree + ":/work:ro", "--workdir", "/work"]
+    for option, values in (("--env", env), ("--volume", mounts)):
+        for value in values:
+            command += [option, value]
+    command += ["--entrypoint", entrypoint, image, *arguments]
     stop = threading.Timer(timeout, subprocess.run, (["docker", "kill", name],), {"capture_output": True})
 
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
@@ -304,17 +357,23 @@ def sandbox(tree, arguments, timeout=60):
         return code, out.read().decode("utf-8", "replace"), err.read().decode("utf-8", "replace")
 
 
-def isolation():
+def isolation(image=IMAGE, entrypoint="/usr/bin/python3", probe=PROBE):
     """Probe the sandbox before any generated code runs in it."""
     try:
-        subprocess.run(["docker", "pull", "--quiet", IMAGE], capture_output=True, check=True, timeout=180)
+        subprocess.run(["docker", "pull", "--quiet", image], capture_output=True, check=True, timeout=300)
         with tempfile.TemporaryDirectory() as tree:
             os.chmod(tree, 0o777)  # so that only the mount makes it read-only
-            code, out, _ = sandbox(tree, ["-c", PROBE])
+            code, out, _ = sandbox(tree, ["-c" if image == IMAGE else "-e", probe], image=image,
+                                   entrypoint=entrypoint)
         checks = json.loads(out)
         return checks, code == 0 and len(checks) == 6 and all(v is True for v in checks.values())
     except (OSError, ValueError, subprocess.SubprocessError):
         return None, False
+
+
+def inside(directory, path):
+    """False when a symlink in the repository would take a write somewhere else."""
+    return os.path.realpath(os.path.join(directory, path)) == os.path.join(os.path.realpath(directory), path)
 
 
 def export(repo, paths, files, directory):
@@ -323,6 +382,7 @@ def export(repo, paths, files, directory):
     subprocess.run(["tar", "-x", "-C", directory], input=archive.stdout, check=True)
     for path, content in files.items():
         target = os.path.join(directory, path)
+        require(inside(directory, path), "symlinked_path")
         require(not os.path.exists(target), "file_exists")
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "x", encoding="utf-8", newline="") as handle:
@@ -360,6 +420,11 @@ def check_cli(tree, acceptance, directory):
 
 
 def verify_files(repo, manifest, files):
+    if harness(manifest) == "node-test":
+        try:
+            return node_verify.verify(repo, manifest, files, sandbox, export, isolation, inside)
+        except node_verify.Unsupported as error:
+            return {"isolation": None, "status": f"blocked_{error}"}
     checks, isolated = isolation()
     data = {"isolation": checks, "status": "blocked_no_isolation"}
     if not isolated:

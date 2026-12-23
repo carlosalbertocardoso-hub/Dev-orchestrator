@@ -1,0 +1,61 @@
+{
+  "approval": {
+    "command": "/dispatch ibf-cookie-tests-1 798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db",
+    "human": "arm the digest after checking quota and that extra usage is off",
+    "requires": [
+      "GitHub App installed on this repository (docs/dispatch.md)"
+    ]
+  },
+  "approved": false,
+  "base_branch": "main",
+  "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+  "blockers": [],
+  "compute": null,
+  "dispatched": false,
+  "manifest_sha256": "798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db",
+  "metrics": {
+    "duration_s": null,
+    "quota_after": null,
+    "quota_before": null,
+    "tokens": null,
+    "turns": null
+  },
+  "project": "iabogadosmarketing",
+  "prompt_fingerprint": "ace81beaa14b94e1971555858e005103142b6c2d7425b2a6a7b1c7e8292da1f8",
+  "publication": {
+    "base_branch": "main",
+    "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+    "branch": "orch/ibf-cookie-tests-1",
+    "draft": true,
+    "files": [
+      "tests/cookie-settings.test.ts"
+    ],
+    "merge": "human",
+    "review": "@codex review on the exact head SHA"
+  },
+  "rejected": [],
+  "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+  "selection": {
+    "agent": "claude-code",
+    "availability": "verified",
+    "context": "small",
+    "effective": {
+      "effort": null,
+      "model": null
+    },
+    "evidence": "PR #21: dispatch run 51255798935 delivered verified code.",
+    "evidence_run": 51255798935,
+    "fallback_from": null,
+    "incremental_cost_eur": 0,
+    "quota": "unknown",
+    "reason": "ordinary development",
+    "requested": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-6"
+    },
+    "route_id": "claude-code-balanced",
+    "surface": "github-actions"
+  },
+  "status": "awaiting_human_approval",
+  "task_id": "ibf-cookie-tests-1"
+}

@@ -14,6 +14,10 @@ MAX_BYTES = 1_000_000
 
 
 class PageSignals(HTMLParser):
+    # Explicitly keep raw-text/RCDATA bodies opaque on supported Python versions.
+    # Their contents are not document metadata or headings.
+    CDATA_CONTENT_ELEMENTS = ("script", "style", "textarea", "xmp", "iframe", "noembed", "noframes")
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.langs = []

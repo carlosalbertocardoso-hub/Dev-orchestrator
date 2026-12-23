@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.1",
+ "version": "2026-12-23.2",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -252,9 +252,9 @@
    "use_cases": [
     "model_discovery"
    ],
-   "access": "sin método de acceso verificado",
+   "access": "conector Hugging Face de claude.ai (requiere reconectar)",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: conector instalado en estado needs_reconnect; huggingface.co fuera de la red de la sesión.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
@@ -271,16 +271,16 @@
    "use_cases": [
     "deploy"
    ],
-   "access": "sin conector ni credencial verificados",
-   "status": "pending",
-   "evidence": null,
+   "access": "sin conector instalado ni credencial",
+   "status": "unavailable",
+   "evidence": "2026-12-23: no figura entre los conectores de la cuenta.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "",
    "data_handling": "",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -291,9 +291,9 @@
     "persistence",
     "deploy"
    ],
-   "access": "sin conector ni credencial verificados",
+   "access": "conector Supabase de claude.ai (requiere reconectar)",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: conector instalado en estado needs_reconnect.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
@@ -311,15 +311,15 @@
     "deploy"
    ],
    "access": "gcloud/bq preinstalados en la sesión cloud; sin credencial verificada",
-   "status": "pending",
-   "evidence": null,
+   "status": "unavailable",
+   "evidence": "2026-12-23: `gcloud auth list` sin cuentas.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "Puede facturar",
    "data_handling": "",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -329,16 +329,16 @@
    "use_cases": [
     "coordination"
    ],
-   "access": "conectores visibles en sesiones de Claude; no invocados",
-   "status": "pending",
-   "evidence": null,
+   "access": "conectores Gmail y Drive en sesiones de Claude",
+   "status": "verified",
+   "evidence": "2026-12-23: lectura de etiquetas de Gmail y de unidades compartidas de Drive.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": 0,
    "compatible_with": [],
    "risks": "",
    "data_handling": "Datos personales: aprobación específica",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -348,11 +348,11 @@
    "use_cases": [
     "research"
    ],
-   "access": "conector visible; no invocado",
+   "access": "conector conectado; monedero prepago",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: consulta de monedero; saldo de prepago, recarga automática sin configurar, plan no identificado.",
    "quota": "unknown",
-   "restrictions": "",
+   "restrictions": "No usar Agent, Research ni Monitor: descuentan saldo",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "Tiene monedero: posible gasto",
@@ -397,6 +397,28 @@
    "risks": "",
    "data_handling": "",
    "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "claude-cloud-sandbox",
+   "name": "Docker y Playwright en la sesión cloud",
+   "function": "Verificación en contenedor y pruebas de navegador antes de gastar un run",
+   "use_cases": [
+    "verification",
+    "deterministic"
+   ],
+   "access": "sesión de Claude Code en la web",
+   "status": "verified",
+   "evidence": "2026-12-23: 36 pruebas del piloto con contenedores sin red; Playwright importable.",
+   "quota": "sin coste adicional",
+   "restrictions": "npm ci dentro del contenedor no alcanza el registro",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "claude-code-cloud"
+   ],
+   "risks": "Entorno efímero",
+   "data_handling": "Local a la sesión",
+   "last_verified": "2026-12-23",
    "source": null
   }
  ]

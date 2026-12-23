@@ -26,6 +26,16 @@ def cli(*arguments, timeout=600):
     return reply.stdout
 
 
+def require_unused():
+    """The task on Kaggle is the durable record of the one evaluation: if it exists, stop."""
+    reply = subprocess.run(["kaggle", "benchmarks", "tasks", "status", TASK],
+                           capture_output=True, text=True, timeout=120)
+    if reply.returncode == 0:
+        raise SystemExit("evaluation stopped: it already exists; a new one needs a reviewed new task name")
+    if f"Task '{TASK}' not found" not in reply.stdout + reply.stderr:
+        raise SystemExit("evaluation stopped: cannot tell whether it already ran")
+
+
 def daily_used(output):
     """Dollars already spent today; anything unreadable stops the evaluation."""
     match = re.search(r"\[.*\]", output, re.S)
@@ -49,6 +59,7 @@ def results(directory):
 
 
 def main():
+    require_unused()
     used = daily_used(cli("quota", "--format", "json"))
     if used >= MAX_DAILY_USED:
         raise SystemExit("evaluation stopped: today's quota use is above the budget")

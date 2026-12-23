@@ -97,6 +97,9 @@ def status(records, tasks=TASKS, read=gh, today=None):
                     parsed = ledger.parse(run_log(run["id"], read))
                     require((parsed["task_id"], parsed["digest"]) == (task, digest), "log_of_another_task")
                     parsed["repository"] = ledger.repository_of(parsed, tasks)
+                    # A finished run that died without verdict is over: it can be repaired, not resumed.
+                    if parsed["state"] == "accepted" and run.get("conclusion") != "success":
+                        parsed["state"] = "failed"
                     records = ledger.merge(records, parsed)
                     record = next(r for r in records if (r["task_id"], r["run_id"]) == (task, parsed["run_id"]))
                 except ValueError as error:  # refused at the gate, or the log expired

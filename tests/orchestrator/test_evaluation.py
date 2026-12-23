@@ -56,6 +56,23 @@ class Evaluation(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 evaluate.daily_used(text)
 
+    def test_it_runs_only_when_it_surely_never_ran(self):
+        evaluate = load("evaluate")
+        real = evaluate.subprocess.run
+
+        def answering(code, text):
+            return lambda *a, **k: types.SimpleNamespace(returncode=code, stdout="", stderr=text)
+
+        try:
+            evaluate.subprocess.run = answering(1, "Task 'orch-subtask-kinds' not found. Verify the name")
+            evaluate.require_unused()
+            for code, text in ((0, "Task: orch-subtask-kinds"), (1, "429 Too Many Requests")):
+                evaluate.subprocess.run = answering(code, text)
+                with self.assertRaises(SystemExit):
+                    evaluate.require_unused()
+        finally:
+            evaluate.subprocess.run = real
+
     def test_the_task_file_is_one_the_cli_accepts(self):
         source = (ROOT / "kaggle/eval_task_kinds.py").read_text()
         ast.parse(source)

@@ -28,13 +28,14 @@ def log(run=7, state="passed"):
                    for name, data in (("PILOT_EVENT", event), ("PILOT_VERIFICATION", check)))
 
 
-def github(state="completed", text=log(), pulls=()):
+def github(state="completed", text=log(), pulls=(), conclusion="success"):
     """A fake of the read-only GitHub API."""
     title = f"orch attempt /dispatch {TASK} {DIGEST} (comment 1)"
 
     def read(path):
         if "/workflows/" in path:
-            return json.dumps({"workflow_runs": [{"id": 7, "status": state, "display_title": title}]})
+            return json.dumps({"workflow_runs": [{"id": 7, "status": state, "conclusion": conclusion,
+                                                 "display_title": title}]})
         if path.endswith("/jobs?per_page=50"):
             return json.dumps({"jobs": [{"id": 1, "conclusion": "success"}]})
         if "/pulls?" in path:
@@ -59,6 +60,13 @@ class Status(unittest.TestCase):
     def test_a_published_pull_request_is_linked(self):
         records, row = self.row([], github(pulls=[{"html_url": "https://x/pull/1"}]))
         self.assertEqual(("published", "https://x/pull/1"), (row["state"], records[0]["pr"]))
+
+    def test_a_run_that_died_without_verdict_can_be_repaired(self):
+        accepted_only = log().splitlines()[0] + "\n"
+        records, row = self.row([], github(text=accepted_only, conclusion="failure"))
+        self.assertEqual("failed", row["state"])
+        records = [{**records[0], "state": "accepted"}]  # as an earlier read would have left it
+        self.assertEqual("failed", self.row(records, github(text=accepted_only, conclusion="cancelled"))[1]["state"])
 
     def test_an_attempt_is_never_offered_again(self):
         self.assertEqual("running", self.row([], github("in_progress"))[1]["state"])

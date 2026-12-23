@@ -87,8 +87,8 @@ class GateTests(Case):
     def test_exclusions_win_over_a_broader_grant(self):
         for excluded in ("orchestrator/private", "orchestrator/private/new.py"):
             manifest = copy.deepcopy(MANIFEST)
-            manifest["output_files"] = ["orchestrator/private/new.py"]
-            manifest["spec"].update(allowed_paths=["orchestrator"], excluded_paths=[excluded])
+            manifest["output_files"] = ["orchestrator/private/new.py", "tests/orchestrator/test_new.py"]
+            manifest["spec"].update(allowed_paths=["orchestrator", "tests"], excluded_paths=[excluded])
             with self.subTest(excluded=excluded):
                 self.refused("output_excluded", dispatch.preflight, manifest, str(ROOT))
         manifest["spec"]["excluded_paths"] = ["orchestrator/private/other"]
@@ -132,7 +132,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(list(schema["properties"]), ["files"])
         self.assertEqual(shlex.split(re.search(r"--disallowedTools (.*)\n", text).group(1)),
                          ["mcp__*", "Read(//proc/**)"])
-        self.assertEqual(text.count("secrets."), 1)
+        self.assertEqual(re.findall(r"secrets\.(\w+)", text).count("CLAUDE_CODE_OAUTH_TOKEN"), 1)
+        self.assertEqual(set(re.findall(r"secrets\.(\w+)", text)), {"CLAUDE_CODE_OAUTH_TOKEN", "ORCH_APP_PRIVATE_KEY"})
+        # The other repository's token is read-only, limited to it and revoked before Claude runs.
+        self.assertEqual(re.findall(r"permission-[\w-]+: \w+", text), ["permission-contents: read"] * 2)
+        self.assertLess(text.index("-X DELETE installation/token"), text.index("claude-code-action"))
         self.assertNotIn("pull_request:", text)
         self.assertNotIn("schedule:", text)
 

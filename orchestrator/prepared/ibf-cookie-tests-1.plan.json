@@ -1,17 +1,18 @@
 {
   "approval": {
-    "human": "arm the digest after checking quota and that extra usage is off"
+    "command": "/dispatch ibf-cookie-tests-1 798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db",
+    "human": "arm the digest after checking quota and that extra usage is off",
+    "requires": [
+      "GitHub App installed on this repository (docs/dispatch.md)"
+    ]
   },
   "approved": false,
+  "base_branch": "main",
   "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
-  "blockers": [
-    "project_not_confirmed: the owner has not allowlisted this repository",
-    "runner_lacks_repository_access: the central runner token cannot read it",
-    "no_verification_harness: the dispatcher only verifies Python unittest tasks"
-  ],
+  "blockers": [],
   "compute": null,
   "dispatched": false,
-  "manifest_sha256": "9597820e5e1d04795dd1de974499cf664e621078ea833a20f7149a5c837bbf14",
+  "manifest_sha256": "798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db",
   "metrics": {
     "duration_s": null,
     "quota_after": null,
@@ -20,8 +21,9 @@
     "turns": null
   },
   "project": "iabogadosmarketing",
-  "prompt_fingerprint": "f24dbc2b0e69faae9ca530a0ff7fa3f95b2c09902687d4ea3f58920e32b63a08",
+  "prompt_fingerprint": "ace81beaa14b94e1971555858e005103142b6c2d7425b2a6a7b1c7e8292da1f8",
   "publication": {
+    "base_branch": "main",
     "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
     "branch": "orch/ibf-cookie-tests-1",
     "draft": true,
@@ -54,6 +56,6 @@
     "route_id": "claude-code-balanced",
     "surface": "github-actions"
   },
-  "status": "blocked",
+  "status": "awaiting_human_approval",
   "task_id": "ibf-cookie-tests-1"
 }

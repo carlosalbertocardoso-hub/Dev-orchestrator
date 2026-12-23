@@ -1,16 +1,13 @@
 {
   "projects": [
     {"alias": "dev-orchestrator", "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
-     "confirmed": true, "runner_access": true, "harness": "python-unittest",
-     "note": "Central repository; circuit verified in run 51255798935."},
+     "confirmed": true, "default_branch": "main", "access": "workflow-token", "harness": "python-unittest"},
     {"alias": "iclinicas", "repository": "carlosalbertocardoso-hub/agencia-clinicas",
-     "confirmed": false, "runner_access": false, "harness": null,
-     "note": "Candidate inferred from the name; the owner must confirm it."},
+     "confirmed": true, "default_branch": "master", "access": "github-app", "harness": "node-test"},
     {"alias": "iabogadosmarketing", "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
-     "confirmed": false, "runner_access": false, "harness": "node-test",
-     "note": "Accessible to the coordinator on 2026-12-23; read only."},
+     "confirmed": true, "default_branch": "main", "access": "github-app", "harness": "node-test"},
     {"alias": "proximiti", "repository": "carlosalbertocardoso-hub/proximidad",
-     "confirmed": false, "runner_access": false, "harness": null,
-     "note": "Candidate inferred from the name; the owner must confirm it."}
+     "confirmed": true, "default_branch": "codex/paquete-legal", "explicit_base_branch": true,
+     "access": "github-app", "harness": "node-test"}
   ]
 }

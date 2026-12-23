@@ -13,7 +13,7 @@ import json
 import re
 import subprocess
 import sys
-from dataclasses import MISSING, asdict, fields
+from dataclasses import MISSING, asdict, fields, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 import dispatch  # noqa: E402
+import node_verify  # noqa: E402
 from orchestrator.engine import _context_size  # noqa: E402
 from orchestrator.policies import _path  # noqa: E402
 from orchestrator.prompt_compiler import compile_prompt  # noqa: E402
@@ -33,9 +34,8 @@ from orchestrator.task_spec import TaskSpec  # noqa: E402
 PROJECTS = ROOT / "orchestrator/projects.json"
 MAX_LIFETIME = datetime.timedelta(days=14)
 MAX_CONTEXT_FILES = 6
-DISPATCH_HARNESS = "python-unittest"  # the only one the dispatcher can verify
 REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance", "limits",
-                "expires_at", "quota", "compute"}
+                "expires_at", "quota", "compute", "base_branch"}
 
 
 class Refused(ValueError):
@@ -89,6 +89,15 @@ def check_identity(checkout, spec):
     require(git(checkout, "cat-file", "-e", spec.base_sha + "^{commit}") is not None, "base_sha_not_found")
 
 
+def check_node(checkout, spec, manifest):
+    package, lock = (git(checkout, "show", f"{spec.base_sha}:{name}")
+                     for name in ("package.json", "package-lock.json"))
+    node_verify.check_package(package, lock)
+    for subject in manifest["acceptance"]["subjects"]:
+        require(_path(subject) and (subject in manifest["output_files"]
+                or git(checkout, "cat-file", "-e", f"{spec.base_sha}:{subject}") is not None), "subject")
+
+
 def compute_profile(catalog, name):
     """Optional compute is reported beside the task and never blocks it."""
     if name is None:
@@ -113,9 +122,13 @@ def prepare(request, checkout, *, now, catalog=None, projects=None):
     require(quota in (None, "available", "unknown", "exhausted"), "quota")
 
     compiled = compile_prompt(spec, claude_available=True)  # approval attests availability
+    require(not (project.get("explicit_base_branch") and "base_branch" not in request),
+            "base_branch_required")
+    base_branch = request.get("base_branch", project["default_branch"])
+    require(type(base_branch) is str and _path(base_branch), "base_branch")
     plan = {
         "task_id": spec.task_id, "project": project["alias"], "repository": spec.repository,
-        "base_sha": spec.base_sha, "status": "blocked", "dispatched": False, "approved": False,
+        "base_branch": base_branch, "base_sha": spec.base_sha, "status": "blocked", "dispatched": False, "approved": False,
         "blockers": [], "selection": None, "rejected": [], "prompt_fingerprint": compiled.fingerprint,
         "manifest_sha256": None, "publication": None,
         "compute": compute_profile(catalog, request.get("compute")),
@@ -156,33 +169,38 @@ def prepare(request, checkout, *, now, catalog=None, projects=None):
     require(now < expires <= now + MAX_LIFETIME, "expiry")
 
     model = plan["selection"]["requested"]["model"]
+    spec = replace(spec, preferred_model=model)  # the prompt the dispatcher will compile
+    plan["prompt_fingerprint"] = compile_prompt(spec, claude_available=True).fingerprint
     manifest = {
         "manifest_version": 1, "task_id": spec.task_id, "expires_at": request["expires_at"],
         "route_evidence_run": plan["selection"]["evidence_run"], "context_files": context,
         "output_files": outputs, "limits": request.get("limits"),
         "acceptance": request.get("acceptance"),
-        "spec": {**json.loads(spec.serialize()), "preferred_model": model},
+        "spec": json.loads(spec.serialize()),
     }
-    require(type(manifest["limits"]) is dict and type(manifest["acceptance"]) is dict
-            and manifest["acceptance"], "acceptance_and_limits")
+    require(type(manifest["acceptance"]) is dict, "acceptance_schema")
     raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     require(not has_secret(raw.decode("utf-8")), "secret_shaped_manifest")
 
-    if not project["runner_access"]:
-        blockers.append("runner_lacks_repository_access: the central runner token cannot read it")
-    if project["harness"] != DISPATCH_HARNESS:
-        blockers.append("no_verification_harness: the dispatcher only verifies Python unittest tasks")
-    if not blockers:  # the dispatcher's own gate: nothing unapprovable is offered
-        try:
-            dispatch.preflight(manifest, str(ROOT))
-        except dispatch.Refused as error:
-            raise Refused(f"dispatch_gate: {error}")
+    try:  # everything the dispatcher will consume, before anything is offered for approval
+        dispatch.check_contract(manifest)
+        if project["harness"] == "node-test" == dispatch.harness(manifest):
+            check_node(checkout, spec, manifest)
+        if project["harness"] != dispatch.harness(manifest):
+            blockers.append("no_verification_harness: none matches this project")
+        if not blockers:
+            dispatch.preflight(manifest, str(ROOT), projects["projects"])
+    except (dispatch.Refused, node_verify.Unsupported) as error:
+        raise Refused(f"dispatch_gate: {error}")
     plan.update(
         status="blocked" if blockers else "awaiting_human_approval",
         manifest_sha256=sha256(raw).hexdigest(),
         approval={"human": "arm the digest after checking quota and that extra usage is off",
+                  "requires": (["GitHub App installed on this repository (docs/dispatch.md)"]
+                               if project["access"] == "github-app" else []),
                   "command": f"/dispatch {spec.task_id} {sha256(raw).hexdigest()}"},
-        publication={"branch": f"orch/{spec.task_id}", "base_sha": spec.base_sha, "draft": True,
+        publication={"branch": f"orch/{spec.task_id}", "base_branch": base_branch,
+                     "base_sha": spec.base_sha, "draft": True,
                      "files": outputs, "review": "@codex review on the exact head SHA",
                      "merge": "human"},
     )

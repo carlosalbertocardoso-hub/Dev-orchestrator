@@ -16,6 +16,16 @@ NOW = datetime.datetime(2026, 12, 23, tzinfo=datetime.timezone.utc)
 CENTRAL = "carlosalbertocardoso-hub/Dev-orchestrator"
 
 
+class CommittedTaskTests(unittest.TestCase):
+    def test_the_prepared_business_task_passes_the_gate_and_matches_the_runbook(self):
+        raw = (ROOT / ".github/pilot/tasks/ibf-cookie-tests-1.json").read_bytes()
+        spec, compiled = prepare.dispatch.preflight(json.loads(raw), str(ROOT))
+        plan = json.loads((ROOT / "orchestrator/prepared/ibf-cookie-tests-1.plan.json").read_text())
+        digest = prepare.sha256(raw).hexdigest()
+        self.assertEqual((plan["manifest_sha256"], plan["prompt_fingerprint"]), (digest, compiled.fingerprint))
+        self.assertIn(f"/dispatch {spec.task_id} {digest}\n", (ROOT / "docs/dispatch.md").read_text())
+
+
 class PrepareTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -40,7 +50,10 @@ class PrepareTests(unittest.TestCase):
         data.update(dict(spec))
         request = {"project": project, "spec": data, "context_files": ["orchestrator/thing.py"],
                    "output_files": ["tests/orchestrator/test_thing.py"], "expires_at": "2026-12-30T00:00:00Z",
-                   "acceptance": {"module": "orchestrator.thing"}, "limits": {"max_file_bytes": 1000}}
+                   "acceptance": {"module": "orchestrator.thing", "suite": "tests/orchestrator",
+                                  "sandbox_paths": ["orchestrator", "tests"], "never_echo": [], "cli": []},
+                   "limits": {"max_file_bytes": 1000, "max_total_bytes": 1000,
+                              "baseline_tests": 1, "min_new_tests": 1}}
         request.update(changes)
         return request
 
@@ -57,6 +70,9 @@ class PrepareTests(unittest.TestCase):
         self.assertFalse(plan["compute"]["usable"])  # reported, never blocking
         self.assertEqual(json.loads(raw)["spec"]["preferred_model"], "claude-sonnet-5-6")
         self.assertTrue(plan["approval"]["command"].endswith(plan["manifest_sha256"]))
+        # The recorded fingerprint is the one the dispatcher will compute from the manifest.
+        _, compiled = prepare.dispatch.preflight(json.loads(raw), str(ROOT))
+        self.assertEqual(plan["prompt_fingerprint"], compiled.fingerprint)
         with tempfile.TemporaryDirectory() as out:
             prepare.write(out, plan, raw)
             prepare.write(out, plan, raw)
@@ -97,17 +113,30 @@ class PrepareTests(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(prepare.Refused, reason):
                 self.prepare(request)
         projects = prepare.load_catalog(prepare.PROJECTS)
+        with self.assertRaisesRegex(prepare.Refused, "base_branch_required"):
+            proximiti = projects["projects"][3]
+            self.prepare(self.request(project="proximiti", spec={"repository": proximiti["repository"]}))
         other = projects["projects"][2]
         request = self.request(project=other["alias"], spec={"repository": other["repository"]})
         with self.assertRaisesRegex(prepare.Refused, "checkout_is_another_repository"):
             self.prepare(request)
 
-    def test_a_project_without_access_is_planned_but_blocked(self):
+    def test_an_incomplete_contract_is_refused_before_approval(self):
+        good = self.request()
+        for reason, changes in (
+                ("limits_schema", {"limits": {"max_file_bytes": 1000}}),
+                ("acceptance_schema", {"acceptance": {"module": "orchestrator.thing"}}),
+                ("no_test_output", {"output_files": ["orchestrator/other.py"]}),
+                ("acceptance_schema", {"acceptance": dict(good["acceptance"], cli=[{"name": "x"}])})):
+            with self.subTest(changes=changes), self.assertRaisesRegex(prepare.Refused, reason):
+                self.prepare(self.request(**changes))
+
+    def test_an_unmatched_project_is_planned_but_blocked(self):
         projects = prepare.load_catalog(prepare.PROJECTS)
-        projects["projects"][0].update(confirmed=False, runner_access=False, harness=None)
+        projects["projects"][0].update(confirmed=False, harness=None)
         plan, raw = self.prepare(self.request(), projects=projects)
         self.assertEqual([b.split(":")[0] for b in plan["blockers"]],
-                         ["project_not_confirmed", "runner_lacks_repository_access", "no_verification_harness"])
+                         ["project_not_confirmed", "no_verification_harness"])
         self.assertIsNotNone(raw)
         self.assertNotIn("command", plan["approval"])
 

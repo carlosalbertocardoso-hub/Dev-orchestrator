@@ -1,12 +1,12 @@
 {
   "acceptance": {
-    "commands": [
-      "npm test",
-      "npm run lint"
-    ],
     "criteria": [
       "Only the new test file changes",
       "npm test passes with the existing tests"
+    ],
+    "harness": "node-test",
+    "subjects": [
+      "src/lib/analytics/cookieSettings.ts"
     ]
   },
   "context_files": {
@@ -14,6 +14,7 @@
   },
   "expires_at": "2027-01-06T00:00:00Z",
   "limits": {
+    "baseline_tests": 110,
     "max_file_bytes": 6000,
     "max_total_bytes": 6000,
     "min_new_tests": 3
@@ -97,7 +98,7 @@
     "traits": [],
     "verification_commands": [
       "npm test",
-      "npm run lint"
+      "tsc --noEmit"
     ],
     "xhigh_justification": null
   },

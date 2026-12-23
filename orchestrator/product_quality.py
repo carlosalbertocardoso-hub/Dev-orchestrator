@@ -22,13 +22,25 @@ class PageSignals(HTMLParser):
         self.h1_count = 0
         self._title = None
         self._template_depth = 0
+        self._foreign_roots = []
 
     def handle_starttag(self, tag, attrs):
+        if self._foreign_roots:
+            if tag in ("svg", "math"):
+                self._foreign_roots.append(tag)
+            return
         if tag == "template":
             self._template_depth += 1
         if self._template_depth:
             return
-        attrs = dict(attrs)
+        if tag in ("svg", "math"):
+            self._foreign_roots.append(tag)
+            return
+        # HTML retains the first occurrence of duplicate attributes.
+        first_attrs = {}
+        for name, value in attrs:
+            first_attrs.setdefault(name, value)
+        attrs = first_attrs
         if tag == "html":
             self.langs.append(attrs.get("lang") or "")
         elif tag == "title":
@@ -41,6 +53,10 @@ class PageSignals(HTMLParser):
             self.h1_count += 1
 
     def handle_endtag(self, tag):
+        if self._foreign_roots:
+            if tag == self._foreign_roots[-1]:
+                self._foreign_roots.pop()
+            return
         if self._template_depth:
             if tag == "template":
                 self._template_depth -= 1
@@ -50,7 +66,7 @@ class PageSignals(HTMLParser):
             self._title = None
 
     def handle_data(self, data):
-        if self._title is not None and not self._template_depth:
+        if self._title is not None and not self._template_depth and not self._foreign_roots:
             self._title.append(data)
 
 

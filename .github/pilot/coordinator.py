@@ -229,6 +229,30 @@ def repair(task_id, records, tasks=TASKS, now=None, projects=None):
     return request
 
 
+def recover_failed(records, rows, directory):
+    """Prepare bounded recovery requests; never dispatch or overwrite a request."""
+    actions = []
+    for row in rows:
+        task = row["task_id"]
+        if row["state"] != "failed" or row.get("watchdog_alerts"):
+            continue
+        try:
+            request = repair(task, records)
+            new_id = request["spec"]["task_id"]
+            if any(r["task_id"] == new_id for r in rows):
+                continue
+            path = directory / (new_id + ".json")
+            try:
+                with path.open("x", encoding="utf-8") as stream:
+                    json.dump(request, stream, indent=2, sort_keys=True)
+            except FileExistsError:
+                continue
+            actions.append({"task_id": task, "request": str(path), "action": "prepare_and_approve"})
+        except (ValueError, KeyError) as error:
+            actions.append({"task_id": task, "action": "escalate", "reason": str(error)})
+    return {"recovery": actions}
+
+
 # --- command line -----------------------------------------------------------
 
 def main(argv=None):
@@ -241,6 +265,8 @@ def main(argv=None):
     parser.add_argument("--ledger", default=ledger.LEDGER)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("status")
+    recover = commands.add_parser("recover")
+    recover.add_argument("--out", required=True)
     apply = commands.add_parser("materialize")
     apply.add_argument("task_id")
     apply.add_argument("--checkout", required=True)
@@ -260,6 +286,13 @@ def main(argv=None):
                 Path(args.ledger).write_text(json.dumps(updated, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             result = {"tasks": rows, "ledger_changed": updated != records,
                       "totals": ledger.report(updated)["totals"]}
+        elif args.command == "recover":
+            updated, rows = status(records)
+            if updated != records:
+                Path(args.ledger).write_text(json.dumps(updated, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            directory = Path(args.out)
+            directory.mkdir(parents=True, exist_ok=True)
+            result = recover_failed(updated, rows, directory)
         elif args.command == "materialize":
             record = next((r for r in records if r["task_id"] == args.task_id and r["state"] == "verified"), None)
             require(args.log or record, "no verified run recorded: run status first")

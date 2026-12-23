@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.6",
+ "version": "2026-12-23.7",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -271,15 +271,15 @@
    "use_cases": [
     "deploy"
    ],
-   "access": "sin conector instalado ni credencial",
-   "status": "unavailable",
-   "evidence": "2026-12-23: no figura entre los conectores de la cuenta.",
-   "quota": "unknown",
-   "restrictions": "",
+   "access": "conector de ChatGPT conectado; escritura/deploy no acreditados ni autorizados",
+   "status": "pending",
+   "evidence": "Inspección de solo lectura acreditada por separado en vercel-inspect; no se ha invocado create_deployment, promote ni rollback.",
+   "quota": "Hobby; saldo de compilación no consultado",
+   "restrictions": "No desplegar, promover, modificar settings ni gastar sin autorización vigente",
    "incremental_cost_eur": null,
    "compatible_with": [],
-   "risks": "",
-   "data_handling": "",
+   "risks": "Una escritura puede afectar producción o consumir cuota",
+   "data_handling": "No extraer secretos",
    "last_verified": "2026-12-23",
    "source": null
   },
@@ -460,6 +460,69 @@
    "data_handling": "Según cada proveedor",
    "last_verified": null,
    "source": null
+  },
+  {
+   "id": "vercel-inspect",
+   "name": "Vercel: estado y logs de compilación",
+   "function": "Inspección de despliegues y fallos",
+   "use_cases": [
+    "hosting_read"
+   ],
+   "access": "Conector de ChatGPT, lectura manual",
+   "status": "verified",
+   "evidence": "PR agencia-clinicas #39: logs del preview fallido Df6p936Hz5kLy9JRDkiZrEU3AKAr, error next/font; preview 7hzL2xC9wk49XyeHyo1aqtJpKjQH READY en SHA b270cd85; checkpoint issue #37.",
+   "quota": "Hobby; lectura realizada, cuota restante no consultada",
+   "restrictions": "Solo leer estado y logs del proyecto autorizado; no ejecutar despliegues ni escribir",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "chatgpt-dot"
+   ],
+   "risks": "No extrapolar acceso a Actions, Claude, Codex ni Dot desatendido; disponibilidad y cuota pueden cambiar",
+   "data_handling": "Solo metadatos o métricas agregadas; no PII, tokens ni secretos",
+   "last_verified": "2026-12-23",
+   "source": "https://github.com/carlosalbertocardoso-hub/agencia-clinicas/issues/37#issuecomment-8001828134"
+  },
+  {
+   "id": "analytics-gsc",
+   "name": "Search Console mediante OpenSEO",
+   "function": "Métricas agregadas de búsqueda orgánica",
+   "use_cases": [
+    "analytics_read"
+   ],
+   "access": "Conector OpenSEO en ChatGPT, lectura manual",
+   "status": "verified",
+   "evidence": "Consulta final 22/11–19/12/2026 de iclinicas.es: 730 impresiones y 3 clics; registrada en issue #37.",
+   "quota": "Lectura autorizada existente; no ampliar cuota ni usar funciones de pago",
+   "restrictions": "No asumir acceso a otras propiedades; preservar ventana y segmentación; verificar coste antes de consultar",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "chatgpt-dot"
+   ],
+   "risks": "No extrapolar acceso a Actions, Claude, Codex ni Dot desatendido; disponibilidad y cuota pueden cambiar",
+   "data_handling": "Solo metadatos o métricas agregadas; no PII, tokens ni secretos",
+   "last_verified": "2026-12-23",
+   "source": "https://github.com/carlosalbertocardoso-hub/agencia-clinicas/issues/37"
+  },
+  {
+   "id": "analytics-ga4",
+   "name": "GA4 mediante OpenSEO/Windsor",
+   "function": "Sesiones y eventos agregados",
+   "use_cases": [
+    "analytics_read"
+   ],
+   "access": "OpenSEO sin cuenta GA4 autorizada; Windsor identifica propiedad pero rechaza lectura",
+   "status": "blocked",
+   "evidence": "GA4 538325059: OpenSEO lista cero cuentas GA4 autorizadas; Windsor plan Free 12 conectadas/1 admitida. No se recuperaron métricas.",
+   "quota": "Windsor bloqueado; OpenSEO requiere autorización del propietario",
+   "restrictions": "No desconectar propiedades, contratar ni solicitar credenciales; no fingir datos ni acceso",
+   "incremental_cost_eur": null,
+   "compatible_with": [
+    "chatgpt-dot"
+   ],
+   "risks": "No extrapolar acceso a Actions, Claude, Codex ni Dot desatendido; disponibilidad y cuota pueden cambiar",
+   "data_handling": "Solo metadatos o métricas agregadas; no PII, tokens ni secretos",
+   "last_verified": "2026-12-23",
+   "source": "https://github.com/carlosalbertocardoso-hub/agencia-clinicas/issues/37#issuecomment-8001828134"
   }
  ]
 }

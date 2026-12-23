@@ -27,6 +27,9 @@ KINDS = {
     "llm_evaluation": ("kaggle-benchmarks", True),
     "model_discovery": ("huggingface", False),
     "deploy": ("vercel", False),
+    "hosting_read": ("vercel-inspect", False),
+    "gsc_read": ("analytics-gsc", False),
+    "ga4_read": ("analytics-ga4", False),
 }
 # kind -> (skill category, surface) used when the subtask names no "category".
 SKILLS = {"implementation": ("prompt", "dispatcher"), "tests": ("prompt", "dispatcher"),
@@ -34,6 +37,8 @@ SKILLS = {"implementation": ("prompt", "dispatcher"), "tests": ("prompt", "dispa
           "strategy": ("planning", "claude-code-cloud"), "verification": ("qa", "claude-code-cloud")}
 DATA = ("public", "synthetic", "internal", "confidential", "personal")
 PUBLIC_ONLY = {"ml_experiment", "llm_evaluation", "model_discovery"}
+# Connector evidence is surface-specific; the planner cannot invoke these tools.
+MANUAL_CONNECTORS = {"vercel-inspect", "analytics-gsc", "analytics-ga4"}
 APPROVAL_ACTIONS = {"spend", "widen_permissions", "sensitive_data", "irreversible", "merge", "production_dispatch"}
 
 
@@ -63,6 +68,8 @@ def assign(subtask, registry=None, catalog=None):
 
     if data == "personal" and name != "local-tooling":
         result["reason"] = "personal data stays local without specific authorization"
+    elif name in MANUAL_CONNECTORS and data == "confidential":
+        result["reason"] = "confidential data needs specific authorization"
     elif kind in PUBLIC_ONLY and data not in ("public", "synthetic"):
         result["reason"] = "only public or synthetic data goes to this service"
     elif data == "confidential" and uses_llm:
@@ -90,7 +97,7 @@ def assign(subtask, registry=None, catalog=None):
                           effort=selection["requested"]["effort"], reason=selection["reason"])
     else:
         # Dot is the coordinator: the router cannot call it.
-        result.update(status="manual" if name == "chatgpt-dot" else "ready", reason=capability["evidence"])
+        result.update(status="manual" if name == "chatgpt-dot" or name in MANUAL_CONNECTORS else "ready", reason=capability["evidence"])
     return result
 
 

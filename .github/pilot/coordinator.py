@@ -25,7 +25,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 import dispatch  # noqa: E402
 import prepare  # noqa: E402
-from orchestrator import capabilities, ledger, planner  # noqa: E402
+from orchestrator import capabilities, ledger, planner, watchdog  # noqa: E402
 from orchestrator.router import load_catalog  # noqa: E402
 
 TASKS = ledger.TASKS
@@ -124,7 +124,10 @@ def status(records, tasks=TASKS, read=gh, today=None):
             state, action = "expired", "prepare again if still wanted"
         else:
             state, action = "prepared", "owner arms the digest, then /dispatch on issue 19"
-        rows.append({"task_id": task, "repository": manifest["spec"]["repository"], "state": state,
+        alerts = [alert for run in mine if (alert := watchdog.classify(run, today)) is not None]
+        if alerts and state == "running":
+            action = "reconcile stale run; escalate if unresolved; never dispatch again"
+        rows.append({"watchdog_alerts": alerts, "task_id": task, "repository": manifest["spec"]["repository"], "state": state,
                      "digest": digest, "runs": [run["id"] for run in mine],
                      "pr": record["pr"] if record else None, "next_action": action, "note": note})
     return records, rows

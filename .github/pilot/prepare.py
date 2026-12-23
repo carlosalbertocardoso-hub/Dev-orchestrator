@@ -23,7 +23,7 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 import dispatch  # noqa: E402
 import node_verify  # noqa: E402
-from orchestrator import ledger  # noqa: E402
+from orchestrator import critic, ledger  # noqa: E402
 from orchestrator.engine import _context_size  # noqa: E402
 from orchestrator.policies import _path  # noqa: E402
 from orchestrator.prompt_compiler import compile_prompt  # noqa: E402
@@ -222,6 +222,8 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
     if compiled.prompt is None:
         blockers += list(compiled.incidents)
         return plan, None
+    contradictions, plan["advice"] = critic.review(spec, request.get("output_files"))
+    blockers += contradictions
     check_identity(checkout, spec)
     check_duplicate(spec, request.get("output_files"), ledger.load() if records is None else records)
 

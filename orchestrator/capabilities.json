@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.4",
+ "version": "2026-12-23.5",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -12,7 +12,7 @@
    ],
    "access": "chat y conector de GitHub (manual)",
    "status": "verified",
-   "evidence": "Comentarios 7980668313 y 7982537903 publicados vía chatgpt-codex-connector. No identifica a Dot ni acredita invocación automática.",
+   "evidence": "Los /dispatch de los runs 51255798935 y 51267912847 llegaron con via_app=chatgpt-codex-connector. No distingue Dot de ChatGPT ni acredita inicio autónomo.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": 0,
@@ -96,7 +96,7 @@
    ],
    "access": "comentario @codex review",
    "status": "verified",
-   "evidence": "PR #4 y #6 revisadas (issue #3).",
+   "evidence": "PR #25, #28 y #30: hallazgos reales, corregidos y vueltos a revisar sobre el SHA exacto.",
    "quota": "Suscripción; no observable",
    "restrictions": "No acepta ni informa modelo o esfuerzo",
    "incremental_cost_eur": 0,
@@ -158,7 +158,7 @@
    ],
    "access": "workflows del repositorio",
    "status": "verified",
-   "evidence": "Run 51267912847: 115/115 pruebas y tsc 0 en contenedor sin red.",
+   "evidence": "Run 51267912847: 115/115 pruebas y tsc 0 en contenedor sin red. PR #30: CI propia del repositorio en verde.",
    "quota": "Minutos del plan; saldo no consultado",
    "restrictions": "Confirmar que no puede facturar antes de armar",
    "incremental_cost_eur": 0,
@@ -234,10 +234,10 @@
     "llm_evaluation"
    ],
    "access": "`kaggle benchmarks` (alias `b`)",
-   "status": "pending",
-   "evidence": "Run 51274266213: cuota de inferencia y lista de modelos legibles. Ninguna tarea ejecutada.",
+   "status": "blocked",
+   "evidence": "Run 51277751033 (2026-12-23): cuota legible (0 de 10 y 0 de 100 USD); `tasks push` rechazado: \"Phone and identity verification required\". Cuota no consumida.",
    "quota": "`kaggle benchmarks quota`, 2026-12-23: 10 USD diarios y 100 USD mensuales incluidos, sin uso. Distinta de GPU/TPU.",
-   "restrictions": "Términos de Kaggle: uso no comercial; decisión del propietario antes de usarlo para negocio (docs/benchmarks.md)",
+   "restrictions": "Requiere que el propietario verifique teléfono e identidad en Kaggle. Condiciones de uso no leídas directamente: www.kaggle.com no es accesible desde la sesión",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "No se ha probado ninguna evaluación",
@@ -420,6 +420,25 @@
    "data_handling": "Local a la sesión",
    "last_verified": "2026-12-23",
    "source": null
+  },
+  {
+   "id": "claude-routines",
+   "name": "Claude Code: tareas cloud programadas y /fire",
+   "function": "Lanzar sesiones Claude por horario, evento o API",
+   "use_cases": [
+    "activación sin intervención"
+   ],
+   "access": "requiere crear la tarea en claude.ai/code/routines y guardar un token por tarea",
+   "status": "pending",
+   "evidence": "Documentado (research preview); no configurado ni probado.",
+   "quota": "Límites del plan, compartidos",
+   "restrictions": "Sin clave de idempotencia; un disparo ambiguo no se reintenta",
+   "incremental_cost_eur": 0,
+   "compatible_with": [],
+   "risks": "Gasto de cuota proporcional a sesiones paralelas",
+   "data_handling": "Anthropic",
+   "last_verified": null,
+   "source": "https://code.claude.com/docs/en/routines"
   }
  ]
 }

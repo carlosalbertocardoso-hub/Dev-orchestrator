@@ -1,8 +1,5 @@
 name: Kaggle compute pilot
 on:
-  push:
-    branches: [main]
-    paths: [kaggle/start-pilot.txt]
   workflow_dispatch:
     inputs:
       accelerator:
@@ -20,16 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
       - name: Install official CLI
         run: |
-          python -m pip install kaggle==2.2.5 six
-          kaggle --version
+          python3 -m venv "$RUNNER_TEMP/cli"
+          "$RUNNER_TEMP/cli/bin/pip" install kaggle==2.2.5 six
+          echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/cli/bin/kaggle" --version
       - name: Launch and collect private benchmark
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}

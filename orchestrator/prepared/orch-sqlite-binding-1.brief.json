@@ -1,0 +1,18 @@
+{
+  "project": "dev-orchestrator",
+  "task_id": "orch-sqlite-binding-1",
+  "class": "maintenance",
+  "objective": "Replace the numbered SQLite placeholders in Store.record_usage with named ones, keeping its behaviour",
+  "context_files": ["orchestrator/store.py"],
+  "output_files": ["orchestrator/store.py", "tests/orchestrator/test_store_binding.py"],
+  "update_files": ["orchestrator/store.py"],
+  "module": "orchestrator.store",
+  "base_branch": "claude/dreamy-goodall-2sattk",
+  "baseline_tests": 191,
+  "criteria": [
+    "The source of Store.record_usage contains no placeholder made of a question mark followed by a digit; values are bound by name",
+    "record_usage still ignores None, never lowers actual_cents or turns, and raises an incident for a positive cost",
+    "The new test file checks the first criterion with inspect.getsource, so it fails on the unchanged module, and checks the second with a temporary database",
+    "Nothing else in orchestrator/store.py changes"
+  ]
+}

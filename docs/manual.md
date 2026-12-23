@@ -1,0 +1,61 @@
+# Manual de uso (v1)
+
+## Quién hace qué
+
+| Actor | Hace | No hace |
+|---|---|---|
+| Propietario | aprueba el digest (`ORCH_ARMED_DIGEST`), decide gasto, permisos, datos sensibles y merge | — |
+| Dot (ChatGPT) | convierte la petición en un encargo breve o un plan y comenta `/dispatch` en la issue 19 | no ejecuta comandos |
+| Sesión de Claude Code o Codex con `gh` | ejecuta el coordinador y publica la PR en borrador | no arma, no despacha, no fusiona |
+| GitHub Actions | ejecuta Claude y verifica aislado | no escribe en ningún repositorio |
+| Codex | revisa la PR sobre el SHA exacto | — |
+
+La petición en lenguaje natural la traduce el coordinador; no hay intérprete automático. El contrato es el JSON de abajo, validado antes de gastar cuota.
+
+## Un solo punto de entrada
+
+```bash
+python3 .github/pilot/coordinator.py plan PLAN.json        # reparte subtareas; marca lo que exige aprobación
+python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out DIR
+python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
+python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON
+python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json
+python3 .github/pilot/coordinator.py capabilities --stale-days 30
+```
+
+- `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions"}]}`. Tipos en `orchestrator/planner.py`.
+- `ENCARGO.json`: ejemplos en `orchestrator/prepared/`.
+- `status` escribe `orchestrator/ledger.json`; confirma el cambio con git. Los logs de Actions caducan.
+
+## Ciclo de un encargo
+
+1. `prepare`. Lee `blockers` y `advice`. Incorpora el manifest a `.github/pilot/tasks/` mediante PR (Codex lo revisa como segunda opinión).
+2. **Propietario:** comprueba cuota de Claude y uso extra desactivado, y crea la variable `ORCH_ARMED_DIGEST` con el digest.
+3. Dot comenta `/dispatch TASK_ID DIGEST` en la issue 19. Hay un intento por tarea y digest.
+4. `status` hasta que el run termine.
+5. `materialize`, subir la rama, abrir PR en borrador, comentar `@codex review SHA` y corregir solo hallazgos fundados.
+6. **Propietario:** fusiona.
+
+Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación. Si es ambiguo, no se reintenta.
+
+## Qué tipos de cambio admite
+
+Hasta dos archivos de texto, con su prueba: archivos nuevos, o modificación de archivos existentes nombrados y ligados a su contenido original. Proyectos Python (`unittest`) y Node/TypeScript (`node --test`). No toca workflows, pruebas existentes, dependencias, configuración, seguridad ni las políticas del propio orquestador (la lista exacta es `PROTECTED` en `dispatch.py`).
+
+Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por el dispatcher: se hace en una sesión de Claude Code o Codex iniciada por el propietario, con PR y revisión.
+
+## Modelos, esfuerzo y consumo
+
+- Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Cualquier otro requisito bloquea y se escala.
+- Revisión: Codex (modelo no seleccionable ni observable).
+- Lo determinista (conciliar, preparar, aplicar, comprobar) no usa LLM.
+- Ahorro en el run: contexto de 6 archivos como máximo, solo la herramienta `Read`, sin MCP ni sesión persistente, turnos por clase (5 a 8), tope `--max-budget-usd 1.00` y parada ante cuota agotada.
+- Medido en dos runs: 0,165 y 0,047 USD **estimados** (no cargos), sin uso extra. `status` muestra los totales.
+
+## Kaggle
+
+Actions → *Kaggle connection diagnostic*: sin marcar `evaluate`, solo lee estado, cuotas y modelos; marcado, ejecuta una única evaluación sintética (bloqueada hoy, ver la matriz). *Kaggle compute pilot* solo se lanza a mano. CPU por defecto; GPU/TPU solo para datos públicos o sintéticos que lo aprovechen. Nunca hosting, endpoints ni CI.
+
+## Congelado
+
+Por decisión del propietario (2026-12-23) no se arma ni despacha ningún encargo de otros proyectos, incluido `ibf-lead-lines-1`, aunque `status` lo muestre como `prepared`.

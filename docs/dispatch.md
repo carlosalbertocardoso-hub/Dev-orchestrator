@@ -12,7 +12,7 @@ Un solo punto de entrada, sin red y sin despachar ni aprobar nada:
 python3 .github/pilot/prepare.py PETICION.json --checkout CLON_LOCAL [--out DIR]
 ```
 
-El coordinador puede escribir un encargo breve en lugar de la petición completa, y conciliar el run después sin consumir tokens: ver [metaorchestrator.md](metaorchestrator.md). La petición completa (ejemplo: `orchestrator/prepared/ibf-cookie-tests-1.request.json`) la escribe el coordinador: alias de proyecto, TaskSpec (admite omitir campos con valor por defecto), hasta 6 archivos de contexto, 1 o 2 archivos nuevos, aceptación, límites, caducidad (máx. 14 días) y, opcionales, `base_branch` (obligatorio en Proximiti), `quota` (`available`, `unknown`, `exhausted`) y `compute`. Sale `0` si queda pendiente de aprobación humana, `2` si queda bloqueado y `1` si la entrada es inválida. `--out` guarda plan y manifest, y no sobrescribe un paquete distinto con el mismo ID. Para despachar, el manifest se incorpora a `.github/pilot/tasks/` y se sigue el circuito de abajo.
+El coordinador puede escribir un encargo breve en lugar de la petición completa, y conciliar el run después sin consumir tokens: ver [manual.md](manual.md). La petición completa (ejemplo: `orchestrator/prepared/ibf-cookie-tests-1.request.json`) la escribe el coordinador: alias de proyecto, TaskSpec (admite omitir campos con valor por defecto), hasta 6 archivos de contexto, 1 o 2 archivos nuevos, aceptación, límites, caducidad (máx. 14 días) y, opcionales, `base_branch` (obligatorio en Proximiti), `quota` (`available`, `unknown`, `exhausted`) y `compute`. Sale `0` si queda pendiente de aprobación humana, `2` si queda bloqueado y `1` si la entrada es inválida. `--out` guarda plan y manifest, y no sobrescribe un paquete distinto con el mismo ID. Para despachar, el manifest se incorpora a `.github/pilot/tasks/` y se sigue el circuito de abajo.
 
 - **Proyectos** (`orchestrator/projects.json`): repositorio confirmado, rama predeterminada, `access` y `harness`. La puerta solo acepta repositorios confirmados y con el arnés de su proyecto.
 - **Selección**: `model_policy` dice qué pide la tarea y `catalog.json` qué perfil está acreditado. Solo Sonnet 5.6/medium para desarrollo; `haiku/low` cae a ese perfil. Lo que pida `high` u `opus` se bloquea y escala a Dot. La revisión es de Codex, sin modelo. El modelo efectivo queda `null` hasta que un run lo pruebe.
@@ -53,9 +53,11 @@ python3 .github/pilot/dispatch.py apply CLON MANIFEST LOG origin/main   # se det
 python3 .github/pilot/dispatch.py check CLON MANIFEST LOG orch/TASK_ID  # tras confirmar: diff y blobs exactos
 ```
 
-Todavía no hay ningún run real de Actions con una modificación.
+Todavía no hay ningún run real de Actions con una modificación. El coordinador hace lo mismo en un paso: `python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON` ([manual](manual.md)).
 
-### Tarea preparada: `ibf-lead-lines-1`
+### Tarea preparada: `ibf-lead-lines-1` (congelada)
+
+**No armar ni despachar:** el propietario suspendió los encargos de otros proyectos el 2026-12-23.
 
 Corrige que `nombre`, `despacho` y `web` del formulario de captación de iBufetes conserven saltos de línea, con lo que un envío puede falsificar líneas del aviso interno (texto plano, un campo por línea). Impacto: fiabilidad de los datos de los leads. Riesgo bajo: un archivo de validación y una prueba nueva; `mensaje` no cambia. Caduca el 2027-01-05, **sin armar**. Comando en la issue 19, tras fusionar:
 

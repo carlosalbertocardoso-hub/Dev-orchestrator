@@ -1,0 +1,32 @@
+# The orchestrator's own checks on every pull request. No secrets, read-only token.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:  # weekly: what in the inventory is due for a recheck
+    - cron: "23 6 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Orchestrator
+        run: python3 -B -m unittest discover -s tests/orchestrator
+      - name: Dispatcher and sandbox
+        run: python3 -B -m unittest discover -s tests/pilot
+      - name: Capabilities due for a recheck
+        run: |
+          {
+            echo "Not verified, or verified more than 30 days ago:"
+            python3 -B -m orchestrator.capabilities --stale-days 30
+          } | tee -a "$GITHUB_STEP_SUMMARY"

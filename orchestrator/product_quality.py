@@ -57,6 +57,17 @@ class PageSignals(HTMLParser):
         elif tag == "h1":
             self.h1_count += 1
 
+    def handle_startendtag(self, tag, attrs):
+        # The slash closes a foreign element, not a non-void HTML element.
+        if self._foreign_roots or (tag in ("svg", "math") and not self._template_depth):
+            self.handle_starttag(tag, attrs)
+            self.handle_endtag(tag)
+            return
+        self.handle_starttag(tag, attrs)
+        if tag in self.CDATA_CONTENT_ELEMENTS:
+            # HTMLParser does not enter text mode for the start/end callback.
+            self.set_cdata_mode(tag)
+
     def handle_endtag(self, tag):
         if self._foreign_roots:
             if tag == self._foreign_roots[-1]:

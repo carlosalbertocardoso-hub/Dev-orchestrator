@@ -34,12 +34,13 @@ class PageSignals(HTMLParser):
             if tag in ("svg", "math"):
                 self._foreign_roots.append(tag)
             return
+        # Track foreign roots even inside suppressed template content.
+        if tag in ("svg", "math"):
+            self._foreign_roots.append(tag)
+            return
         if tag == "template":
             self._template_depth += 1
         if self._template_depth:
-            return
-        if tag in ("svg", "math"):
-            self._foreign_roots.append(tag)
             return
         # HTML retains the first occurrence of duplicate attributes.
         first_attrs = {}
@@ -57,9 +58,14 @@ class PageSignals(HTMLParser):
         elif tag == "h1":
             self.h1_count += 1
 
+    def set_cdata_mode(self, elem):
+        # HTML raw-text/RCDATA rules must not consume foreign markup.
+        if not self._foreign_roots:
+            super().set_cdata_mode(elem)
+
     def handle_startendtag(self, tag, attrs):
         # The slash closes a foreign element, not a non-void HTML element.
-        if self._foreign_roots or (tag in ("svg", "math") and not self._template_depth):
+        if self._foreign_roots or tag in ("svg", "math"):
             self.handle_starttag(tag, attrs)
             self.handle_endtag(tag)
             return

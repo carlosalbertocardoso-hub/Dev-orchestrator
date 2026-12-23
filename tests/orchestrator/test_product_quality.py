@@ -75,6 +75,15 @@ class ProductQualityTests(unittest.TestCase):
         self.assertEqual(result["gate"], "pass")
         self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.h1")["status"], "fail")
 
+    def test_foreign_content_inside_template_cannot_swallow_document_title(self):
+        for hidden in (b"<template><svg><title/></svg></template>",
+                       b"<template><svg><title>Icon</title></svg></template>",
+                       b"<template><math><title/></math></template>",
+                       b"<template><svg/><title>Hidden</title></template>"):
+            with self.subTest(hidden=hidden):
+                self.assertEqual(self.audit(b'<html lang="en"><head>' + hidden + b"</head></html>")["gate"], "fail")
+                self.assertEqual(self.audit(b'<html lang="en"><head>' + hidden + b"<title>Real</title></head></html>")["gate"], "pass")
+
     def test_invalid_encoding_is_unknown(self):
         self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
 

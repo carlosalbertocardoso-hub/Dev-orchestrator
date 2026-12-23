@@ -46,6 +46,16 @@ class ProductQualityTests(unittest.TestCase):
         result = self.audit(b'<html lang="en"><title>Page</title><meta name="description" content="" content="Second"></html>')
         self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.description")["status"], "fail")
 
+    def test_text_only_elements_do_not_supply_document_signals(self):
+        for tag in (b"textarea", b"xmp", b"iframe", b"noembed", b"noframes"):
+            with self.subTest(tag=tag):
+                hidden = b"<" + tag + b'><title>Fake</title><h1>Fake</h1><meta name="description" content="Fake"></' + tag + b">"
+                result = self.audit(b'<html lang="en">' + hidden + b"</html>")
+                self.assertEqual(result["gate"], "fail")
+                self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.h1")["status"], "fail")
+                self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.description")["status"], "fail")
+                self.assertEqual(self.audit(b'<html lang="en"><title>Real</title>' + hidden + b"</html>")["gate"], "pass")
+
     def test_invalid_encoding_is_unknown(self):
         self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
 

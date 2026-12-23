@@ -97,7 +97,7 @@ class GateTests(Case):
     def test_v2_multi_file_scope_is_opt_in_and_bounded(self):
         manifest = copy.deepcopy(MANIFEST)
         manifest["output_files"].insert(1, "orchestrator/extra.py")
-        manifest["spec"]["allowed_paths"] = ["orchestrator", "tests"]
+        manifest["spec"].update(allowed_paths=["orchestrator", "tests"], excluded_paths=[])
         self.refused("outputs", dispatch.preflight, manifest, str(ROOT))
         manifest["manifest_version"] = 2
         dispatch.preflight(manifest, str(ROOT))
@@ -114,7 +114,7 @@ class GateTests(Case):
         manifest = copy.deepcopy(MANIFEST)
         manifest["manifest_version"] = 2
         manifest["output_files"] = ["orchestrator/policies.py", "tests/orchestrator/test_new.py"]
-        manifest["spec"]["allowed_paths"] = ["orchestrator", "tests"]
+        manifest["spec"].update(allowed_paths=["orchestrator", "tests"], excluded_paths=[])
         manifest["context_files"]["orchestrator/policies.py"] = "0"*64
         manifest["update_files"] = {"orchestrator/policies.py": "0"*64}
         self.refused("update_protected_path", dispatch.preflight, manifest, str(ROOT))

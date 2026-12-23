@@ -64,6 +64,17 @@ class CapabilityAndPlannerTests(unittest.TestCase):
         self.assertIsNone(result["review"]["model"])
         self.assertEqual(result["ml_experiment"]["approval"], ["production_dispatch"])
 
+    def test_verified_connector_reads_are_manual_not_deployment_authority(self):
+        for kind in ("hosting_read", "gsc_read"):
+            result = planner.assign({"kind": kind, "data": "internal"})
+            self.assertEqual(result["status"], "manual")
+            self.assertFalse(result["uses_llm"])
+            for data in ("personal", "confidential"):
+                self.assertEqual(planner.assign({"kind": kind, "data": data})["status"], "blocked")
+            self.assertEqual(planner.assign({"kind": kind, "quota": "exhausted"})["status"], "blocked")
+        for kind in ("ga4_read", "deploy"):
+            self.assertEqual(planner.assign({"kind": kind})["status"], "blocked")
+
     def test_privacy_cost_and_unaccredited_profiles_block(self):
         for subtask in ({"kind": "tests", "data": "personal"}, {"kind": "review", "data": "confidential"},
                         {"kind": "ml_experiment", "data": "internal"},

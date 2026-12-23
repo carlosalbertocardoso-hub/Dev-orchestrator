@@ -44,14 +44,12 @@ Palancas disponibles en sesiones interactivas según la [documentación de coste
 
 ## Oportunidades priorizadas
 
-Son hipótesis: impacto y esfuerzo no están medidos y los repositorios de negocio no se han revisado en esta fase.
+Coste incremental cero en las tres; impacto y esfuerzo son estimaciones, sin medir.
 
-| # | Oportunidad | Impacto | Esfuerzo | Condición |
-|---|---|---|---|---|
-| 1 | Publicar la PR de `ibf-cookie-tests-1` (ya pagada y verificada) | medio | muy bajo | ninguna; sin LLM |
-| 2 | Primer mantenimiento real: `ibf-lead-lines-1` ([dispatch.md](dispatch.md)) | medio | muy bajo | fusión y aprobación del digest |
-| 3 | iClínicas: corregir el `tsc` que falla en la base y recuperar la comprobación de tipos | medio | bajo | una prueba nueva debe fallar en la base |
-| 4 | Componente común de consentimiento y analítica para iClínicas e iAbogadosMarketing, sin compartir datos | medio | medio | confirmar duplicidad |
-| 5 | Proximiti: pruebas de canje de promociones y QR antes de crecer | alto | bajo | elegir módulo |
-| 6 | Registrar Condoti (sin repositorio en `projects.json`) | por valorar | bajo | indicar repositorio |
-| 7 | Evaluar prompts con Kaggle Benchmarks | bajo | medio | ejecutar una primera tarea, con aprobación |
+| # | Oportunidad | Evidencia | Impacto | Esfuerzo | Condición |
+|---|---|---|---|---|---|
+| 1 | Despachar `ibf-lead-lines-1`: cierra la falsificación de líneas en el aviso de leads de iBufetes | puerta simulada y preimagen vigentes el 2026-12-23 | medio | muy bajo | aprobar el digest |
+| 2 | Llevar a iBufetes el filtro de enlaces y señuelos que iClínicas ya tiene (`src/lib/leads/antispam.ts`) | iBufetes no lo tiene | medio | bajo | preparar el encargo tras el 1 |
+| 3 | Revisor de cumplimiento de textos publicitarios para iBufetes e iClínicas ([benchmarks.md](benchmarks.md)) | reglas escritas en iBufetes | alto | medio | decidir sobre los términos de Kaggle |
+
+Sin priorizar: Proximiti y Condoti (este sin repositorio registrado). El `tsc` de iClínicas no se puede corregir por el dispatcher, porque ninguna prueba nueva fallaría en la base.

@@ -1,0 +1,10 @@
+{
+  "project": "iabogadosmarketing",
+  "task_id": "ibf-example-tests-1",
+  "class": "tests",
+  "objective": "Add node:test coverage for one existing module in a new test file.",
+  "context_files": ["src/lib/analytics/cookieSettings.ts"],
+  "output_files": ["tests/example.test.ts"],
+  "criteria": ["Only the new test file changes", "npm test passes"],
+  "baseline_tests": 115
+}

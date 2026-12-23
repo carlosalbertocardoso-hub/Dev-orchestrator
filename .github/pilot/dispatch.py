@@ -91,6 +91,8 @@ def check_contract(manifest):
                 and texts(case.get("stdout", []), empty=True) and type(case.get("pad", 0)) is int,
                 "acceptance_schema")
     require(any(p.startswith("tests/") for p in outputs), "no_test_output")
+    # New tests must fail without the change; with tests alone there is nothing to take away.
+    require(any(not p.startswith("tests/") for p in outputs), "tests_only_unsupported")
 
 
 def preflight(manifest, root, projects=None):

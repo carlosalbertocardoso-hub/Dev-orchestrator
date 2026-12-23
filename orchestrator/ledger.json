@@ -1,0 +1,79 @@
+[
+  {
+    "base_sha": "c9edd9bea1f9bd4b79794258d5a798444a99abb3",
+    "comment_id": 7980668313,
+    "digest": "1024397351aa046671426ce0ce99f0e7ca40b6466133042c6deab2329e0ea655",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/21",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51255798935,
+    "state": "verified",
+    "task_id": "preflight-cli-1",
+    "usage": {
+      "cache_read_tokens": 5896,
+      "cache_write_tokens": 14138,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.1653056,
+      "duration_ms": 54855,
+      "input_tokens": 4,
+      "num_turns": 7,
+      "output_tokens": 9875,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 172,
+      "files": [
+        "orchestrator/task_preflight.py",
+        "tests/orchestrator/test_task_preflight.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+    "comment_id": 7982537903,
+    "digest": "798fb56686a223330545786308460ed3a3a3b0f5e13c02a95817418dc573a4db",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+    "run_id": 51267912847,
+    "state": "verified",
+    "task_id": "ibf-cookie-tests-1",
+    "usage": {
+      "cache_read_tokens": 5210,
+      "cache_write_tokens": 5774,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.046619,
+      "duration_ms": 10079,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 1688,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 110,
+      "files": [
+        "tests/cookie-settings.test.ts"
+      ],
+      "status": "passed",
+      "total_tests": 115
+    }
+  }
+]

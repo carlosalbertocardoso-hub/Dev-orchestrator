@@ -56,6 +56,15 @@ class ProductQualityTests(unittest.TestCase):
                 self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.description")["status"], "fail")
                 self.assertEqual(self.audit(b'<html lang="en"><title>Real</title>' + hidden + b"</html>")["gate"], "pass")
 
+    def test_title_rcdata_is_not_markup_and_decodes_entities_once(self):
+        for text in (b"Using <template>", b"<h1>Title text</h1>", b"<svg>Title text</svg>"):
+            with self.subTest(text=text):
+                result = self.audit(b'<html lang="en"><head><title>' + text + b"</title></head></html>")
+                self.assertEqual(result["gate"], "pass")
+                self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.h1")["status"], "fail")
+        self.assertEqual(self.audit(b'<html lang="en"><title>&nbsp;</title></html>')["gate"], "fail")
+        self.assertEqual(self.audit(b'<html lang="en"><title>&amp;nbsp;</title></html>')["gate"], "pass")
+
     def test_invalid_encoding_is_unknown(self):
         self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
 

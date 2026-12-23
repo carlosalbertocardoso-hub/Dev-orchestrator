@@ -154,7 +154,8 @@ class PythonSandboxTests(Case):
     def test_the_change_is_verified_against_base_and_result(self):
         data = dispatch.verify_files(self.repo, manifest(), {MODULE: NEW, TEST: PY_TEST})
         self.assertEqual(data["status"], "passed", data)
-        self.assertEqual(data["base_tests"], {"exit_code": 0, "ran": 1})
+        self.assertEqual(data["base_tests"], {"exit_code": 0, "ran": 1, "ids": ["test_old.T.test"]})
+        self.assertEqual(data["existing_tests"], data["base_tests"])
         # A test that also passes on the original proves nothing about the change.
         weak = PY_TEST.replace("assertEqual(thing.VALUE, 2)", "assertTrue(thing.VALUE)")
         data = dispatch.verify_files(self.repo, manifest(), {MODULE: NEW, TEST: weak})

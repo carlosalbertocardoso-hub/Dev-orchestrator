@@ -65,6 +65,16 @@ class ProductQualityTests(unittest.TestCase):
         self.assertEqual(self.audit(b'<html lang="en"><title>&nbsp;</title></html>')["gate"], "fail")
         self.assertEqual(self.audit(b'<html lang="en"><title>&amp;nbsp;</title></html>')["gate"], "pass")
 
+    def test_html_self_closing_slash_does_not_close_nonvoid_elements(self):
+        for hidden in (b"<template/><title>Hidden</title></template>",
+                       b"<textarea/><title>Hidden</title></textarea>"):
+            with self.subTest(hidden=hidden):
+                self.assertEqual(self.audit(b'<html lang="en">' + hidden + b"</html>")["gate"], "fail")
+                self.assertEqual(self.audit(b'<html lang="en">' + hidden + b"<title>Real</title></html>")["gate"], "pass")
+        result = self.audit(b'<html lang="en"><title/>Literal <h1>text</h1></title></html>')
+        self.assertEqual(result["gate"], "pass")
+        self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.h1")["status"], "fail")
+
     def test_invalid_encoding_is_unknown(self):
         self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
 

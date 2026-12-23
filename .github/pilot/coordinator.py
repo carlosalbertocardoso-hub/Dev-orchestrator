@@ -1,0 +1,253 @@
+"""Single entry point for the coordinator (Dot, or any Claude Code or Codex session with `gh`).
+
+    python3 .github/pilot/coordinator.py plan PLAN.json
+    python3 .github/pilot/coordinator.py prepare BRIEF.json --checkout CLONE --out DIR
+    python3 .github/pilot/coordinator.py status
+    python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE]
+    python3 .github/pilot/coordinator.py repair TASK_ID --out FILE
+    python3 .github/pilot/coordinator.py capabilities [--stale-days 30]
+
+It never dispatches, arms, pushes or merges. `status` reads GitHub and records
+finished runs in the ledger; `materialize` commits the verified files locally.
+"""
+
+import argparse
+import datetime
+import json
+import subprocess
+import sys
+from hashlib import sha256
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path[:0] = [str(HERE), str(ROOT)]
+import dispatch  # noqa: E402
+import prepare  # noqa: E402
+from orchestrator import capabilities, ledger, planner  # noqa: E402
+from orchestrator.router import load_catalog  # noqa: E402
+
+TASKS = ledger.TASKS
+WORKFLOW = "orch-dispatch.yml"
+ATTEMPT = "orch attempt "
+MAX_REPAIRS = 2
+
+
+class Stop(ValueError):
+    """Nothing was changed."""
+
+
+def require(condition, reason):
+    if not condition:
+        raise Stop(reason)
+
+
+def gh(path):
+    """One read-only GET on the GitHub API."""
+    reply = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    require(reply.returncode == 0, f"github_unreadable: {path}")
+    return reply.stdout
+
+
+# --- status -----------------------------------------------------------------
+
+def manifests(tasks=TASKS):
+    for path in sorted(Path(tasks).glob("*.json")):
+        raw = path.read_bytes()
+        yield json.loads(raw), sha256(raw).hexdigest()
+
+
+def attempts(read=gh):
+    """Every run that claimed an attempt, oldest first: {(task_id, digest): [run, ...]}."""
+    found, page = {}, 1
+    while True:
+        batch = json.loads(read(f"repos/{ledger.REPOSITORY}/actions/workflows/{WORKFLOW}/runs"
+                                f"?per_page=100&page={page}"))["workflow_runs"]
+        for run in batch:
+            title = run["display_title"]
+            words = title.split()
+            if title.startswith(ATTEMPT) and len(words) >= 5 and words[2] == "/dispatch":
+                found.setdefault((words[3], words[4]), []).append(run)
+        if len(batch) < 100:
+            return {key: sorted(runs, key=lambda r: r["id"]) for key, runs in found.items()}
+        page += 1
+
+
+def run_log(run_id, read=gh):
+    """The plain text logs of every job of one run."""
+    jobs = json.loads(read(f"repos/{ledger.REPOSITORY}/actions/runs/{run_id}/jobs?per_page=50"))["jobs"]
+    return "\n".join(read(f"repos/{ledger.REPOSITORY}/actions/jobs/{job['id']}/logs")
+                     for job in jobs if job["conclusion"] != "skipped")
+
+
+def status(records, tasks=TASKS, read=gh, today=None):
+    """Return (records, rows). Reconciles finished runs; a task is never offered twice."""
+    today = today or datetime.datetime.now(datetime.timezone.utc)
+    runs, rows = attempts(read), []
+    for manifest, digest in manifests(tasks):
+        task = manifest["task_id"]
+        mine = runs.get((task, digest), [])
+        record = next((r for r in records if r["task_id"] == task and r["digest"] == digest), None)
+        note = None
+        if record is None or record["state"] == "accepted":
+            for run in mine:
+                if run["status"] != "completed":
+                    continue
+                try:
+                    parsed = ledger.parse(run_log(run["id"], read))
+                    require((parsed["task_id"], parsed["digest"]) == (task, digest), "log_of_another_task")
+                    parsed["repository"] = ledger.repository_of(parsed, tasks)
+                    records = ledger.merge(records, parsed)
+                    record = next(r for r in records if (r["task_id"], r["run_id"]) == (task, parsed["run_id"]))
+                except ValueError as error:  # refused at the gate, or the log expired
+                    note = str(error)
+        if record and record["state"] == "verified" and not record["pr"] and record["repository"]:
+            try:
+                url = published(record["repository"], task, read)
+                if url:
+                    records = ledger.merge(records, {**record, "pr": url})
+                    record = {**record, "pr": url}
+            except Stop as error:
+                note = str(error)
+        if record:
+            state = "published" if record["pr"] else record["state"]
+            action = ledger.next_action(record)
+        elif any(run["status"] != "completed" for run in mine):
+            state, action = "running", "wait for the run; never dispatch again"
+        elif mine:
+            state, action = "unclear", "read the run by hand; a new attempt needs a new task_id"
+        elif dispatch.expiry(manifest) <= today:
+            state, action = "expired", "prepare again if still wanted"
+        else:
+            state, action = "prepared", "owner arms the digest, then /dispatch on issue 19"
+        rows.append({"task_id": task, "repository": manifest["spec"]["repository"], "state": state,
+                     "digest": digest, "runs": [run["id"] for run in mine],
+                     "pr": record["pr"] if record else None, "next_action": action, "note": note})
+    return records, rows
+
+
+def published(repository, task_id, read=gh):
+    """The draft PR already opened from orch/TASK_ID, so it is linked and never opened twice."""
+    owner = repository.split("/")[0]
+    found = json.loads(read(f"repos/{repository}/pulls?state=all&head={owner}:orch/{task_id}"))
+    return found[0]["html_url"] if len(found) == 1 else None
+
+
+# --- materialize ------------------------------------------------------------
+
+def git(checkout, *arguments):
+    reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True)
+    require(reply.returncode == 0, f"git_failed: {arguments[0]}")
+    return reply.stdout.strip()
+
+
+def materialize(task_id, checkout, log, base_ref, tasks=TASKS):
+    """Commit exactly the verified files on orch/TASK_ID, then check the commit. Pushes nothing."""
+    path = Path(tasks) / f"{task_id}.json"
+    require(path.is_file(), "unknown_task")
+    raw = path.read_bytes()
+    manifest, digest = json.loads(raw), sha256(raw).hexdigest()
+    base = manifest["spec"]["base_sha"]
+    require(git(checkout, "status", "--porcelain", "--untracked-files=all") == "", "dirty_checkout")
+    dispatch.passed_patch(log, manifest, digest)  # refuse before touching the checkout
+    git(checkout, "checkout", "--quiet", "-b", f"orch/{task_id}", base)
+    files = dispatch.apply_patch(str(checkout), manifest, digest, log, base_ref)
+    git(checkout, "add", "--", *files)
+    git(checkout, "commit", "--quiet", "-m", f"{task_id}: verified files of manifest {digest[:16]}")
+    commit = git(checkout, "rev-parse", "HEAD")
+    dispatch.check_published(str(checkout), manifest, digest, log, commit)
+    return {"branch": f"orch/{task_id}", "commit": commit, "files": files,
+            "next": ["push the branch and open a draft PR (human merge)",
+                     f"comment '@codex review {commit}'",
+                     f"python3 -m orchestrator.ledger link {task_id} RUN_ID PR_URL"]}
+
+
+# --- repair -----------------------------------------------------------------
+
+def repair(task_id, records, tasks=TASKS, now=None, projects=None):
+    """A new request for a failed task: new task_id, so it needs its own approval."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    path = Path(tasks) / f"{task_id}.json"
+    require(path.is_file(), "unknown_task")
+    manifest = json.loads(path.read_bytes())
+    mine = [r for r in records if r["task_id"] == task_id]
+    require(mine and all(r["state"] == "failed" for r in mine), "only a recorded, failed task can be repaired")
+    stem, _, round_ = task_id.rpartition("-r")
+    stem, done = (stem, int(round_)) if stem and round_.isdigit() else (task_id, 0)
+    require(done < MAX_REPAIRS, "repair_budget_exhausted: escalate to the owner")
+    new_id = f"{stem}-r{done + 1}"
+    require(len(new_id) <= 40, "task_id_too_long")
+    spec = dict(manifest["spec"])
+    projects = projects or load_catalog(prepare.PROJECTS)
+    project = next((p for p in projects["projects"] if p["repository"] == spec["repository"]), None)
+    require(project is not None, "unknown_project")
+    # Only our own status word goes into the new prompt, never text from the log.
+    result = mine[-1]["verification"]["status"] or "no verified proposal"
+    spec.update(task_id=new_id, branch=f"orch/{new_id}", preferred_model=None,
+                restrictions=list(spec["restrictions"]) + [f"A previous attempt ended with: {result}"])
+    expires = now + prepare.MAX_LIFETIME - datetime.timedelta(days=1)
+    request = {"project": project["alias"], "spec": spec, "context_files": list(manifest["context_files"]),
+               "output_files": manifest["output_files"], "limits": manifest["limits"],
+               "acceptance": manifest["acceptance"], "expires_at": expires.strftime("%Y-%m-%dT00:00:00Z")}
+    if project.get("explicit_base_branch"):
+        request["base_branch"] = project["default_branch"]
+    if dispatch.updates(manifest):
+        request["update_files"] = sorted(dispatch.updates(manifest))
+    return request
+
+
+# --- command line -----------------------------------------------------------
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    passthrough = {"plan": planner.main, "prepare": prepare.main, "capabilities": capabilities.main}
+    if argv and argv[0] in passthrough:
+        return passthrough[argv[0]](argv[1:]) or 0
+    parser = argparse.ArgumentParser(prog="python3 .github/pilot/coordinator.py", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--ledger", default=ledger.LEDGER)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("status")
+    apply = commands.add_parser("materialize")
+    apply.add_argument("task_id")
+    apply.add_argument("--checkout", required=True)
+    apply.add_argument("--log", help="saved run log; read from GitHub when omitted")
+    apply.add_argument("--base-ref", help="ref the draft PR will target; default origin/<default branch>")
+    again = commands.add_parser("repair")
+    again.add_argument("task_id")
+    again.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    try:
+        records = ledger.load(args.ledger)
+        if args.command == "status":
+            updated, rows = status(records)
+            if updated != records:
+                Path(args.ledger).write_text(json.dumps(updated, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            result = {"tasks": rows, "ledger_changed": updated != records,
+                      "totals": ledger.report(updated)["totals"]}
+        elif args.command == "materialize":
+            record = next((r for r in records if r["task_id"] == args.task_id and r["state"] == "verified"), None)
+            require(args.log or record, "no verified run recorded: run status first")
+            log = Path(args.log).read_text(encoding="utf-8") if args.log else run_log(record["run_id"])
+            base_ref = args.base_ref
+            if not base_ref:
+                repository = json.loads((TASKS / f"{args.task_id}.json").read_bytes())["spec"]["repository"]
+                branch = next(p["default_branch"] for p in load_catalog(prepare.PROJECTS)["projects"]
+                              if p["repository"] == repository)
+                base_ref = f"origin/{branch}"
+            result = materialize(args.task_id, args.checkout, log, base_ref)
+        else:
+            out = Path(args.out)
+            require(not out.exists(), "output_exists")
+            out.write_text(json.dumps(repair(args.task_id, records), indent=2, sort_keys=True) + "\n",
+                           encoding="utf-8")
+            result = {"request": str(out), "next": "prepare it, then the owner approves the new digest"}
+    except (OSError, ValueError, KeyError, StopIteration, dispatch.Refused) as error:
+        print(f"coordinator refused: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

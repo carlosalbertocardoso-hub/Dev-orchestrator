@@ -151,22 +151,98 @@ def git(checkout, *arguments):
     return reply.stdout.strip()
 
 
-def materialize(task_id, checkout, log, base_ref, tasks=TASKS):
-    """Commit exactly the verified files on orch/TASK_ID, then check the commit. Pushes nothing."""
+def dirty_entries(checkout):
+    reply = subprocess.run(["git", "-C", str(checkout), "status", "--porcelain=v1", "-z",
+                            "--untracked-files=all", "--no-renames"], capture_output=True, text=True)
+    require(reply.returncode == 0, "git_failed: status")
+    return [entry for entry in reply.stdout.split("\0") if entry]
+
+
+def resume_partial(checkout, manifest, proposal, entries):
+    """Resume only exact verified bytes; never discard unrelated or ambiguous edits."""
+    touched = set()
+    for entry in entries:
+        state, path = entry[:2], entry[3:]
+        require(path in proposal and state in (" M", "M ", "MM", "A ", "AM", "??"),
+                "unexpected_pending_change")
+        target = Path(checkout, path)
+        require(dispatch.inside(str(checkout), path) and target.is_file()
+                and not (target.stat().st_mode & 0o111)
+                and target.read_bytes() == proposal[path].encode(), "pending_content_mismatch")
+        if state[0] != " " and state != "??":
+            staged = git(checkout, "ls-files", "--stage", "--", path)
+            require(staged == f"100644 {dispatch.blob(proposal[path].encode())} 0\t{path}",
+                    "pending_index_mismatch")
+        touched.add(path)
+    remaining = [path for path in manifest["output_files"] if path not in touched]
+    dispatch.check_base({**manifest, "output_files": remaining}, str(checkout))
+    for path in remaining:
+        require(dispatch.inside(str(checkout), path), "symlinked_path")
+        target = Path(checkout, path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(proposal[path].encode())
+
+
+def materialize(task_id, checkout, log, base_ref, tasks=TASKS, resume_remote=False):
+    """Resume the exact verified branch/commit; never force-push or overwrite unknown edits."""
     path = Path(tasks) / f"{task_id}.json"
     require(path.is_file(), "unknown_task")
     raw = path.read_bytes()
     manifest, digest = json.loads(raw), sha256(raw).hexdigest()
-    base = manifest["spec"]["base_sha"]
-    require(git(checkout, "status", "--porcelain", "--untracked-files=all") == "", "dirty_checkout")
-    dispatch.passed_patch(log, manifest, digest)  # refuse before touching the checkout
-    git(checkout, "checkout", "--quiet", "-b", f"orch/{task_id}", base)
-    files = dispatch.apply_patch(str(checkout), manifest, digest, log, base_ref)
-    git(checkout, "add", "--", *files)
-    git(checkout, "commit", "--quiet", "-m", f"{task_id}: verified files of manifest {digest[:16]}")
+    base, branch = manifest["spec"]["base_sha"], f"orch/{task_id}"
+    proposal = dispatch.passed_patch(log, manifest, digest)  # refuse before touching the checkout
+    git(checkout, "rev-parse", "--verify", base_ref + "^{commit}")
+    dispatch.check_current(manifest, str(checkout), base_ref)
+    entries = dirty_entries(checkout)
+    local = subprocess.run(["git", "-C", str(checkout), "show-ref", "--verify", "--quiet",
+                            "refs/heads/" + branch], capture_output=True)
+    require(local.returncode in (0, 1), "git_failed: show-ref")
+    exists = local.returncode == 0
+    remote_commit = None
+    if resume_remote:
+        remote = git(checkout, "ls-remote", "--heads", "origin", "refs/heads/" + branch)
+        if remote:
+            # Fetch without changing a local branch; validate the actual remote commit.
+            git(checkout, "fetch", "--no-tags", "origin", f"refs/heads/{branch}")
+            remote_commit = git(checkout, "rev-parse", "FETCH_HEAD")
+            require(git(checkout, "rev-list", "--parents", "-n", "1", remote_commit).split()
+                    == [remote_commit, base], "unexpected_remote_history")
+            dispatch.check_published(str(checkout), manifest, digest, log, remote_commit)
+    if not exists:
+        require(not entries, "dirty_checkout")
+    if entries:
+        require(git(checkout, "rev-parse", "--abbrev-ref", "HEAD") == branch
+                and git(checkout, "rev-parse", "HEAD") == base, "dirty_checkout")
+    elif exists:
+        git(checkout, "checkout", "--quiet", branch)
+    else:
+        git(checkout, "checkout", "--quiet", "-b", branch, remote_commit or base)
     commit = git(checkout, "rev-parse", "HEAD")
-    dispatch.check_published(str(checkout), manifest, digest, log, commit)
-    return {"branch": f"orch/{task_id}", "commit": commit, "files": files,
+    if commit == base:
+        if entries:
+            resume_partial(checkout, manifest, proposal, entries)
+        else:
+            dispatch.apply_patch(str(checkout), manifest, digest, log, base_ref)
+        git(checkout, "add", "--", *sorted(proposal))
+        if remote_commit:
+            require(git(checkout, "write-tree") == git(checkout, "rev-parse", remote_commit + "^{tree}"),
+                    "remote_tree_mismatch")
+            # All pending paths and index bytes have been validated; move only the local ref.
+            git(checkout, "reset", "--soft", remote_commit)
+        else:
+            git(checkout, "commit", "--quiet", "-m", f"{task_id}: verified files of manifest {digest[:16]}")
+        commit = git(checkout, "rev-parse", "HEAD")
+    require(git(checkout, "rev-list", "--parents", "-n", "1", commit).split() == [commit, base],
+            "unexpected_branch_history")
+    files = dispatch.check_published(str(checkout), manifest, digest, log, commit)
+    if remote_commit and commit != remote_commit:
+        require(not dirty_entries(checkout) and
+                git(checkout, "rev-parse", commit + "^{tree}") == git(checkout, "rev-parse", remote_commit + "^{tree}"),
+                "remote_tree_mismatch")
+        git(checkout, "reset", "--soft", remote_commit)
+        commit = remote_commit
+    require(not dirty_entries(checkout), "dirty_checkout")
+    return {"branch": branch, "commit": commit, "files": files,
             "next": ["push the branch and open a draft PR (human merge)",
                      f"comment '@codex review {commit}'",
                      f"python3 -m orchestrator.ledger link {task_id} RUN_ID PR_URL"]}
@@ -179,15 +255,43 @@ def target_branch(base_ref):
 
 
 def publish(result, task_id, checkout, manifest, base, send):
-    """Push the materialized branch (never forced), open a draft PR and ask Codex. Merge stays human."""
+    """Reconcile remote state before each mutation; never force or open a second PR."""
     repository, branch = manifest["spec"]["repository"], result["branch"]
-    send(["git", "-C", str(checkout), "push", "--quiet", "origin", f"{branch}:{branch}"])
-    reply = send(["gh", "api", f"repos/{repository}/pulls", "-f", f"title={task_id}: verified change",
-                  "-f", f"head={branch}", "-f", f"base={base}", "-F", "draft=true",
-                  "-f", f"body=Files verified in an isolated run for task `{task_id}`. Merge is manual."])
-    pull = json.loads(reply)
-    send(["gh", "api", f"repos/{repository}/issues/{int(pull['number'])}/comments",
-          "-f", f"body=@codex review {result['commit']}"])
+    owner = repository.split("/")[0]
+    endpoint = f"repos/{repository}/pulls?state=all&head={owner}:{branch}&per_page=100"
+
+    def existing():
+        found = json.loads(send(["gh", "api", endpoint]))
+        require(isinstance(found, list) and len(found) <= 1, "ambiguous_existing_pr")
+        return found[0] if found else None
+
+    pull = existing()
+    if pull is None:
+        send(["git", "-C", str(checkout), "push", "--quiet", "origin", f"{branch}:{branch}"])
+        pull = existing()
+        if pull is None:
+            reply = send(["gh", "api", f"repos/{repository}/pulls", "-f", f"title={task_id}: verified change",
+                          "-f", f"head={branch}", "-f", f"base={base}", "-F", "draft=true",
+                          "-f", f"body=Files verified in an isolated run for task `{task_id}`. Merge is manual."])
+            pull = json.loads(reply)
+    require(pull["state"] == "open" and pull["draft"] is True
+            and pull["head"]["sha"] == result["commit"] and pull["head"]["ref"] == branch
+            and pull["head"]["repo"]["full_name"] == repository
+            and pull["base"]["ref"] == base and pull["base"]["repo"]["full_name"] == repository,
+            "existing_pr_mismatch")
+    number = int(pull["number"])
+    review = f"@codex review {result['commit']}"
+    comments = f"repos/{repository}/issues/{number}/comments"
+    for page in range(1, 101):
+        batch = json.loads(send(["gh", "api", f"{comments}?per_page=100&page={page}"]))
+        require(isinstance(batch, list), "review_history_unreadable")
+        if any(c.get("body") == review for c in batch):
+            break
+        if len(batch) < 100:
+            send(["gh", "api", comments, "-f", f"body={review}"])
+            break
+    else:
+        raise Stop("review_history_unclear")
     return dict(result, pr=pull["html_url"], next=["read the Codex review on that SHA", "merge is human"])
 
 
@@ -307,7 +411,7 @@ def main(argv=None):
                               if p["repository"] == repository)
                 base_ref = f"origin/{branch}"
             target = target_branch(base_ref) if args.publish else None  # refuse before committing
-            result = materialize(args.task_id, args.checkout, log, base_ref)
+            result = materialize(args.task_id, args.checkout, log, base_ref, resume_remote=args.publish)
             if args.publish:
                 manifest = json.loads((TASKS / f"{args.task_id}.json").read_bytes())
                 result = publish(result, args.task_id, args.checkout, manifest, target, run_command)

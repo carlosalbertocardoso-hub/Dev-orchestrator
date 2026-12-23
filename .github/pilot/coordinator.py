@@ -184,7 +184,7 @@ def resume_partial(checkout, manifest, proposal, entries):
 
 
 def materialize(task_id, checkout, log, base_ref, tasks=TASKS, resume_remote=False):
-    """Resume the exact verified branch/commit; never force, reset or overwrite unknown edits."""
+    """Resume the exact verified branch/commit; never force-push or overwrite unknown edits."""
     path = Path(tasks) / f"{task_id}.json"
     require(path.is_file(), "unknown_task")
     raw = path.read_bytes()
@@ -198,20 +198,25 @@ def materialize(task_id, checkout, log, base_ref, tasks=TASKS, resume_remote=Fal
                             "refs/heads/" + branch], capture_output=True)
     require(local.returncode in (0, 1), "git_failed: show-ref")
     exists = local.returncode == 0
+    remote_commit = None
+    if resume_remote:
+        remote = git(checkout, "ls-remote", "--heads", "origin", "refs/heads/" + branch)
+        if remote:
+            # Fetch without changing a local branch; validate the actual remote commit.
+            git(checkout, "fetch", "--no-tags", "origin", f"refs/heads/{branch}")
+            remote_commit = git(checkout, "rev-parse", "FETCH_HEAD")
+            require(git(checkout, "rev-list", "--parents", "-n", "1", remote_commit).split()
+                    == [remote_commit, base], "unexpected_remote_history")
+            dispatch.check_published(str(checkout), manifest, digest, log, remote_commit)
     if not exists:
         require(not entries, "dirty_checkout")
-        if resume_remote:
-            remote = git(checkout, "ls-remote", "--heads", "origin", "refs/heads/" + branch)
-            if remote:
-                git(checkout, "fetch", "--no-tags", "origin", f"refs/heads/{branch}:refs/heads/{branch}")
-                exists = True
     if entries:
         require(git(checkout, "rev-parse", "--abbrev-ref", "HEAD") == branch
                 and git(checkout, "rev-parse", "HEAD") == base, "dirty_checkout")
     elif exists:
         git(checkout, "checkout", "--quiet", branch)
     else:
-        git(checkout, "checkout", "--quiet", "-b", branch, base)
+        git(checkout, "checkout", "--quiet", "-b", branch, remote_commit or base)
     commit = git(checkout, "rev-parse", "HEAD")
     if commit == base:
         if entries:
@@ -219,11 +224,24 @@ def materialize(task_id, checkout, log, base_ref, tasks=TASKS, resume_remote=Fal
         else:
             dispatch.apply_patch(str(checkout), manifest, digest, log, base_ref)
         git(checkout, "add", "--", *sorted(proposal))
-        git(checkout, "commit", "--quiet", "-m", f"{task_id}: verified files of manifest {digest[:16]}")
+        if remote_commit:
+            require(git(checkout, "write-tree") == git(checkout, "rev-parse", remote_commit + "^{tree}"),
+                    "remote_tree_mismatch")
+            # All pending paths and index bytes have been validated; move only the local ref.
+            git(checkout, "reset", "--soft", remote_commit)
+        else:
+            git(checkout, "commit", "--quiet", "-m", f"{task_id}: verified files of manifest {digest[:16]}")
         commit = git(checkout, "rev-parse", "HEAD")
     require(git(checkout, "rev-list", "--parents", "-n", "1", commit).split() == [commit, base],
             "unexpected_branch_history")
     files = dispatch.check_published(str(checkout), manifest, digest, log, commit)
+    if remote_commit and commit != remote_commit:
+        require(not dirty_entries(checkout) and
+                git(checkout, "rev-parse", commit + "^{tree}") == git(checkout, "rev-parse", remote_commit + "^{tree}"),
+                "remote_tree_mismatch")
+        git(checkout, "reset", "--soft", remote_commit)
+        commit = remote_commit
+    require(not dirty_entries(checkout), "dirty_checkout")
     return {"branch": branch, "commit": commit, "files": files,
             "next": ["push the branch and open a draft PR (human merge)",
                      f"comment '@codex review {commit}'",

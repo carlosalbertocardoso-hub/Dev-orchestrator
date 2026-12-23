@@ -159,6 +159,18 @@ class Materialize(unittest.TestCase):
                 self.assertEqual(first, second)
                 self.assertEqual(git("rev-list", "--count", base + "..HEAD"), "1")
                 self.assertEqual(git("status", "--porcelain"), "")
+                # A second checkout has partial files but the remote already has the verified commit.
+                remote, other = Path(directory, "remote.git"), Path(directory, "other")
+                subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+                git("remote", "add", "origin", str(remote))
+                git("push", "-q", "origin", "target", f"orch/{TASK}")
+                subprocess.run(["git", "clone", "-q", "--branch", "target", str(remote), str(other)], check=True)
+                coordinator.git(other, "checkout", "-qb", f"orch/{TASK}", base)
+                (other / "old.py").write_text(proposal["old.py"])
+                coordinator.git(other, "add", "old.py")
+                resumed = coordinator.materialize(TASK, other, "verified", "target", tasks, resume_remote=True)
+                self.assertEqual(resumed, first)
+                self.assertEqual(coordinator.git(other, "status", "--porcelain"), "")
                 (checkout / "unrelated.py").write_text("unrelated")
                 with self.assertRaises(coordinator.Stop):
                     coordinator.materialize(TASK, checkout, "verified", "target", tasks)

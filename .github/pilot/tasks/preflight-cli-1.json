@@ -1,0 +1,215 @@
+{
+ "acceptance": {
+  "cli": [
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 0,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "valid",
+    "repeat": true,
+    "stdout": [
+     "91a155a14440256752705767bdf7bbffd9ca3e973f48e06aebf9552c53f8b8a9",
+     "claude-code",
+     "codex",
+     "sonnet",
+     "medium",
+     "preflight only: dispatch not authorized"
+    ]
+   },
+   {
+    "args": [],
+    "exit": 2,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "no-availability",
+    "stdout": [
+     "Claude Code unavailable"
+    ]
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 2,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":5,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "paid-usage",
+    "stdout": [
+     "paid usage prohibited"
+    ]
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "SENTINEL-DO-NOT-ECHO {",
+    "name": "not-json"
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "{\"task_id\":\"SENTINEL-DO-NOT-ECHO\",\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "duplicate-key"
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "{\"SENTINEL-DO-NOT-ECHO\":1,\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "unknown-key"
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":NaN,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "non-finite"
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":\"SENTINEL-DO-NOT-ECHO\",\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "wrong-type"
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": "{\"acceptance_criteria\":[\"Passes\"],\"allowed_paths\":[\"orchestrator/task_preflight.py\",\"tests/orchestrator/test_task_preflight.py\"],\"artifact_references\":[],\"base_sha\":\"c9edd9bea1f9bd4b79794258d5a798444a99abb3\",\"branch\":\"task/preflight-cli-1\",\"budget\":{\"additional_usage_cents\":null,\"api_budget_cents\":0,\"api_used_cents\":null,\"chatgpt_codex_subscription_units\":null,\"claude_subscription_units\":null},\"complexity\":\"medium\",\"context\":\"SENTINEL-DO-NOT-ECHO\",\"coordinator\":\"dot\",\"excluded_paths\":[\".github\",\"orchestrator/__main__.py\",\"orchestrator/policies.py\",\"orchestrator/model_policy.py\"],\"executor\":\"claude-code\",\"expected_result\":\"Contenido completo de los dos archivos nuevos, con pruebas unittest.\",\"fallback_policy\":\"block\",\"impact\":\"local\",\"max_iterations\":1,\"max_turns\":16,\"objective\":\"Sample\",\"permissions\":[\"read\",\"write\"],\"preferred_model\":\"claude-sonnet-5-6\",\"prompt_version\":1,\"provider_costs\":[{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"anthropic\"},{\"actual_cents\":null,\"estimated_cents\":null,\"provider\":\"openai\"}],\"repository\":\"carlosalbertocardoso-hub/Dev-orchestrator\",\"required_capabilities\":[\"code\",\"tests\"],\"restrictions\":[\"no network\"],\"reversibility\":\"reversible\",\"reviewer\":\"codex\",\"risk\":\"low\",\"stop_conditions\":[\"stop\"],\"task_id\":\"sample-1\",\"task_type\":\"development\",\"timeout_seconds\":480,\"traits\":[],\"verification_commands\":[\"python -m unittest discover -s tests/orchestrator\"],\"xhigh_justification\":null}",
+    "name": "too-large",
+    "pad": 70000
+   },
+   {
+    "args": [
+     "--claude-available"
+    ],
+    "exit": 1,
+    "input": null,
+    "name": "missing-file"
+   }
+  ],
+  "module": "orchestrator.task_preflight",
+  "never_echo": [
+   "SENTINEL-DO-NOT-ECHO"
+  ],
+  "sandbox_paths": [
+   "orchestrator",
+   "tests"
+  ],
+  "suite": "tests/orchestrator"
+ },
+ "context_files": {
+  "orchestrator/model_policy.py": "2bdd8e7a4764d1a3961d7dd07d3e8a4a076ca55b04ce2015060cf333f0c1f755",
+  "orchestrator/policies.py": "e70e2359db7fb4c16464c8afdf2ae5823c365774e421c2621451c5c53612c257",
+  "orchestrator/prompt_compiler.py": "03bc5dd17bb3c29843776976d90306a3b80700fd4945ab92fcbadfe06cb2b3f7",
+  "orchestrator/task_spec.py": "c32370d97917033bc7e7d5fdf48740ddb7634b3a0cff1dbf6154458b795d7ce3",
+  "tests/orchestrator/test_task_spec.py": "574d66942e602069b09ed88d6b9fc8a1436abff443c45cdb52cbd6e18aaf1b8d"
+ },
+ "expires_at": "2027-01-06T00:00:00Z",
+ "limits": {
+  "baseline_tests": 172,
+  "max_file_bytes": 20000,
+  "max_total_bytes": 32000,
+  "min_new_tests": 6
+ },
+ "manifest_version": 1,
+ "output_files": [
+  "orchestrator/task_preflight.py",
+  "tests/orchestrator/test_task_preflight.py"
+ ],
+ "route_evidence_run": 51249763602,
+ "spec": {
+  "acceptance_criteria": [
+   "TaskSpec.serialize() hace roundtrip: Budget, ProviderCost y tuplas se reconstruyen con sus tipos.",
+   "Se rechazan claves duplicadas o desconocidas, campos que faltan, NaN o infinitos, tipos erróneos y entradas de más de 65536 bytes.",
+   "Exit 1: archivo ausente o entrada que no se puede convertir en un TaskSpec correctamente tipado.",
+   "Exit 2: TaskSpec legible que validate, compile_prompt o la selección de modelo bloquean, incluida la falta de --claude-available.",
+   "Exit 0: preflight válido. La salida estándar incluye literalmente: preflight only: dispatch not authorized",
+   "Con exit 0 la salida incluye la huella de compile_prompt, los agentes claude-code y codex (revisor) y la familia y esfuerzo solicitados; no afirma cuota ni modelo efectivo.",
+   "Con exit 2 la salida estándar enumera cada motivo de bloqueo con el texto exacto que devuelven validate o compile_prompt.",
+   "Ningún mensaje repite contenido de la entrada; nunca se muestra un traceback; la salida es determinista."
+  ],
+  "allowed_paths": [
+   "orchestrator/task_preflight.py",
+   "tests/orchestrator/test_task_preflight.py"
+  ],
+  "artifact_references": [],
+  "base_sha": "c9edd9bea1f9bd4b79794258d5a798444a99abb3",
+  "branch": "task/preflight-cli-1",
+  "budget": {
+   "additional_usage_cents": null,
+   "api_budget_cents": 0,
+   "api_used_cents": null,
+   "chatgpt_codex_subscription_units": null,
+   "claude_subscription_units": null
+  },
+  "complexity": "medium",
+  "context": "Repositorio en Python 3.11, solo biblioteca estándar. Comando exacto:\npython -m orchestrator.task_preflight [--claude-available] PATH\nPATH contiene TaskSpec.serialize(). Reutiliza validate, compile_prompt y candidates sin modificarlos.\nLa disponibilidad de Claude solo se toma de --claude-available; nunca se infiere.",
+  "coordinator": "dot",
+  "excluded_paths": [
+   ".github",
+   "orchestrator/__main__.py",
+   "orchestrator/policies.py",
+   "orchestrator/model_policy.py"
+  ],
+  "executor": "claude-code",
+  "expected_result": "Contenido completo de los dos archivos nuevos, con pruebas unittest.",
+  "fallback_policy": "block",
+  "impact": "local",
+  "max_iterations": 1,
+  "max_turns": 16,
+  "objective": "Añadir un lector JSON estricto de TaskSpec y un comando CLI offline de preflight.",
+  "permissions": [
+   "read",
+   "write"
+  ],
+  "preferred_model": "claude-sonnet-5-6",
+  "prompt_version": 1,
+  "provider_costs": [
+   {
+    "actual_cents": null,
+    "estimated_cents": null,
+    "provider": "anthropic"
+   },
+   {
+    "actual_cents": null,
+    "estimated_cents": null,
+    "provider": "openai"
+   }
+  ],
+  "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+  "required_capabilities": [
+   "code",
+   "tests"
+  ],
+  "restrictions": [
+   "Solo crear los dos archivos nuevos permitidos.",
+   "Solo biblioteca estándar; sin red, credenciales, subprocess en producción ni escritura de archivos.",
+   "Ningún texto con forma de credencial; en pruebas de no eco usa SENTINEL-DO-NOT-ECHO."
+  ],
+  "reversibility": "reversible",
+  "reviewer": "codex",
+  "risk": "low",
+  "stop_conditions": [
+   "Haría falta tocar un archivo no permitido.",
+   "Haría falta gasto, red o un permiso nuevo."
+  ],
+  "task_id": "preflight-cli-1",
+  "task_type": "development",
+  "timeout_seconds": 480,
+  "traits": [],
+  "verification_commands": [
+   "python -m unittest discover -s tests/orchestrator"
+  ],
+  "xhigh_justification": null
+ },
+ "task_id": "preflight-cli-1"
+}

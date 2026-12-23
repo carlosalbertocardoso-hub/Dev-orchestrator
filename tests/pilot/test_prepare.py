@@ -164,6 +164,10 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(manifest["update_files"], {"orchestrator/thing.py":
                                                     prepare.sha256(b"VALUE = 1\n").hexdigest()})
         self.assertEqual(plan["publication"]["updates"], ["orchestrator/thing.py"])
+        self.assertEqual(manifest["edit_format"], "replace-v1")
+        whole = prepare.expand(brief, self.repo, now=NOW, records=[])
+        _, other = self.prepare(dict(whole, edit_format="full"), records=[])
+        self.assertNotIn("edit_format", json.loads(other))
         prepare.dispatch.preflight(manifest, str(ROOT))
         with self.assertRaisesRegex(prepare.Refused, "output_already_exists"):
             request = prepare.expand(brief, self.repo, now=NOW, records=[])

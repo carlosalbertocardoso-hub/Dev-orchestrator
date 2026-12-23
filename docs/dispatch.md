@@ -43,7 +43,7 @@ No hay PAT ni escritura: publicar la rama y la PR sigue haciéndolo el coordinad
 
 Solo si el manifest nombra cada ruta en `update_files` con el SHA-256 de su contenido en `base_sha`; sin esa clave el manifest solo crea archivos, como antes. Aprobar su digest autoriza esas rutas y nada más. No cambian el workflow, las credenciales ni los permisos.
 
-- Máximo 2 archivos `.ts`, `.tsx` o `.py` por encargo, devueltos completos. Una actualización necesita además una prueba **nueva**: para modificar, en la práctica, un archivo de código y su prueba.
+- Máximo 2 archivos `.ts`, `.tsx` o `.py` por encargo. Con `"edit_format": "replace-v1"` en el manifest (lo pone `prepare.py` en toda actualización), Claude devuelve sustituciones `{old, new}` en lugar del archivo entero: cada `old` debe aparecer exactamente una vez en el original, sin solaparse, máximo 20. El paso de evidencia las aplica sobre la copia con preimagen comprobada y entrega archivos completos al verificador, que no cambia. Cualquier duda rechaza el intento; `repair` vuelve al archivo completo. Sin la clave, el formato anterior. Aún sin run real en este formato. Una actualización necesita además una prueba **nueva**: para modificar, en la práctica, un archivo de código y su prueba.
 - Nunca se modifican pruebas existentes, dotfiles y `.github`, `scripts/`, `migrations/`, rutas con `middleware`, `auth`, `security`, `secret`, `credential` o `deploy`, `*.config.*`, `*.d.ts`, ni las políticas del orquestador. JSON, YAML y lockfiles quedan fuera por sufijo. Sin borrados, renombrados, symlinks, submódulos ni cambios de modo.
 - La puerta comprueba la preimagen antes de llamar a Claude. La verificación exige: la suite original intacta sobre la base y sobre el resultado, la prueba nueva correcta con el cambio y **fallando sobre el código base**. Un refactor sin cambio de comportamiento no se puede verificar así.
 - Publicación (coordinador, sin red ni LLM), sobre un clon limpio en `base_sha`, con `LOG` = `gh run view RUN --log`:
@@ -53,7 +53,7 @@ python3 .github/pilot/dispatch.py apply CLON MANIFEST LOG origin/main   # se det
 python3 .github/pilot/dispatch.py check CLON MANIFEST LOG orch/TASK_ID  # tras confirmar: diff y blobs exactos
 ```
 
-Todavía no hay ningún run real de Actions con una modificación. El coordinador hace lo mismo en un paso: `python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON` ([manual](manual.md)).
+El run 51280408572 modificó `orchestrator/store.py` (PR #31). El coordinador hace lo mismo en un paso: `python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON` ([manual](manual.md)).
 
 ### Tarea preparada: `ibf-lead-lines-1` (congelada)
 

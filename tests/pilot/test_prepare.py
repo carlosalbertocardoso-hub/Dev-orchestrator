@@ -67,7 +67,7 @@ class PrepareTests(unittest.TestCase):
         self.assertEqual(plan["selection"]["requested"], {"model": "claude-sonnet-5-6", "effort": "medium"})
         self.assertEqual(plan["selection"]["effective"], {"model": None, "effort": None})
         self.assertEqual(plan["selection"]["quota"], "unknown")
-        self.assertFalse(plan["compute"]["usable"])  # reported, never blocking
+        self.assertTrue(plan["compute"]["usable"])  # accredited; still reported beside the task, never blocking
         self.assertEqual(json.loads(raw)["spec"]["preferred_model"], "claude-sonnet-5-6")
         self.assertTrue(plan["approval"]["command"].endswith(plan["manifest_sha256"]))
         # The recorded fingerprint is the one the dispatcher will compute from the manifest.

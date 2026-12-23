@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.2",
+ "version": "2026-12-23.3",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -195,15 +195,15 @@
     "ml_experiment"
    ],
    "access": "secreto KAGGLE_API_TOKEN en Actions; CLI 2.2.5",
-   "status": "pending",
-   "evidence": "Autenticación y cuota OK (51052508005). El notebook del run 51050905159 estaba QUEUED el 2026-12-22.",
-   "quota": "GPU/TPU semanal (`kaggle quota`)",
+   "status": "verified",
+   "evidence": "Run 51272799022: el notebook privado del run 51050905159 terminó COMPLETE en GPU (2 Tesla T4).",
+   "quota": "Semanal (`kaggle quota`). 2026-12-23: GPU 22,63 h libres de 30; TPU 20 de 20; renueva el 2026-12-26.",
    "restrictions": "Sin hosting, endpoints LLM, generación de imágenes como servicio, CI genérica ni evasión de cuotas",
    "incremental_cost_eur": 0,
    "compatible_with": [],
-   "risks": "Colas; ninguna GPU acreditada",
+   "risks": "Colas largas: el primer intento siguió en cola tras el sondeo. Solo acreditado con el benchmark piloto.",
    "data_handling": "Solo datos públicos o sintéticos sin autorización específica",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md"
   },
   {
@@ -235,12 +235,12 @@
    ],
    "access": "`kaggle benchmarks` (alias `b`)",
    "status": "pending",
-   "evidence": "Documentado en la CLI; no ejecutado en la cuenta del propietario.",
-   "quota": "Gasto en USD por periodo (`kaggle benchmarks quota`), distinto de GPU/TPU",
+   "evidence": "Run 51272799022: cuota de inferencia legible. Ninguna tarea ejecutada todavía.",
+   "quota": "`kaggle benchmarks quota`, 2026-12-23: 10 USD diarios y 100 USD mensuales incluidos, sin uso. Distinta de GPU/TPU.",
    "restrictions": "Evaluación legítima; no usar como endpoint",
    "incremental_cost_eur": null,
    "compatible_with": [],
-   "risks": "Cuota propia sin verificar",
+   "risks": "No se ha probado ninguna evaluación",
    "data_handling": "Solo datos sintéticos o públicos",
    "last_verified": null,
    "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/benchmarks.md"

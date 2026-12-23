@@ -35,9 +35,10 @@ Palancas disponibles en sesiones interactivas según la [documentación de coste
 
 ## Kaggle
 
-- **Último estado conocido** (run 51052508005, 2026-12-22): notebook del run 51050905159 en `QUEUED`; autenticación y cuota legibles. No se conoce el estado actual. Ninguna GPU acreditada. No crear otro notebook.
-- **Para conciliar** (propietario o Dot): Actions → *Kaggle connection diagnostic* → *Run workflow*. Solo lee: estado, métricas si terminó, cuota de aceleradores (`kaggle quota`) y, por separado, cuota de inferencia (`kaggle benchmarks quota`, USD por periodo). Ya no se lanza al fusionar.
-- **Benchmarks**: la CLI permite `benchmarks tasks push/run/list/download` ([documentación](https://github.com/Kaggle/kaggle-cli/blob/main/docs/benchmarks.md)), pero no se ha ejecutado en esta cuenta: capacidad `pending`. Uso previsto, tras leer la cuota: comparar plantillas de prompt y modelos con casos sintéticos y métricas deterministas.
+- **Estado** (run 51272799022, 2026-12-23): el notebook del run 51050905159 terminó `COMPLETE` en 2 Tesla T4. No crear otro para repetir el piloto.
+- **Cuotas en esa lectura**: GPU 7,37 h usadas y 22,63 libres de 30; TPU 0 de 20; renuevan el 2026-12-26. Inferencia de Benchmarks: 0 de 10 USD diarios y 0 de 100 USD mensuales incluidos.
+- **Para volver a leer**: Actions → *Kaggle connection diagnostic* → *Run workflow*. Solo lee.
+- **Benchmarks**: la CLI permite `benchmarks tasks push/run/list/download` ([documentación](https://github.com/Kaggle/kaggle-cli/blob/main/docs/benchmarks.md)), pero no se ha ejecutado ninguna tarea: capacidad `pending`. Uso previsto: comparar plantillas de prompt y modelos con casos sintéticos y métricas deterministas.
 - Tareas compatibles, CPU por defecto: análisis de datasets públicos, embeddings/RAG sobre datos autorizados, evaluación y ajuste de modelos abiertos, series temporales. Nunca hosting, endpoints, CI genérica ni evasión de cuotas.
 - `www.kaggle.com` no era accesible al preparar esta fase: condiciones y cuotas publicadas en la web quedan sin verificar.
 
@@ -53,4 +54,4 @@ Son hipótesis: impacto y esfuerzo no están medidos y los repositorios de negoc
 | 4 | Componente común de consentimiento y analítica para iClínicas e iAbogadosMarketing, sin compartir datos | medio | medio | confirmar duplicidad |
 | 5 | Proximiti: pruebas de canje de promociones y QR antes de crecer | alto | bajo | elegir módulo |
 | 6 | Registrar Condoti (sin repositorio en `projects.json`) | por valorar | bajo | indicar repositorio |
-| 7 | Evaluar prompts con Kaggle Benchmarks | bajo | medio | cuota verificada |
+| 7 | Evaluar prompts con Kaggle Benchmarks | bajo | medio | ejecutar una primera tarea, con aprobación |

@@ -63,11 +63,12 @@ class CapabilityAndPlannerTests(unittest.TestCase):
         kinds = ("deterministic", "research", "tests", "review", "ml_experiment")
         result = {r["kind"]: r for r in planner.plan(
             {"subtasks": [{"id": k, "kind": k, "data": "synthetic"} for k in kinds]})}
-        self.assertEqual([result[k]["status"] for k in kinds], ["ready", "manual", "ready", "ready", "blocked"])
+        self.assertEqual([result[k]["status"] for k in kinds], ["ready", "manual", "ready", "ready", "ready"])
         self.assertFalse(result["deterministic"]["uses_llm"])
         self.assertEqual((result["tests"]["model"], result["tests"]["effort"]), ("claude-sonnet-5-6", "medium"))
         self.assertEqual(result["tests"]["approval"], ["production_dispatch"])
         self.assertIsNone(result["review"]["model"])
+        self.assertEqual(result["ml_experiment"]["approval"], ["production_dispatch"])
 
     def test_privacy_cost_and_unaccredited_profiles_block(self):
         for subtask in ({"kind": "tests", "data": "personal"}, {"kind": "review", "data": "confidential"},

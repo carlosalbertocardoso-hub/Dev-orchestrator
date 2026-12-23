@@ -146,10 +146,10 @@
       "id": "kaggle",
       "kind": "batch notebook for ML or data work; not an agent, code runner or service",
       "accelerators": ["cpu", "gpu"],
-      "status": "unverified",
+      "status": "verified",
       "private_code": false,
       "incremental_cost_eur": 0,
-      "reason": "Run 51050905159 timed out polling; diagnostic 51052508005 found that notebook still QUEUED with quota readable. No GPU is accredited; reconcile that notebook before any new run."
+      "reason": "Run 51272799022 collected the pilot notebook of run 51050905159: COMPLETE on 2x Tesla T4. Only the pilot benchmark is accredited; public or synthetic data only."
     }
   ]
 }

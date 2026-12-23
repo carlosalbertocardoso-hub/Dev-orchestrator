@@ -37,10 +37,10 @@ PROJECTS = ROOT / "orchestrator/projects.json"
 MAX_LIFETIME = datetime.timedelta(days=14)
 MAX_CONTEXT_FILES = 6
 REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance", "limits",
-                "expires_at", "quota", "compute", "base_branch", "update_files"}
+                "expires_at", "quota", "compute", "base_branch", "update_files", "manifest_version"}
 BRIEF_KEYS = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria",
               "context", "base_branch", "baseline_tests", "min_new_tests", "subjects", "module",
-              "quota", "compute", "update_files"}
+              "quota", "compute", "update_files", "manifest_version"}
 # Turn and size budgets per class of work. A real test task needed 3 turns, a module with tests 7.
 CLASSES = {"tests": {"max_turns": 5, "max_file_bytes": 8_000, "restriction": "Do not change product code"},
            "feature": {"max_turns": 8, "max_file_bytes": 12_000, "restriction": "Add only the listed new files"},
@@ -74,16 +74,19 @@ def git(checkout, *arguments):
     return reply.stdout if reply.returncode == 0 else None
 
 
-def read_context(checkout, spec, paths):
+def read_context(checkout, spec, paths, version=1):
     """Hash exactly the selected files at the base commit; return hashes and size class."""
-    require(type(paths) is list and len(paths) <= MAX_CONTEXT_FILES and len(set(paths)) == len(paths),
+    cap = dispatch.MULTI_MAX_CONTEXT if version == 2 else MAX_CONTEXT_FILES
+    require(type(paths) is list and len(paths) <= cap and len(set(paths)) == len(paths),
             "context_files")
-    hashes, text = {}, spec.context
+    hashes, text, total = {}, spec.context, 0
     for path in paths:
         require(type(path) is str and _path(path), "context_path")
         require(not any((path + "/").startswith(x + "/") for x in spec.excluded_paths), "context_excluded")
         raw = git(checkout, "show", f"{spec.base_sha}:{path}")
         require(raw is not None, "context_missing_at_base")
+        total += len(raw)
+        require(version != 2 or total <= dispatch.MULTI_MAX_CONTEXT_BYTES, "multi_context_bytes")
         content = raw.decode("utf-8", "replace")
         require(not has_secret(content), "secret_shaped_context")
         hashes[path] = sha256(raw).hexdigest()
@@ -151,9 +154,10 @@ def expand(brief, checkout, *, now, projects=None, records=None):
                "base_branch": branch, "expires_at": expires.strftime("%Y-%m-%dT00:00:00Z"),
                "acceptance": acceptance,
                "limits": {"max_file_bytes": budget["max_file_bytes"],
-                          "max_total_bytes": budget["max_file_bytes"] * len(outputs),
+                          "max_total_bytes": min(budget["max_file_bytes"] * len(outputs), dispatch.MULTI_MAX_TOTAL_BYTES)
+                          if brief.get("manifest_version") == 2 else budget["max_file_bytes"] * len(outputs),
                           "baseline_tests": baseline, "min_new_tests": brief.get("min_new_tests", 1)}}
-    request.update({k: brief[k] for k in ("quota", "compute", "update_files") if k in brief})
+    request.update({k: brief[k] for k in ("quota", "compute", "update_files", "manifest_version") if k in brief})
     return request
 
 
@@ -228,7 +232,9 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
     check_duplicate(spec, request.get("output_files"), ledger.load() if records is None else records)
 
     development = spec.task_type == "development"
-    context, size = read_context(checkout, spec, request.get("context_files", []))
+    version = request.get("manifest_version", 1)
+    require(type(version) is int and version in (1, 2), "manifest_version")
+    context, size = read_context(checkout, spec, request.get("context_files", []), version)
     plan["selection"], plan["rejected"] = select(spec, catalog, size, quota)
     if not project["confirmed"]:
         blockers.append("project_not_confirmed: the owner has not allowlisted this repository")
@@ -244,7 +250,8 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
         return plan, None
 
     outputs = request.get("output_files", [])
-    require(type(outputs) is list and 1 <= len(outputs) <= 2 and len(set(outputs)) == len(outputs), "outputs")
+    cap = dispatch.MULTI_MAX_OUTPUTS if version == 2 else 2
+    require(type(outputs) is list and 1 <= len(outputs) <= cap and len(set(outputs)) == len(outputs), "outputs")
     for path in outputs:
         require(type(path) is str and _path(path)
                 and any((path + "/").startswith(a + "/") for a in spec.allowed_paths)
@@ -268,7 +275,7 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
     spec = replace(spec, preferred_model=model)  # the prompt the dispatcher will compile
     plan["prompt_fingerprint"] = compile_prompt(spec, claude_available=True).fingerprint
     manifest = {
-        "manifest_version": 1, "task_id": spec.task_id, "expires_at": request["expires_at"],
+        "manifest_version": version, "task_id": spec.task_id, "expires_at": request["expires_at"],
         "route_evidence_run": plan["selection"]["evidence_run"], "context_files": context,
         "output_files": outputs, "limits": request.get("limits"),
         "acceptance": request.get("acceptance"),

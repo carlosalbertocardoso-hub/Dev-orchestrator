@@ -43,8 +43,8 @@ jobs:
                   print(f"{label}: exit {p.returncode}; category={reason}")
                   return ""
               print(f"{label}: OK")
-              if show:  # only for quota tables, which hold numbers and no identity
-                  print(p.stdout[:2000])
+              if show:  # quota tables and the public model list: no identity
+                  print(p.stdout[:8000])
               return p.stdout
           listing = check("LIST_OWN_NOTEBOOKS", "kernels", "list", "--mine", "--page-size", "20", "--csv")
           ref = re.search(r"[A-Za-z0-9_-]+/dev-orchestrator-pilot-51050905159-1\b", listing)
@@ -67,4 +67,5 @@ jobs:
               print("PILOT_NOTEBOOK: not found in returned page; not conclusive")
           check("ACCELERATOR_QUOTA", "quota", show=True)
           check("BENCHMARKS_QUOTA", "benchmarks", "quota", show=True)
+          check("BENCHMARK_MODELS", "benchmarks", "tasks", "models", show=True)
           PY

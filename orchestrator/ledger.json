@@ -48,7 +48,7 @@
     "models_served": [
       "claude-sonnet-5-6"
     ],
-    "pr": null,
+    "pr": "https://github.com/carlosalbertocardoso-hub/iabogadosmarketing/pull/1",
     "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
     "run_id": 51267912847,
     "state": "verified",

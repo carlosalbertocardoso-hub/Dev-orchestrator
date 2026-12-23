@@ -602,6 +602,7 @@ def check_published(checkout, manifest, digest, log, commit):
 
 def publication(action, checkout, manifest_path, log_path, ref):
     """apply CHECKOUT MANIFEST LOG BASE_REF | check CHECKOUT MANIFEST LOG COMMIT"""
+    sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))  # for the orchestrator package
     with open(manifest_path, "rb") as handle:
         raw = handle.read()
     manifest = json.loads(raw)

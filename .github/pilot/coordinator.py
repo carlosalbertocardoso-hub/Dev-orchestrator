@@ -220,6 +220,8 @@ def repair(task_id, records, tasks=TASKS, now=None, projects=None):
                "acceptance": manifest["acceptance"], "expires_at": expires.strftime("%Y-%m-%dT00:00:00Z")}
     if project.get("explicit_base_branch"):
         request["base_branch"] = project["default_branch"]
+    if manifest["manifest_version"] == 2:
+        request["manifest_version"] = 2
     if dispatch.updates(manifest):
         request["update_files"] = sorted(dispatch.updates(manifest))
         request["edit_format"] = "full"  # recovery: a retry returns whole files, whatever failed

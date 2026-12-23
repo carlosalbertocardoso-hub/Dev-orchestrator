@@ -327,6 +327,9 @@ def expand_edits(proposal, manifest, base):
                 raw = handle.read()
             require(sha256(raw) == updates(manifest)[path], "preimage_mismatch")
             item = {"path": path, "content": replace_exact(raw.decode("utf-8"), item["edits"])}
+        else:  # an existing file changes only through its listed replacements
+            require(not (type(item) is dict and type(item.get("path")) is str
+                         and item["path"] in updates(manifest)), "update_requires_edits")
         files.append(item)
     return dict(proposal, files=files)
 

@@ -166,13 +166,18 @@ def materialize(task_id, checkout, log, base_ref, tasks=TASKS):
                      f"python3 -m orchestrator.ledger link {task_id} RUN_ID PR_URL"]}
 
 
-def publish(result, task_id, checkout, manifest, send):
+def target_branch(base_ref):
+    """The branch of the ref whose preimages were checked; only that one can receive the PR."""
+    require(base_ref.startswith("origin/") and len(base_ref) > 7, "publish_needs_an_origin_branch_as_base_ref")
+    return base_ref[len("origin/"):]
+
+
+def publish(result, task_id, checkout, manifest, base, send):
     """Push the materialized branch (never forced), open a draft PR and ask Codex. Merge stays human."""
     repository, branch = manifest["spec"]["repository"], result["branch"]
-    project = next(p for p in load_catalog(prepare.PROJECTS)["projects"] if p["repository"] == repository)
     send(["git", "-C", str(checkout), "push", "--quiet", "origin", f"{branch}:{branch}"])
     reply = send(["gh", "api", f"repos/{repository}/pulls", "-f", f"title={task_id}: verified change",
-                  "-f", f"head={branch}", "-f", f"base={project['default_branch']}", "-F", "draft=true",
+                  "-f", f"head={branch}", "-f", f"base={base}", "-F", "draft=true",
                   "-f", f"body=Files verified in an isolated run for task `{task_id}`. Merge is manual."])
     pull = json.loads(reply)
     send(["gh", "api", f"repos/{repository}/issues/{int(pull['number'])}/comments",
@@ -262,10 +267,11 @@ def main(argv=None):
                 branch = next(p["default_branch"] for p in load_catalog(prepare.PROJECTS)["projects"]
                               if p["repository"] == repository)
                 base_ref = f"origin/{branch}"
+            target = target_branch(base_ref) if args.publish else None  # refuse before committing
             result = materialize(args.task_id, args.checkout, log, base_ref)
             if args.publish:
                 manifest = json.loads((TASKS / f"{args.task_id}.json").read_bytes())
-                result = publish(result, args.task_id, args.checkout, manifest, run_command)
+                result = publish(result, args.task_id, args.checkout, manifest, target, run_command)
         else:
             out = Path(args.out)
             require(not out.exists(), "output_exists")

@@ -137,12 +137,16 @@ class Publish(unittest.TestCase):
             return json.dumps({"number": 9, "html_url": "https://x/pull/9"}) if command[2].endswith("/pulls") else ""
 
         result = coordinator.publish({"branch": f"orch/{TASK}", "commit": "a" * 40}, TASK, "clone",
-                                     json.loads(MANIFEST), send)
+                                     json.loads(MANIFEST), coordinator.target_branch("origin/release"), send)
         self.assertEqual("https://x/pull/9", result["pr"])
         push, pull, review = sent
         self.assertEqual(push[-2:], ["origin", f"orch/{TASK}:orch/{TASK}"])
         self.assertFalse(any("force" in part or part.startswith("+") for part in push))
         self.assertIn("draft=true", pull)
+        self.assertIn("base=release", pull)
+        for ref in ("HEAD", "release", "origin/"):
+            with self.subTest(ref=ref), self.assertRaises(coordinator.Stop):
+                coordinator.target_branch(ref)
         self.assertEqual(review[-1], f"body=@codex review {'a' * 40}")
         self.assertFalse(any("merge" in part and "merge is" not in part.lower() for c in sent for part in c[:3]))
 

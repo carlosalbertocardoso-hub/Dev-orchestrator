@@ -64,7 +64,9 @@ class ReplacementTests(unittest.TestCase):
                 ("edit_count", edits()),
                 ("edit_count", edits(*[("c = 3", "d")] * 21)),
                 ("edit_shape", {"files": [{"path": PATH, "edits": [{"old": "c = 3"}]}]}),
-                ("edits_not_allowed", {"files": [{"path": "orchestrator/other.py", "edits": []}]})):
+                ("edits_not_allowed", {"files": [{"path": "orchestrator/other.py", "edits": []}]}),
+                ("update_requires_edits", {"files": [{"path": PATH, "content": "rewritten = True\n"}]}),
+                ("update_requires_edits", {"files": [{"path": PATH, "content": "x = 1\n", "edits": []}]})):
             with self.subTest(reason=reason):
                 self.refused(reason, proposal)
 

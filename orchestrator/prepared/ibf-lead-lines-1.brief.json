@@ -1,0 +1,17 @@
+{
+  "project": "iabogadosmarketing",
+  "task_id": "ibf-lead-lines-1",
+  "class": "maintenance",
+  "objective": "Fix validateLead so that single-line lead fields (nombre, despacho, telefono, web) cannot keep line breaks; only mensaje keeps them.",
+  "context": "The admin notification is plain text with one field per line, so a line break inside nombre, despacho or web can forge other lines of it. new URL() silently accepts line breaks in web. Area slug valid in tests: despachos-pequenos. MIN_FILL_MS is exported; startedAt must be now - MIN_FILL_MS. In the new test import with a .ts extension and use node:test and node:assert/strict.",
+  "context_files": ["src/lib/leads/validation.ts"],
+  "update_files": ["src/lib/leads/validation.ts"],
+  "output_files": ["src/lib/leads/validation.ts", "tests/lead-single-line.test.ts"],
+  "criteria": [
+    "Line breaks in nombre and despacho are replaced by a space before the data is returned",
+    "Line breaks in web are removed, so a valid URL stays valid",
+    "mensaje keeps its line breaks",
+    "Field limits, error messages and every other behaviour stay unchanged"
+  ],
+  "min_new_tests": 2
+}

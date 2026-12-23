@@ -42,8 +42,8 @@ def assign(subtask, registry=None, catalog=None):
     actions = set(subtask.get("actions", []))
     if not actions <= APPROVAL_ACTIONS:
         raise ValueError("unknown action")
-    if kind == "implementation" or kind == "tests":
-        actions.add("production_dispatch")
+    if kind in ("implementation", "tests", "ml_experiment", "llm_evaluation"):
+        actions.add("production_dispatch")  # these spend a quota
     result = {"id": subtask.get("id"), "kind": kind, "capability": name, "uses_llm": uses_llm,
               "model": None, "effort": None, "status": "blocked", "reason": None,
               "approval": sorted(actions)}

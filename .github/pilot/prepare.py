@@ -37,13 +37,15 @@ PROJECTS = ROOT / "orchestrator/projects.json"
 MAX_LIFETIME = datetime.timedelta(days=14)
 MAX_CONTEXT_FILES = 6
 REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance", "limits",
-                "expires_at", "quota", "compute", "base_branch"}
+                "expires_at", "quota", "compute", "base_branch", "update_files"}
 BRIEF_KEYS = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria",
               "context", "base_branch", "baseline_tests", "min_new_tests", "subjects", "module",
-              "quota", "compute"}
+              "quota", "compute", "update_files"}
 # Turn and size budgets per class of work. A real test task needed 3 turns, a module with tests 7.
 CLASSES = {"tests": {"max_turns": 5, "max_file_bytes": 8_000, "restriction": "Do not change product code"},
-           "feature": {"max_turns": 8, "max_file_bytes": 12_000, "restriction": "Add only the listed new files"}}
+           "feature": {"max_turns": 8, "max_file_bytes": 12_000, "restriction": "Add only the listed new files"},
+           "maintenance": {"max_turns": 6, "max_file_bytes": 16_000,
+                           "restriction": "In existing files change only what the objective needs"}}
 
 
 class Refused(ValueError):
@@ -115,10 +117,14 @@ def expand(brief, checkout, *, now, projects=None, records=None):
     require(type(baseline) is int and baseline > 0, "baseline_tests_unknown_for_this_commit")
     node = project["harness"] == "node-test"
     context, outputs, criteria = brief["context_files"], brief["output_files"], brief["criteria"]
+    changed = brief.get("update_files", [])
+    require((brief["class"] == "maintenance") == bool(changed) and type(changed) is list, "update_files")
     for value in (context, outputs, criteria):
         require(type(value) is list and value and all(type(v) is str and v for v in value), "brief_lists")
+    context = list(dict.fromkeys(context + changed))  # the agent reads what it rewrites
     if node:
-        acceptance = {"harness": "node-test", "subjects": brief.get("subjects", context), "criteria": criteria}
+        acceptance = {"harness": "node-test", "subjects": brief.get("subjects", changed or context),
+                      "criteria": criteria}
     else:
         require(brief["class"] != "tests", "tests_only_unsupported_for_python")
         require(brief.get("module"), "module_required")
@@ -137,7 +143,7 @@ def expand(brief, checkout, *, now, projects=None, records=None):
                                  ["python3 -m unittest discover -s tests/orchestrator"],
         "max_turns": budget["max_turns"], "timeout_seconds": 480,
         "stop_conditions": ["The source differs from the context", "A change outside the outputs is needed"],
-        "expected_result": "Only these new files: " + ", ".join(outputs), "reversibility": "reversible",
+        "expected_result": "Only these files: " + ", ".join(outputs), "reversibility": "reversible",
         "max_iterations": 1, "permissions": ["read", "write"],
     }
     expires = now + MAX_LIFETIME - datetime.timedelta(days=1)
@@ -147,7 +153,7 @@ def expand(brief, checkout, *, now, projects=None, records=None):
                "limits": {"max_file_bytes": budget["max_file_bytes"],
                           "max_total_bytes": budget["max_file_bytes"] * len(outputs),
                           "baseline_tests": baseline, "min_new_tests": brief.get("min_new_tests", 1)}}
-    request.update({k: brief[k] for k in ("quota", "compute") if k in brief})
+    request.update({k: brief[k] for k in ("quota", "compute", "update_files") if k in brief})
     return request
 
 
@@ -241,7 +247,16 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
         require(type(path) is str and _path(path)
                 and any((path + "/").startswith(a + "/") for a in spec.allowed_paths)
                 and not any((path + "/").startswith(x + "/") for x in spec.excluded_paths), "output_path")
-        require(git(checkout, "cat-file", "-e", f"{spec.base_sha}:{path}") is None, "output_already_exists")
+    changed = request.get("update_files", [])
+    require(type(changed) is list and len(set(changed)) == len(changed) and set(changed) <= set(outputs),
+            "update_files")
+    for path in outputs:
+        entry = git(checkout, "ls-tree", spec.base_sha, "--", path)
+        if path in changed:
+            require(path in context, "update_not_in_context")
+            require(entry.startswith(b"100644 blob "), "update_not_a_regular_file")
+        else:
+            require(not entry, "output_already_exists")
     require(context, "context_files")
     expires = datetime.datetime.strptime(str(request.get("expires_at")), "%Y-%m-%dT%H:%M:%SZ").replace(
         tzinfo=datetime.timezone.utc)
@@ -258,11 +273,17 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
         "spec": json.loads(spec.serialize()),
     }
     require(type(manifest["acceptance"]) is dict, "acceptance_schema")
+    if changed:  # absent otherwise, so a create-only manifest keeps its format
+        manifest["update_files"] = {path: context[path] for path in changed}
     raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8")
     require(not has_secret(raw.decode("utf-8")), "secret_shaped_manifest")
 
     try:  # everything the dispatcher will consume, before anything is offered for approval
         dispatch.check_contract(manifest)
+        for path in changed:  # what the dispatcher would refuse after approval
+            original = git(checkout, "show", f"{spec.base_sha}:{path}")
+            require(len(original) <= manifest["limits"]["max_file_bytes"], "update_too_large")
+            require(dispatch.text_ok(original.decode("utf-8", "replace")), "update_unsupported_characters")
         if project["harness"] == "node-test" == dispatch.harness(manifest):
             check_node(checkout, spec, manifest)
         if project["harness"] != dispatch.harness(manifest):
@@ -280,7 +301,7 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
                   "command": f"/dispatch {spec.task_id} {sha256(raw).hexdigest()}"},
         publication={"branch": f"orch/{spec.task_id}", "base_branch": base_branch,
                      "base_sha": spec.base_sha, "draft": True,
-                     "files": outputs, "review": "@codex review on the exact head SHA",
+                     "files": outputs, "updates": sorted(changed), "review": "@codex review on the exact head SHA",
                      "merge": "human"},
     )
     if blockers:

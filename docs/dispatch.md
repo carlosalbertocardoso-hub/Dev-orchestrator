@@ -39,6 +39,30 @@ El `GITHUB_TOKEN` del workflow solo alcanza a este repositorio. Para los demás 
 
 No hay PAT ni escritura: publicar la rama y la PR sigue haciéndolo el coordinador. El workflow crea el token en los dos trabajos que descargan el repositorio y lo revoca antes de llamar a Claude. Si falta la configuración, el intento falla y **consume el `task_id`**: configurar antes de armar. El código propuesto y el resultado quedan en los logs de este repositorio privado.
 
+## Modificar archivos existentes
+
+Solo si el manifest nombra cada ruta en `update_files` con el SHA-256 de su contenido en `base_sha`; sin esa clave el manifest solo crea archivos, como antes. Aprobar su digest autoriza esas rutas y nada más. No cambian el workflow, las credenciales ni los permisos.
+
+- Máximo 2 archivos `.ts`, `.tsx` o `.py` por encargo, devueltos completos. Una actualización necesita además una prueba **nueva**: para modificar, en la práctica, un archivo de código y su prueba.
+- Nunca se modifican pruebas existentes, dotfiles y `.github`, `scripts/`, `migrations/`, rutas con `middleware`, `auth`, `security`, `secret`, `credential` o `deploy`, `*.config.*`, `*.d.ts`, ni las políticas del orquestador. JSON, YAML y lockfiles quedan fuera por sufijo. Sin borrados, renombrados, symlinks, submódulos ni cambios de modo.
+- La puerta comprueba la preimagen antes de llamar a Claude. La verificación exige: la suite original intacta sobre la base y sobre el resultado, la prueba nueva correcta con el cambio y **fallando sobre el código base**. Un refactor sin cambio de comportamiento no se puede verificar así.
+- Publicación (coordinador, sin red ni LLM), sobre un clon limpio en `base_sha`, con `LOG` = `gh run view RUN --log`:
+
+```bash
+python3 .github/pilot/dispatch.py apply CLON MANIFEST LOG origin/main   # se detiene si el archivo cambió en main
+python3 .github/pilot/dispatch.py check CLON MANIFEST LOG orch/TASK_ID  # tras confirmar: diff y blobs exactos
+```
+
+Todavía no hay ningún run real de Actions con una modificación.
+
+### Tarea preparada: `ibf-lead-lines-1`
+
+Corrige que `nombre`, `despacho` y `web` del formulario de captación de iBufetes conserven saltos de línea, con lo que un envío puede falsificar líneas del aviso interno (texto plano, un campo por línea). Impacto: fiabilidad de los datos de los leads. Riesgo bajo: un archivo de validación y una prueba nueva; `mensaje` no cambia. Caduca el 2027-01-05, **sin armar**. Comando en la issue 19, tras fusionar:
+
+```
+/dispatch ibf-lead-lines-1 51af4d928e3813ee8ea3a2995869ef49a071a9638063fabb4e1e5088764b6a13
+```
+
 ## Tarea preparada: `ibf-cookie-tests-1`
 
 Pruebas para `cookieSettings.ts` en `iabogadosmarketing`. Manifest en `.github/pilot/tasks/`, caduca el 2027-01-06, **sin armar**. Tras la fusión y los pasos de arriba, comando en la issue 19:

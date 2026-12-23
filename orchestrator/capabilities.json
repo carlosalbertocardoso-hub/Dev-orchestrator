@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.1",
+ "version": "2026-12-23.3",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -37,7 +37,7 @@
    "status": "verified",
    "evidence": "Runs 51255798935 y 51267912847: claude-sonnet-5-6, using_overage=false.",
    "quota": "Suscripción; no consultable en modo no interactivo",
-   "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos nuevos",
+   "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos; actualizar uno existente exige su preimagen (sin run real todavía)",
    "incremental_cost_eur": 0,
    "compatible_with": [
     "github-actions",
@@ -195,15 +195,15 @@
     "ml_experiment"
    ],
    "access": "secreto KAGGLE_API_TOKEN en Actions; CLI 2.2.5",
-   "status": "pending",
-   "evidence": "Autenticación y cuota OK (51052508005). El notebook del run 51050905159 estaba QUEUED el 2026-12-22.",
-   "quota": "GPU/TPU semanal (`kaggle quota`)",
+   "status": "verified",
+   "evidence": "Run 51272799022: el notebook privado del run 51050905159 terminó COMPLETE en GPU (2 Tesla T4).",
+   "quota": "Semanal (`kaggle quota`). 2026-12-23: GPU 22,63 h libres de 30; TPU 20 de 20; renueva el 2026-12-26.",
    "restrictions": "Sin hosting, endpoints LLM, generación de imágenes como servicio, CI genérica ni evasión de cuotas",
    "incremental_cost_eur": 0,
    "compatible_with": [],
-   "risks": "Colas; ninguna GPU acreditada",
+   "risks": "Colas largas: el primer intento siguió en cola tras el sondeo. Solo acreditado con el benchmark piloto.",
    "data_handling": "Solo datos públicos o sintéticos sin autorización específica",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md"
   },
   {
@@ -235,12 +235,12 @@
    ],
    "access": "`kaggle benchmarks` (alias `b`)",
    "status": "pending",
-   "evidence": "Documentado en la CLI; no ejecutado en la cuenta del propietario.",
-   "quota": "Gasto en USD por periodo (`kaggle benchmarks quota`), distinto de GPU/TPU",
+   "evidence": "Run 51272799022: cuota de inferencia legible. Ninguna tarea ejecutada todavía.",
+   "quota": "`kaggle benchmarks quota`, 2026-12-23: 10 USD diarios y 100 USD mensuales incluidos, sin uso. Distinta de GPU/TPU.",
    "restrictions": "Evaluación legítima; no usar como endpoint",
    "incremental_cost_eur": null,
    "compatible_with": [],
-   "risks": "Cuota propia sin verificar",
+   "risks": "No se ha probado ninguna evaluación",
    "data_handling": "Solo datos sintéticos o públicos",
    "last_verified": null,
    "source": "https://github.com/Kaggle/kaggle-cli/blob/main/docs/benchmarks.md"
@@ -252,9 +252,9 @@
    "use_cases": [
     "model_discovery"
    ],
-   "access": "sin método de acceso verificado",
+   "access": "conector Hugging Face de claude.ai (requiere reconectar)",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: conector instalado en estado needs_reconnect; huggingface.co fuera de la red de la sesión.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
@@ -271,16 +271,16 @@
    "use_cases": [
     "deploy"
    ],
-   "access": "sin conector ni credencial verificados",
-   "status": "pending",
-   "evidence": null,
+   "access": "sin conector instalado ni credencial",
+   "status": "unavailable",
+   "evidence": "2026-12-23: no figura entre los conectores de la cuenta.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "",
    "data_handling": "",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -291,9 +291,9 @@
     "persistence",
     "deploy"
    ],
-   "access": "sin conector ni credencial verificados",
+   "access": "conector Supabase de claude.ai (requiere reconectar)",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: conector instalado en estado needs_reconnect.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
@@ -311,15 +311,15 @@
     "deploy"
    ],
    "access": "gcloud/bq preinstalados en la sesión cloud; sin credencial verificada",
-   "status": "pending",
-   "evidence": null,
+   "status": "unavailable",
+   "evidence": "2026-12-23: `gcloud auth list` sin cuentas.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "Puede facturar",
    "data_handling": "",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -329,16 +329,16 @@
    "use_cases": [
     "coordination"
    ],
-   "access": "conectores visibles en sesiones de Claude; no invocados",
-   "status": "pending",
-   "evidence": null,
+   "access": "conectores Gmail y Drive en sesiones de Claude",
+   "status": "verified",
+   "evidence": "2026-12-23: lectura de etiquetas de Gmail y de unidades compartidas de Drive.",
    "quota": "unknown",
    "restrictions": "",
    "incremental_cost_eur": 0,
    "compatible_with": [],
    "risks": "",
    "data_handling": "Datos personales: aprobación específica",
-   "last_verified": null,
+   "last_verified": "2026-12-23",
    "source": null
   },
   {
@@ -348,11 +348,11 @@
    "use_cases": [
     "research"
    ],
-   "access": "conector visible; no invocado",
+   "access": "conector conectado; monedero prepago",
    "status": "pending",
-   "evidence": null,
+   "evidence": "2026-12-23: consulta de monedero; saldo de prepago, recarga automática sin configurar, plan no identificado.",
    "quota": "unknown",
-   "restrictions": "",
+   "restrictions": "No usar Agent, Research ni Monitor: descuentan saldo",
    "incremental_cost_eur": null,
    "compatible_with": [],
    "risks": "Tiene monedero: posible gasto",
@@ -397,6 +397,28 @@
    "risks": "",
    "data_handling": "",
    "last_verified": null,
+   "source": null
+  },
+  {
+   "id": "claude-cloud-sandbox",
+   "name": "Docker y Playwright en la sesión cloud",
+   "function": "Verificación en contenedor y pruebas de navegador antes de gastar un run",
+   "use_cases": [
+    "verification",
+    "deterministic"
+   ],
+   "access": "sesión de Claude Code en la web",
+   "status": "verified",
+   "evidence": "2026-12-23: 36 pruebas del piloto con contenedores sin red; Playwright importable.",
+   "quota": "sin coste adicional",
+   "restrictions": "npm ci dentro del contenedor no alcanza el registro",
+   "incremental_cost_eur": 0,
+   "compatible_with": [
+    "claude-code-cloud"
+   ],
+   "risks": "Entorno efímero",
+   "data_handling": "Local a la sesión",
+   "last_verified": "2026-12-23",
    "source": null
   }
  ]

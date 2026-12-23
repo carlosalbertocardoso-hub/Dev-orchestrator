@@ -72,7 +72,8 @@ class CapabilityAndPlannerTests(unittest.TestCase):
     def test_privacy_cost_and_unaccredited_profiles_block(self):
         for subtask in ({"kind": "tests", "data": "personal"}, {"kind": "review", "data": "confidential"},
                         {"kind": "ml_experiment", "data": "internal"},
-                        {"kind": "implementation", "risk": "high"}, {"kind": "tests", "quota": "exhausted"}):
+                        {"kind": "implementation", "risk": "high"}, {"kind": "tests", "quota": "exhausted"},
+                        {"kind": "verification", "quota": "exhausted"}):
             self.assertEqual(planner.assign(subtask)["status"], "blocked", subtask)
         registry = copy.deepcopy(capabilities.load())
         registry["codex-review"]["incremental_cost_eur"] = None

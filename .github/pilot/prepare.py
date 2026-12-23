@@ -120,6 +120,7 @@ def expand(brief, checkout, *, now, projects=None, records=None):
     if node:
         acceptance = {"harness": "node-test", "subjects": brief.get("subjects", context), "criteria": criteria}
     else:
+        require(brief["class"] != "tests", "tests_only_unsupported_for_python")
         require(brief.get("module"), "module_required")
         acceptance = {"module": brief["module"], "suite": "tests/orchestrator",
                       "sandbox_paths": ["orchestrator", "tests"], "never_echo": [], "cli": []}

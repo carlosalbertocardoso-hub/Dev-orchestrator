@@ -49,7 +49,7 @@ class PrepareTests(unittest.TestCase):
                     allowed_paths=["orchestrator", "tests"], excluded_paths=[])
         data.update(dict(spec))
         request = {"project": project, "spec": data, "context_files": ["orchestrator/thing.py"],
-                   "output_files": ["tests/orchestrator/test_thing.py"], "expires_at": "2026-12-30T00:00:00Z",
+                   "output_files": ["orchestrator/other.py", "tests/orchestrator/test_thing.py"], "expires_at": "2026-12-30T00:00:00Z",
                    "acceptance": {"module": "orchestrator.thing", "suite": "tests/orchestrator",
                                   "sandbox_paths": ["orchestrator", "tests"], "never_echo": [], "cli": []},
                    "limits": {"max_file_bytes": 1000, "max_total_bytes": 1000,
@@ -127,22 +127,24 @@ class PrepareTests(unittest.TestCase):
                 ("limits_schema", {"limits": {"max_file_bytes": 1000}}),
                 ("acceptance_schema", {"acceptance": {"module": "orchestrator.thing"}}),
                 ("no_test_output", {"output_files": ["orchestrator/other.py"]}),
+                ("tests_only_unsupported", {"output_files": ["tests/orchestrator/test_thing.py"]}),
                 ("acceptance_schema", {"acceptance": dict(good["acceptance"], cli=[{"name": "x"}])})):
             with self.subTest(changes=changes), self.assertRaisesRegex(prepare.Refused, reason):
                 self.prepare(self.request(**changes))
 
     def test_a_brief_is_expanded_prepared_and_not_repeated(self):
         branch = prepare.git(self.repo, "rev-parse", "--abbrev-ref", "HEAD").decode().strip()
-        brief = {"project": "dev-orchestrator", "task_id": "toy-2", "class": "tests", "base_branch": branch,
+        brief = {"project": "dev-orchestrator", "task_id": "toy-2", "class": "feature", "base_branch": branch,
                  "objective": "Cover thing.", "module": "orchestrator.thing", "criteria": ["It is tested"],
-                 "context_files": ["orchestrator/thing.py"], "output_files": ["tests/orchestrator/test_thing.py"]}
+                 "context_files": ["orchestrator/thing.py"],
+                 "output_files": ["orchestrator/other.py", "tests/orchestrator/test_thing.py"]}
         with self.assertRaisesRegex(prepare.Refused, "baseline_tests_unknown"):
             prepare.expand(brief, self.repo, now=NOW, records=[])
         record = {"task_id": "old-1", "state": "verified", "repository": CENTRAL, "base_sha": self.base,
                   "verification": {"baseline_tests": 7, "files": ["tests/orchestrator/other.py"]}}
         request = prepare.expand(brief, self.repo, now=NOW, records=[record])
         self.assertEqual((request["spec"]["base_sha"], request["limits"]["baseline_tests"],
-                          request["spec"]["max_turns"]), (self.base, 7, 5))
+                          request["spec"]["max_turns"]), (self.base, 7, 8))
         plan, raw = self.prepare(request, records=[record])
         self.assertEqual(plan["status"], "awaiting_human_approval")
         for reason, changed in (("task_id_already_attempted", {"task_id": "toy-2"}),

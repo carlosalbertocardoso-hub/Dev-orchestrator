@@ -56,6 +56,8 @@ def assign(subtask, registry=None, catalog=None):
         result["reason"] = "confidential data needs specific authorization"
     elif capability["status"] != "verified":
         result["reason"] = f"capability is {capability['status']}: {capability['access']}"
+    elif subtask.get("quota") == "exhausted":
+        result["reason"] = "quota exhausted"
     elif capability["incremental_cost_eur"] != 0:
         result["reason"] = "incremental cost is not zero or unknown"
     elif kind in ("implementation", "tests", "review"):

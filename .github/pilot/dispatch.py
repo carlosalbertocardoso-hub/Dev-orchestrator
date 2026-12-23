@@ -36,11 +36,13 @@ MAX_UPDATE_BYTES = 20_000  # the content limit of the structured output in the w
 # Optional: the agent may answer an update with exact replacements instead of the whole file.
 EDIT_KEY, EDIT_FORMAT, MAX_EDITS = "edit_format", "replace-v1", 20
 # Never modified, whatever the manifest says. Suffixes already leave out JSON, YAML and lockfiles.
-PROTECTED = re.compile(
-    r"(^|/)(\.|tests?(/|$)|__tests__(/|$)|scripts(/|$)|migrations(/|$))"
+PROTECTED_CODE = re.compile(
+    r"(^|/)(\.|scripts(/|$)|migrations(/|$))"
     r"|middleware|auth|security|secret|credential|deploy"
-    r"|\.(test|spec|config)\.|\.d\.ts$|(^|/)(setup|conftest)\.py$"
-    r"|^orchestrator/(policies|selection|model_policy|router|task_spec|prompt_compiler|redaction)\.py$", re.I)
+    r"|\.config\.|\.d\.ts$|(^|/)(setup|conftest)\.py$"
+    r"|^orchestrator/(policies|selection|model_policy|router|task_spec|prompt_compiler|redaction|ledger|critic|planner)\.py$", re.I)
+TEST_PATH = re.compile(r"(^|/)(tests?(/|$)|__tests__(/|$))|\.(test|spec)\.", re.I)
+PROTECTED = re.compile(PROTECTED_CODE.pattern + "|" + TEST_PATH.pattern, re.I)
 require, Refused, mapping = core.require, core.Refused, core.mapping
 
 
@@ -124,6 +126,14 @@ def check_contract(manifest):
             and set(limits) == {"max_file_bytes", "max_total_bytes", "baseline_tests", "min_new_tests"}
             and all(type(v) is int and v > 0 for v in limits.values()), "limits_schema")
     require(type(acceptance) is dict and texts(outputs), "acceptance_schema")
+    # A new test is allowed, but never a protected code path disguised as a test.
+    for path in outputs:
+        if path not in updates(manifest):
+            is_test = (bool(node_verify.TEST_FILE.search(path)) if harness(manifest) == "node-test"
+                       else path.startswith("tests/") and os.path.basename(path).startswith("test_")
+                       and path.endswith(".py"))
+            require(not PROTECTED_CODE.search(path) and (not TEST_PATH.search(path) or is_test),
+                    "new_protected_path")
     if harness(manifest) == "node-test":
         require(set(acceptance) == {"harness", "subjects", "criteria"}
                 and texts(acceptance["subjects"]) and texts(acceptance["criteria"]), "acceptance_schema")
@@ -229,7 +239,9 @@ def check_gate(event, env, tasks, root, now):
     identity = core.check_event(event, env)
     manifest = load_manifest(tasks, task_id, digest)
     created = datetime.datetime.fromisoformat(event["comment"]["created_at"].replace("Z", "+00:00"))
-    require(created < expiry(manifest) and now < expiry(manifest), "expired")
+    expires = expiry(manifest)
+    require(created < expires and now < expires, "expired")
+    require(expires <= min(created, now) + datetime.timedelta(days=14), "expiry_too_long")
     spec, compiled = preflight(manifest, root)
     identity.update(digest=digest, base_sha=spec.base_sha, fingerprint=compiled.fingerprint,
                     model_requested=MODEL, effort_requested=EFFORT)
@@ -500,10 +512,61 @@ def export(repo, paths, files, directory, replaced=()):
     subprocess.run(["chmod", "-R", "a+rX,go-w", directory], check=True)
 
 
+# The driver reports only after discovery and the runner return, with per-test IDs.
+# It is not a security boundary: hostile Python in the same interpreter can tamper
+# with the runner or forge its report. Independent review remains mandatory.
+UNITTEST_DRIVER = """
+import json, sys, unittest
+
+def ids(suite):
+    for test in suite:
+        if isinstance(test, unittest.TestSuite):
+            yield from ids(test)
+        else:
+            yield test.id()
+
+class Result(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.finished = []
+    def stopTest(self, test):
+        super().stopTest(test)
+        self.finished.append(test.id())
+
+nonce, directory, pattern = sys.argv[1:]
+suite = unittest.defaultTestLoader.discover(directory, pattern=pattern)
+expected = list(ids(suite))
+result = unittest.TextTestRunner(resultclass=Result).run(suite)
+print("DVS_UNITTEST " + nonce + " " + json.dumps({
+    "expected": expected, "finished": result.finished,
+    "ran": result.testsRun, "ok": result.wasSuccessful()
+}), flush=True)
+sys.exit(0 if result.wasSuccessful() else 1)
+"""
+
+
 def unittest_run(tree, arguments):
-    code, _, err = sandbox(tree, ["-m", "unittest", "discover", "-s", *arguments], timeout=120)
-    ran = re.findall(r"^Ran (\d+) tests? in ", err, re.M)
-    return {"exit_code": code, "ran": int(ran[-1]) if ran else None}
+    nonce = os.urandom(16).hex()
+    pattern = arguments[2] if len(arguments) == 3 else "test*.py"
+    code, out, _ = sandbox(tree, ["-c", UNITTEST_DRIVER, nonce, arguments[0], pattern], timeout=120)
+    records = re.findall(r"^DVS_UNITTEST " + nonce + r" (.+)$", out, re.M)
+    invalid = {"exit_code": code, "ran": None, "ids": None}
+    if len(records) != 1:
+        return invalid
+    try:
+        report = json.loads(records[0])
+        expected, finished = report["expected"], report["finished"]
+        ran, ok = report["ran"], report["ok"]
+        if not (type(expected) is list and type(finished) is list
+                and all(type(i) is str for i in expected + finished)
+                and len(set(expected)) == len(expected)
+                and type(ran) is int and ran > 0 and ran == len(expected)
+                and sorted(expected) == sorted(finished)
+                and type(ok) is bool and code == (0 if ok else 1)):
+            return invalid
+    except (TypeError, ValueError, KeyError):
+        return invalid
+    return {"exit_code": code, "ran": ran, "ids": sorted(finished)}
 
 
 def check_cli(tree, acceptance, directory):
@@ -553,8 +616,9 @@ def verify_files(repo, manifest, files):
             trees[name] = os.path.join(parent, name)
             os.mkdir(trees[name])
             place(repo, paths, extra, trees[name])
-        data["base_tests"] = unittest_run(trees["base"], [acceptance["suite"]]) if changed else None
-        # The existing suite never imports the new module, so its result is not self-reported.
+        data["base_tests"] = unittest_run(trees["base"], [acceptance["suite"]])
+        # Existing tests can import updated (or new) code. Compare completed test IDs
+        # with the pristine base; the in-process report is still not tamper-proof.
         data["existing_tests"] = unittest_run(trees["existing"], [acceptance["suite"]])
         new = [unittest_run(trees["full"], [acceptance["suite"], "-p", os.path.basename(p)]) for p in tests]
         vacuous = [unittest_run(trees["without_module"], [acceptance["suite"], "-p", os.path.basename(p)])
@@ -562,8 +626,9 @@ def verify_files(repo, manifest, files):
         data["new_tests"] = new  # reported by a process that runs generated code
         data["new_tests_need_module"] = all(r["ran"] is not None and r["exit_code"] != 0 for r in vacuous)
         data["cli"] = check_cli(trees["full"], acceptance, parent)
-    passed = (data["existing_tests"] == {"exit_code": 0, "ran": limits["baseline_tests"]}
-              and (not changed or data["base_tests"] == data["existing_tests"])
+    passed = (data["base_tests"]["exit_code"] == 0
+              and data["base_tests"]["ran"] == limits["baseline_tests"]
+              and data["existing_tests"] == data["base_tests"]
               and all(r["exit_code"] == 0 and (r["ran"] or 0) >= limits["min_new_tests"] for r in new)
               and data["new_tests_need_module"] and all(c["ok"] for c in data["cli"]))
     data["status"] = "passed" if passed else "failed"

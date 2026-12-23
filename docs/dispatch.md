@@ -45,6 +45,7 @@ Solo si el manifest nombra cada ruta en `update_files` con el SHA-256 de su cont
 
 - Máximo 2 archivos `.ts`, `.tsx` o `.py` por encargo. Con `"edit_format": "replace-v1"` en el manifest (lo pone `prepare.py` en toda actualización), Claude devuelve sustituciones `{old, new}` en lugar del archivo entero: cada `old` debe aparecer exactamente una vez en el original, sin solaparse, máximo 20. El paso de evidencia las aplica sobre la copia con preimagen comprobada y entrega archivos completos al verificador, que no cambia. Cualquier duda rechaza el intento; `repair` vuelve al archivo completo. Sin la clave, el formato anterior. Aún sin run real en este formato. Una actualización necesita además una prueba **nueva**: para modificar, en la práctica, un archivo de código y su prueba.
 - Nunca se modifican pruebas existentes, dotfiles y `.github`, `scripts/`, `migrations/`, rutas con `middleware`, `auth`, `security`, `secret`, `credential` o `deploy`, `*.config.*`, `*.d.ts`, ni las políticas del orquestador. JSON, YAML y lockfiles quedan fuera por sufijo. Sin borrados, renombrados, symlinks, submódulos ni cambios de modo.
+- Las rutas protegidas se rechazan también para archivos nuevos, salvo las rutas de nuevas pruebas válidas (sin excepciones para rutas de seguridad, configuración o control). Los módulos ledger, critic y planner quedan protegidos. La puerta rechaza caducidades superiores a 14 días respecto al comentario o a la hora de validación.
 - La puerta comprueba la preimagen antes de llamar a Claude. La verificación exige: la suite original intacta sobre la base y sobre el resultado, la prueba nueva correcta con el cambio y **fallando sobre el código base**. Un refactor sin cambio de comportamiento no se puede verificar así.
 - Publicación (coordinador, sin red ni LLM), sobre un clon limpio en `base_sha`, con `LOG` = `gh run view RUN --log`:
 
@@ -110,7 +111,8 @@ El código generado nunca se ejecuta en el trabajo que tiene OAuth. En `verify` 
 
 Límites de esa garantía:
 - Es un contenedor, no una máquina virtual: comparte el núcleo del runner, que es desechable y no tiene secretos.
-- Las pruebas nuevas informan su resultado desde un proceso que ejecuta código generado, así que **pueden falsearlo**. Son más fiables la suite existente (que no importa el módulo nuevo) y los casos de CLI del manifest, juzgados desde fuera. La revisión del diff sigue siendo necesaria.
+- Las pruebas nuevas y la suite existente pueden importar código generado, especialmente en actualizaciones. Python exige un informe de finalización del runner con los identificadores de pruebas descubiertas y terminadas; compara la suite existente con la base limpia. Un resumen textual y una salida anticipada no bastan. El informe se produce en el mismo intérprete que el código evaluado y **no es una garantía contra manipulación deliberada**. Los casos CLI del manifest se juzgan desde fuera, y la revisión independiente del diff sigue siendo necesaria.
+- Node/TypeScript conserva una limitación: `node_verify.py` interpreta los totales TAP de procesos que ejecutan código evaluado. No acredita por sí solo la finalización ni las identidades de las pruebas frente a falsificación deliberada. No considerar ese resultado prueba de seguridad independiente; revisar el diff y usar casos externos de aceptación antes de confiar en una actualización.
 
 ## Lo que no está comprobado
 

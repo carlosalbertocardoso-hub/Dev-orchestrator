@@ -75,6 +75,40 @@ class GateTests(Case):
             with self.subTest(reason=reason):
                 self.refused(reason, lambda: self.gate(**changes))
 
+    def test_gate_caps_expiry(self):
+        manifest = copy.deepcopy(MANIFEST)
+        for days, accepted in ((14, True), (15, False)):
+            manifest["expires_at"] = (NOW + datetime.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            with patch.object(dispatch, "load_manifest", return_value=manifest):
+                if accepted:
+                    self.gate()
+                else:
+                    self.refused("expiry_too_long", self.gate)
+
+    def test_new_protected_paths_and_new_tests(self):
+        for path in ("src/middleware.ts", "next.config.ts", "src/auth/session.ts",
+                     "migrations/001.ts", "scripts/deploy.ts", "src/.hidden/x.ts",
+                     "src/types/global.d.ts", "src/auth/session.test.ts"):
+            manifest = copy.deepcopy(MANIFEST)
+            manifest["output_files"] = [path, "tests/new.test.ts"]
+            manifest["acceptance"] = {"harness": "node-test", "subjects": [path], "criteria": ["passes"]}
+            with self.subTest(path=path):
+                self.refused("new_protected_path", dispatch.check_contract, manifest)
+        manifest["output_files"] = ["src/feature.ts", "tests/feature.test.ts"]
+        manifest["acceptance"]["subjects"] = ["src/feature.ts"]
+        dispatch.check_contract(manifest)
+        dispatch.check_contract(MANIFEST)
+        for name in ("ledger", "critic", "planner"):
+            path = "orchestrator/" + name + ".py"
+            with self.subTest(path=path):
+                manifest = copy.deepcopy(MANIFEST)
+                manifest["output_files"] = [path, "tests/orchestrator/test_new.py"]
+                manifest["context_files"][path] = "a" * 64
+                manifest["update_files"] = {path: "a" * 64}
+                self.refused("update_protected_path", dispatch.check_contract, manifest)
+                del manifest["update_files"]
+                self.refused("new_protected_path", dispatch.check_contract, manifest)
+
     def test_a_spec_that_policy_routes_elsewhere_is_blocked(self):
         for reason, change in (("policy_requires_another_route", {"traits": ["security"]}),
                                ("policy_requires_another_route", {"complexity": "high"}),
@@ -223,6 +257,37 @@ FILES = {"orchestrator/toy.py": "VALUE = 1\nif __name__ == '__main__':\n    prin
 
 
 class IsolationTests(unittest.TestCase):
+    def test_updated_module_cannot_pass_by_printing_a_summary_and_exiting(self):
+        # Synthetic local fixture only; exercises the actual verification logic
+        # without requiring a Docker daemon or executing any generated proposal.
+        with tempfile.TemporaryDirectory() as repo:
+            base = {"orchestrator/__init__.py": "",
+                    "orchestrator/toy.py": "VALUE = 0\n",
+                    "tests/orchestrator/test_old.py": "import unittest\nfrom orchestrator import toy\n"
+                    "class Old(unittest.TestCase):\n    def test_value(self):\n        self.assertIn(toy.VALUE, (0, 1))\n"}
+            for name, content in base.items():
+                path = Path(repo, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+            for args in (["init", "-q"], ["add", "."],
+                         ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "base"]):
+                subprocess.run(["git", "-C", repo, *args], check=True)
+
+            def local(tree, arguments, timeout=60):
+                run = subprocess.run([sys.executable, "-B", *arguments], cwd=tree,
+                                     capture_output=True, text=True, timeout=timeout)
+                return run.returncode, run.stdout, run.stderr
+
+            manifest = copy.deepcopy(TOY)
+            manifest["update_files"] = {"orchestrator/toy.py": dispatch.sha256(base["orchestrator/toy.py"].encode())}
+            manifest["acceptance"]["cli"] = []
+            with patch.object(dispatch, "isolation", return_value=({}, True)), patch.object(dispatch, "sandbox", local):
+                self.assertEqual(dispatch.verify_files(repo, manifest, FILES)["status"], "passed")
+                forged = "import os, sys\nsys.stderr.write('Ran 1 tests in 0s\\n')\nsys.stderr.flush()\nos._exit(0)\n"
+                data = dispatch.verify_files(repo, manifest, dict(FILES, **{"orchestrator/toy.py": forged}))
+                self.assertEqual(data["status"], "failed")
+                self.assertIsNone(data["existing_tests"]["ran"])
+
     def test_without_isolation_nothing_generated_runs(self):
         with patch.object(dispatch, "isolation", return_value=(None, False)), \
                 patch.object(dispatch, "sandbox") as sandbox, patch.object(dispatch, "export") as export:

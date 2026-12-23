@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from datetime import datetime, timezone
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -16,7 +17,7 @@ MAX_BYTES = 1_000_000
 class PageSignals(HTMLParser):
     # Explicitly keep raw-text/RCDATA bodies opaque on supported Python versions.
     # Their contents are not document metadata or headings.
-    CDATA_CONTENT_ELEMENTS = ("script", "style", "textarea", "xmp", "iframe", "noembed", "noframes")
+    CDATA_CONTENT_ELEMENTS = ("script", "style", "textarea", "xmp", "iframe", "noembed", "noframes", "title")
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -71,7 +72,8 @@ class PageSignals(HTMLParser):
 
     def handle_data(self, data):
         if self._title is not None and not self._template_depth and not self._foreign_roots:
-            self._title.append(data)
+            # HTMLParser delivers raw title text in this explicit RCDATA context.
+            self._title.append(unescape(data))
 
 
 def _check(identifier, domain, required, passed, evidence):

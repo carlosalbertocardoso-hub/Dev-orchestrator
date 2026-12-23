@@ -29,7 +29,7 @@ BASE = {"orchestrator/__init__.py": "", MODULE: OLD,
 
 
 def manifest(**changes):
-    data = {"output_files": [MODULE, TEST], "update_files": {MODULE: dispatch.sha256(OLD.encode())},
+    data = {"manifest_version": 1, "output_files": [MODULE, TEST], "update_files": {MODULE: dispatch.sha256(OLD.encode())},
             "context_files": {MODULE: dispatch.sha256(OLD.encode())},
             "limits": {"max_file_bytes": 1000, "max_total_bytes": 2000, "baseline_tests": 1, "min_new_tests": 1},
             "acceptance": {"module": "orchestrator.thing", "suite": "tests/orchestrator",

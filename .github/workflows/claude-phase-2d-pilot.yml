@@ -202,17 +202,44 @@ jobs:
           init = inits[0] if len(inits) == 1 else {}
           result = results[0] if len(results) == 1 else {}
 
-          calls, spoken = [], []
-          for message in (mapping(m.get("message")) for m in messages if m.get("type") == "assistant"):
-              spoken.append(message.get("model"))
+          def resolve(path):
+              return os.path.realpath(os.path.join(view, path)) if isinstance(path, str) else None
+
+          # Replies are only accepted after the call they answer, matched by ID.
+          calls, spoken, replies, issued, orphan = [], [], {}, set(), False
+          for entry in messages:
+              kind = entry.get("type")
+              message = mapping(entry.get("message"))
               content = message.get("content")
-              calls += [b for b in (content if isinstance(content, list) else [])
-                        if str(mapping(b).get("type")).endswith("tool_use")]
-          targets = []
-          for call in calls:
-              if call.get("name") == "Read":
-                  path = mapping(call.get("input")).get("file_path")
-                  targets.append(os.path.realpath(os.path.join(view, path)) if isinstance(path, str) else None)
+              blocks = [mapping(b) for b in content] if isinstance(content, list) else []
+              if kind == "assistant":
+                  spoken.append(message.get("model"))
+                  for block in blocks:
+                      if str(block.get("type")).endswith("tool_use"):
+                          calls.append(block)
+                          issued.add(str(block.get("id")))
+              elif kind == "user":
+                  for block in blocks:
+                      if block.get("type") == "tool_result":
+                          ref = block.get("tool_use_id")
+                          if isinstance(ref, str) and ref in issued:
+                              replies.setdefault(ref, []).append((block, entry.get("tool_use_result")))
+                          else:
+                              orphan = True
+          ids = [c.get("id") for c in calls]
+          ids_ok = all(isinstance(i, str) and i for i in ids) and len(set(map(str, ids))) == len(ids)
+
+          reads = [c for c in calls if c.get("name") == "Read"]
+          targets = [resolve(mapping(c.get("input")).get("file_path")) for c in reads]
+          confirmed = []
+          for call, target in zip(reads, targets):
+              got = replies.get(str(call.get("id")), [])
+              if len(got) != 1:
+                  continue
+              block, detail = got[0]
+              if (block.get("is_error", False) is False and block.get("content")
+                      and resolve(mapping(mapping(detail).get("file")).get("filePath")) == target):
+                  confirmed.append(target)
 
           try:
               found = set()
@@ -255,6 +282,7 @@ jobs:
               "permission_denials": len(denials) if isinstance(denials, list) else None,
               "reads_observed": len(targets) if trace_ok and messages else None,
               "reads_out_of_scope": sum(t not in allowed for t in targets) if trace_ok and messages else None,
+              "reads_confirmed": len(confirmed) if trace_ok and messages else None,
               "num_turns": number(turns),
               "duration_ms": number(result.get("duration_ms")),
               "input_tokens": number(usage.get("input_tokens")),
@@ -289,7 +317,8 @@ jobs:
                                    or any(t not in list(TOOLS) for t in tools)
                                    or any(c.get("name") not in list(TOOLS) for c in calls),
               "read_out_of_scope": any(t not in allowed for t in targets),
-              "reads_unconfirmed": not allowed <= set(targets),
+              "reads_unconfirmed": not allowed <= set(confirmed),
+              "read_result_invalid": not ids_ok or orphan or len(confirmed) != len(reads),
               "permission_denied_or_unknown": denials != [],
               "turns_unconfirmed": not (type(turns) is int and 1 <= turns <= 5),
               "auth_unconfirmed": init.get("apiKeySource") != "none",

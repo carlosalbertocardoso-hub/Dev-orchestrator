@@ -30,14 +30,14 @@ Una línea `PILOT_EVIDENCE {…}` en el log del trabajo `pilot` y el mismo JSON 
 | `models_served`, `tools`, `quota_status`, `overage_status` | lista o `null` |
 | `effort_effective` | siempre `null`: no es observable |
 | `claude_code_version`, `api_key_source`, `permission_mode` | texto o `null` |
-| `num_turns`, `duration_ms`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `permission_denials`, `mcp_servers`, `reads_observed`, `reads_out_of_scope` | número o `null` |
+| `num_turns`, `duration_ms`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `permission_denials`, `mcp_servers`, `reads_observed`, `reads_out_of_scope`, `reads_confirmed` | número o `null` |
 | `rate_limit_events` | número |
 | `cost_usd_estimate` | número o `null`; estimación del cliente, no un cargo |
 | `using_overage`, `answer_bridge_disabled`, `answer_pending_controls` | booleano o `null` |
 | `view_intact` | booleano |
 | `tests` | `{"python", "ran", "exit_code"}` |
 | `result` | `passed` o `failed` |
-| `failures` | lista de: `trace_invalid`, `claude_step_failed`, `init_unconfirmed`, `no_successful_result`, `wrong_answer`, `model_not_exact`, `permission_mode_unconfirmed`, `mcp_unconfirmed`, `tools_not_allowed`, `read_out_of_scope`, `reads_unconfirmed`, `permission_denied_or_unknown`, `turns_unconfirmed`, `auth_unconfirmed`, `quota_unconfirmed`, `extra_usage`, `tests_unconfirmed`, `view_changed` |
+| `failures` | lista de: `trace_invalid`, `claude_step_failed`, `init_unconfirmed`, `no_successful_result`, `wrong_answer`, `model_not_exact`, `permission_mode_unconfirmed`, `mcp_unconfirmed`, `tools_not_allowed`, `read_out_of_scope`, `reads_unconfirmed`, `read_result_invalid`, `permission_denied_or_unknown`, `turns_unconfirmed`, `auth_unconfirmed`, `quota_unconfirmed`, `extra_usage`, `tests_unconfirmed`, `view_changed` |
 
 ## Cuándo aprueba
 
@@ -45,7 +45,7 @@ Un dato obligatorio ausente o ambiguo hace fallar la ejecución. Solo aprueba si
 
 - hay un único `init` y un único resultado correcto, con entre 1 y 5 turnos;
 - el único modelo observado es `claude-sonnet-5-6`, el modo es `dontAsk`, no hay MCP y las herramientas son `Read` y `StructuredOutput` (la que la CLI añade para la [salida estructurada](https://code.claude.com/docs/en/agent-sdk/structured-outputs));
-- la traza muestra la lectura de los dos ficheros, ninguna otra, y ningún permiso denegado;
+- cada `Read` pedido tiene, con su mismo ID, un único `tool_result` sin error cuyo `filePath` es el fichero pedido; así quedan confirmados los dos ficheros. No hay otras lecturas, resultados sin petición ni permisos denegados;
 - hay al menos un evento de cuota y **todos** indican `isUsingOverage: false` y `overageStatus: rejected`;
 - se ejecutaron 171 pruebas con código 0.
 

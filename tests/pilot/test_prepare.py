@@ -79,6 +79,18 @@ class PrepareTests(unittest.TestCase):
             with self.assertRaises(prepare.Refused):
                 prepare.write(out, plan, raw + b" ")
 
+    def test_v2_prepares_three_outputs_without_relaxing_approval(self):
+        outputs = ["orchestrator/other.py", "orchestrator/extra.py", "tests/orchestrator/test_thing.py"]
+        with self.assertRaisesRegex(prepare.Refused, "outputs"):
+            self.prepare(self.request(output_files=outputs))
+        plan, raw = self.prepare(self.request(output_files=outputs, manifest_version=2))
+        manifest = json.loads(raw)
+        self.assertEqual(manifest["manifest_version"], 2)
+        self.assertEqual(manifest["output_files"], outputs)
+        self.assertEqual((plan["status"], plan["dispatched"], plan["approved"]),
+                         ("awaiting_human_approval", False, False))
+        prepare.dispatch.preflight(manifest, str(ROOT))
+
     def test_only_accredited_profiles_are_selected(self):
         mechanical = {"traits": ["mechanical"], "complexity": "low", "risk": "low"}
         plan, _ = self.prepare(self.request(spec=mechanical))

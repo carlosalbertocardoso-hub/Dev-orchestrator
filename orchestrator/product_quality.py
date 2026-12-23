@@ -58,10 +58,12 @@ class PageSignals(HTMLParser):
         elif tag == "h1":
             self.h1_count += 1
 
-    def set_cdata_mode(self, elem):
+    def set_cdata_mode(self, elem, *args, **kwargs):
+        # Python 3.14 adds escapable; preserve the parser's version-specific
+        # arguments. Our explicit title CDATA mode decodes entities once below.
         # HTML raw-text/RCDATA rules must not consume foreign markup.
         if not self._foreign_roots:
-            super().set_cdata_mode(elem)
+            super().set_cdata_mode(elem, *args, **kwargs)
 
     def handle_startendtag(self, tag, attrs):
         # The slash closes a foreign element, not a non-void HTML element.

@@ -1,0 +1,51 @@
+import hashlib
+import unittest
+
+from orchestrator.product_quality import MAX_BYTES, audit_html, gate
+
+
+class ProductQualityTests(unittest.TestCase):
+    def audit(self, raw):
+        return audit_html(raw, project="fixture-project", task="quality-1", source="fixture.html")
+
+    def test_valid_static_signals_with_evidence(self):
+        raw = b'<html lang="es"><head><title>Example</title><meta name="description" content="Test"></head><body><h1>Example</h1></body></html>'
+        result = self.audit(raw)
+        self.assertEqual(result["gate"], "pass")
+        self.assertEqual(result["source"]["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(result["project"], "fixture-project")
+        self.assertTrue(all(x["status"] == "pass" for x in result["checks"]))
+
+    def test_missing_required_signal_blocks(self):
+        self.assertEqual(self.audit(b'<html><title>Example</title></html>')["gate"], "fail")
+        self.assertEqual(self.audit(b'<html lang="es"><title> </title></html>')["gate"], "fail")
+        self.assertEqual(self.audit(b'<html lang="es"><title>Unclosed')["gate"], "fail")
+
+    def test_advisory_missing_does_not_block(self):
+        result = self.audit(b'<html lang="es"><title>Example</title></html>')
+        self.assertEqual(result["gate"], "pass")
+        self.assertEqual([x["status"] for x in result["checks"] if not x["required"]], ["fail", "fail"])
+
+    def test_duplicate_title_blocks(self):
+        self.assertEqual(self.audit(b'<html lang="es"><title>One</title><title>Two</title></html>')["gate"], "fail")
+
+    def test_template_signals_are_not_counted(self):
+        self.assertEqual(self.audit(b'<html lang="es"><template><title>Hidden</title></template></html>')["gate"], "fail")
+
+    def test_invalid_encoding_is_unknown(self):
+        self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
+
+    def test_unknown_required_never_passes(self):
+        self.assertEqual(gate([]), "unknown")
+        self.assertEqual(gate([{"required": True, "status": "unknown"}]), "unknown")
+        self.assertEqual(gate([{"required": True, "status": "fail"}, {"required": True, "status": "unknown"}]), "fail")
+
+    def test_input_limit_and_identifiers(self):
+        with self.assertRaises(ValueError):
+            self.audit(b"x" * (MAX_BYTES + 1))
+        with self.assertRaises(ValueError):
+            audit_html(b"", project="", task="t", source="f")
+
+
+if __name__ == "__main__":
+    unittest.main()

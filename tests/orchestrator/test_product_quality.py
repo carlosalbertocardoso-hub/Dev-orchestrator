@@ -32,6 +32,20 @@ class ProductQualityTests(unittest.TestCase):
     def test_template_signals_are_not_counted(self):
         self.assertEqual(self.audit(b'<html lang="es"><template><title>Hidden</title></template></html>')["gate"], "fail")
 
+    def test_foreign_titles_do_not_affect_document_title(self):
+        svg = b'<svg><title>Icon</title></svg>'
+        math = b'<math><title>Symbol</title></math>'
+        page = b'<html lang="en"><head><title>Page</title></head><body>'
+        self.assertEqual(self.audit(page + svg + math + b'</body></html>')["gate"], "pass")
+        self.assertEqual(self.audit(b'<html lang="en"><body>' + svg + b'</body></html>')["gate"], "fail")
+        self.assertEqual(self.audit(b'<html lang="en"><svg/><title>Page</title></html>')["gate"], "pass")
+
+    def test_duplicate_attributes_follow_first_occurrence(self):
+        self.assertEqual(self.audit(b'<html lang="" lang="en"><title>Page</title></html>')["gate"], "fail")
+        self.assertEqual(self.audit(b'<html lang="en" lang=""><title>Page</title></html>')["gate"], "pass")
+        result = self.audit(b'<html lang="en"><title>Page</title><meta name="description" content="" content="Second"></html>')
+        self.assertEqual(next(x for x in result["checks"] if x["id"] == "html.description")["status"], "fail")
+
     def test_invalid_encoding_is_unknown(self):
         self.assertEqual(self.audit(b'\xff')["gate"], "unknown")
 

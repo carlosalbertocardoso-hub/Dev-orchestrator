@@ -153,6 +153,23 @@ class PrepareTests(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(prepare.Refused, reason):
                 self.prepare(request, records=[{**record, **changed}])
 
+    def test_a_maintenance_brief_binds_each_update_to_its_preimage(self):
+        branch = prepare.git(self.repo, "rev-parse", "--abbrev-ref", "HEAD").decode().strip()
+        brief = {"project": "dev-orchestrator", "task_id": "toy-3", "class": "maintenance", "base_branch": branch,
+                 "objective": "Fix thing.", "module": "orchestrator.thing", "criteria": ["VALUE is 2"],
+                 "context_files": ["orchestrator/thing.py"], "update_files": ["orchestrator/thing.py"],
+                 "output_files": ["orchestrator/thing.py", "tests/orchestrator/test_thing.py"], "baseline_tests": 1}
+        plan, raw = self.prepare(prepare.expand(brief, self.repo, now=NOW, records=[]), records=[])
+        manifest = json.loads(raw)
+        self.assertEqual(manifest["update_files"], {"orchestrator/thing.py":
+                                                    prepare.sha256(b"VALUE = 1\n").hexdigest()})
+        self.assertEqual(plan["publication"]["updates"], ["orchestrator/thing.py"])
+        prepare.dispatch.preflight(manifest, str(ROOT))
+        with self.assertRaisesRegex(prepare.Refused, "output_already_exists"):
+            request = prepare.expand(brief, self.repo, now=NOW, records=[])
+            del request["update_files"]
+            self.prepare(request, records=[])
+
     def test_an_unmatched_project_is_planned_but_blocked(self):
         projects = prepare.load_catalog(prepare.PROJECTS)
         projects["projects"][0].update(confirmed=False, harness=None)

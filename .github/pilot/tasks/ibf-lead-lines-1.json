@@ -1,0 +1,114 @@
+{
+  "acceptance": {
+    "criteria": [
+      "Line breaks in nombre and despacho are replaced by a space before the data is returned",
+      "Line breaks in web are removed, so a valid URL stays valid",
+      "mensaje keeps its line breaks",
+      "Field limits, error messages and every other behaviour stay unchanged"
+    ],
+    "harness": "node-test",
+    "subjects": [
+      "src/lib/leads/validation.ts"
+    ]
+  },
+  "context_files": {
+    "src/lib/leads/validation.ts": "dee212329d2e924bbac5e93794c88026546c86de645fe898f4c1178566f43b02"
+  },
+  "expires_at": "2027-01-05T00:00:00Z",
+  "limits": {
+    "baseline_tests": 110,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 2
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "src/lib/leads/validation.ts",
+    "tests/lead-single-line.test.ts"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Line breaks in nombre and despacho are replaced by a space before the data is returned",
+      "Line breaks in web are removed, so a valid URL stays valid",
+      "mensaje keeps its line breaks",
+      "Field limits, error messages and every other behaviour stay unchanged"
+    ],
+    "allowed_paths": [
+      "src/lib/leads/validation.ts",
+      "tests/lead-single-line.test.ts"
+    ],
+    "artifact_references": [],
+    "base_sha": "fa7c893de015a17dfd13c6fcc23628c3040d43ff",
+    "branch": "orch/ibf-lead-lines-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "The admin notification is plain text with one field per line, so a line break inside nombre, despacho or web can forge other lines of it. new URL() silently accepts line breaks in web. Area slug valid in tests: despachos-pequenos. MIN_FILL_MS is exported; startedAt must be now - MIN_FILL_MS. In the new test import with a .ts extension and use node:test and node:assert/strict.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: src/lib/leads/validation.ts, tests/lead-single-line.test.ts",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 6,
+    "objective": "Fix validateLead so that single-line lead fields (nombre, despacho, telefono, web) cannot keep line breaks; only mensaje keeps them.",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/iabogadosmarketing",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "ibf-lead-lines-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "npm test",
+      "tsc --noEmit"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "ibf-lead-lines-1",
+  "update_files": {
+    "src/lib/leads/validation.ts": "dee212329d2e924bbac5e93794c88026546c86de645fe898f4c1178566f43b02"
+  }
+}

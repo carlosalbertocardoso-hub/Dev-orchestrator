@@ -37,7 +37,7 @@
    "status": "verified",
    "evidence": "Runs 51255798935 y 51267912847: claude-sonnet-5-6, using_overage=false.",
    "quota": "Suscripción; no consultable en modo no interactivo",
-   "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos nuevos",
+   "restrictions": "Solo Sonnet 5.6/medium, 1-2 archivos; actualizar uno existente exige su preimagen (sin run real todavía)",
    "incremental_cost_eur": 0,
    "compatible_with": [
     "github-actions",

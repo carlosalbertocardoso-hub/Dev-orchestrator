@@ -125,7 +125,8 @@ def verify(repo, manifest, files, sandbox, export, isolated_probe, inside):
         subprocess.run(["chmod", "-R", "a+rX,go-w", installed], check=True)
 
         trees = {"base": base}
-        stubs = {s: None for s in subjects if s not in files}
+        # An update keeps its base version there; otherwise the subject is replaced by a stub.
+        stubs = [] if manifest.get("update_files") else [s for s in subjects if s not in files]
         for name, extra in (("full", files), ("without_subjects", {p: files[p] for p in tests})):
             trees[name] = os.path.join(parent, name)
             os.mkdir(trees[name])

@@ -14,7 +14,7 @@ Nada aquí despacha, aprueba, fusiona ni gasta. El circuito de aprobación y eje
 | Estado y consumo | `python3 -m orchestrator.ledger report` | no |
 | Qué capacidades revisar | `python3 -m orchestrator.capabilities --stale-days 30` | no |
 
-El encargo breve (`orchestrator/prepared/brief.example.json`) lleva proyecto, `task_id`, clase (`tests` o `feature`), objetivo, archivos de contexto y de salida y criterios; en Python, además `module`. `prepare.py` completa SHA base (de `origin/<rama>` del clon: hacer `fetch` antes), rama, exclusiones, turnos, tamaños y caducidad. `baseline_tests` solo se deduce si hay un run registrado sobre ese mismo commit; si no, hay que indicarlo. Se rechaza un `task_id` ya intentado y un archivo ya entregado sobre la misma base. La petición completa sigue valiendo.
+El encargo breve (`orchestrator/prepared/brief.example.json`) lleva proyecto, `task_id`, clase (`tests`, `feature` o `maintenance` con `update_files`), objetivo, archivos de contexto y de salida y criterios; en Python, además `module`. `prepare.py` completa SHA base (de `origin/<rama>` del clon: hacer `fetch` antes), rama, exclusiones, turnos, tamaños y caducidad. `baseline_tests` solo se deduce si hay un run registrado sobre ese mismo commit; si no, hay que indicarlo. Se rechaza un `task_id` ya intentado y un archivo ya entregado sobre la misma base. La petición completa sigue valiendo.
 
 El ledger (`orchestrator/ledger.json`) es un archivo versionado: tras `ingest` o `link` hay que confirmarlo. Los logs de Actions caducan.
 
@@ -48,8 +48,8 @@ Son hipótesis: impacto y esfuerzo no están medidos y los repositorios de negoc
 | # | Oportunidad | Impacto | Esfuerzo | Condición |
 |---|---|---|---|---|
 | 1 | Publicar la PR de `ibf-cookie-tests-1` (ya pagada y verificada) | medio | muy bajo | ninguna; sin LLM |
-| 2 | Permitir que el dispatcher modifique archivos existentes (hoy solo crea 1 o 2 nuevos) | alto | medio | cambio de permisos: aprobación y revisión |
-| 3 | iClínicas: corregir el `tsc` que falla en la base y recuperar la comprobación de tipos | medio | bajo | depende de 2 |
+| 2 | Primer mantenimiento real: `ibf-lead-lines-1` ([dispatch.md](dispatch.md)) | medio | muy bajo | fusión y aprobación del digest |
+| 3 | iClínicas: corregir el `tsc` que falla en la base y recuperar la comprobación de tipos | medio | bajo | una prueba nueva debe fallar en la base |
 | 4 | Componente común de consentimiento y analítica para iClínicas e iAbogadosMarketing, sin compartir datos | medio | medio | confirmar duplicidad |
 | 5 | Proximiti: pruebas de canje de promociones y QR antes de crecer | alto | bajo | elegir módulo |
 | 6 | Registrar Condoti (sin repositorio en `projects.json`) | por valorar | bajo | indicar repositorio |

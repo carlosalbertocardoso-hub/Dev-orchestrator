@@ -103,3 +103,17 @@ Recibe una versión más larga de la misma serie y mira solo las semanas posteri
 El diseño proponía avisar con 1,25. Medido con 300 series inventadas sin ningún cambio y 13 semanas, ese límite se pasa en el 21 % de los casos solo por azar; con 1,5 baja al 4 %. Una caída del 10 % se detecta como `degraded` en 298 de 300. Por eso 1,25 solo pide mirar. Con otras series los porcentajes serán distintos.
 
 Un resultado todavía desconocido se espera: no cuenta como acierto ni como error.
+
+## Repetir un experimento en Kaggle
+
+```bash
+python3 kaggle/run_experiment.py demand-001 --dry-run   # prepara y ejecuta solo aquí
+```
+
+Sin `--dry-run` necesita el token de Kaggle, que solo está en GitHub Actions. Lanza un notebook privado, en CPU y sin Internet, con el mismo código y los mismos datos inventados, y comprueba que da el mismo resultado que esta máquina.
+
+- **Lista cerrada.** Solo experimentos de `orchestrator/experiments/` y datos generados aquí. No admite código libre.
+- **No repite.** El nombre del notebook sale de su contenido exacto. Si ya existe, recoge el resultado; si no está claro, no lanza nada.
+- **Distingue errores.** 0 mismo resultado; 1 falló el experimento o salió distinto; 2 rechazado; 3 falló Kaggle.
+
+**Límite.** Probado con un cliente simulado que ejecuta de verdad el notebook generado, no con Kaggle. El primer lanzamiento real está pendiente. Los notebooks no se borran: son el registro que evita repetir.

@@ -44,3 +44,23 @@ python3 -m orchestrator.ml_contract experiment orchestrator/experiments/demand-0
 - **Experimento.** Todo se fija antes de ver resultados: datos, variables, división, modelos, métrica y límites de promoción. Coste 0 € y CPU.
 - **Sin fugas.** División solo por tiempo. Con previsión a cuatro semanas, una variable como `lag_3` se rechaza: ese dato aún no existiría al decidir.
 - **Primer caso.** 208 semanas inventadas: 130 para entrenar, 26 para ajustar y 52 apartadas. El diseño inicial apartaba 26, por debajo del mínimo propuesto de 30 observaciones; con 52 se evalúa además un año completo. No demuestra una demanda real.
+
+## Comparar una regla sencilla con un candidato
+
+```bash
+python3 -m orchestrator.ml_forecast orchestrator/experiments/demand-001.json CARPETA/card.json CARPETA/rows.json --out RESULTADO
+```
+
+Ajusta con validación, vuelve a entrenar sin tocar la prueba y evalúa una sola vez en las semanas apartadas. El informe da error, ganancia frente a la referencia, su rango al 90 % por bloques de semanas y el error en cuatro tramos. Mismas entradas, mismo informe. No decide qué modelo usar.
+
+Resultado con la serie inventada (error medio, en solicitudes por semana):
+
+| Modelo | Error | Ganancia (rango 90 %) |
+|---|---:|---:|
+| Misma semana del año pasado (regla sencilla) | 13,4 | — |
+| Regresión lineal | 3,5 | 74 % (70–79 %) |
+| Media de entrenamiento | 26,6 | −98 % |
+
+La ganancia es grande porque la serie se inventó con una tendencia que la regla sencilla no ve; en datos reales será otra.
+
+`predict` usa el modelo guardado, da un rango orientativo (el 80 % de los errores de validación) y, si falta un dato, recurre a la misma semana del año pasado y lo dice. Rechaza datos posteriores al momento de decidir.

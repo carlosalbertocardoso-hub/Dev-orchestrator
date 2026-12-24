@@ -96,6 +96,7 @@ class Experiment(unittest.TestCase):
         self.refused("experiment_params", models=[base, {**mean, "params": {"x": 1}}])
         self.refused("experiment_family", models=[base, {**mean, "family": "import os"}])
         self.refused("experiment_model_name", models=[base, base])
+        self.refused("experiment_model_name", models=[base, {**mean, "name": "champion"}])
 
     def test_limits(self):
         self.refused("experiment_cost_not_authorized", incremental_cost_eur=1)

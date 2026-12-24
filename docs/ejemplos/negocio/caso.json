@@ -1,0 +1,92 @@
+{
+ "kind": "synthetic",
+ "as_of": "2026-03-01",
+ "opportunity": {
+  "id": "avisos-talleres",
+  "segment": "SIMULACIÓN: talleres mecánicos pequeños",
+  "problem": "Pierden citas porque nadie avisa al cliente la víspera",
+  "evidence": [
+   {"url": "https://foro.example/citas-perdidas", "date": "2025-12-10", "kind": "complaint", "claim": "Un taller cuenta que pierde citas cada semana"},
+   {"url": "https://opiniones.example/agenda", "date": "2025-12-12", "kind": "complaint", "claim": "Otro taller se queja de lo mismo"},
+   {"url": "https://competidor.example/precios", "date": "2025-12-15", "kind": "paid_alternative", "claim": "Hay talleres que pagan por una agenda con avisos"}
+  ],
+  "counterevidence": ["Algunos talleres ya avisan gratis por mensaje desde el móvil"],
+  "decision": "experiment"
+ },
+ "plan": {
+  "id": "avisos-1",
+  "project": "taller-demo",
+  "kind": "synthetic",
+  "segment": "Talleres ficticios de una provincia",
+  "offer": "Aviso automático de citas",
+  "price_eur": 90,
+  "because": "Dos quejas independientes y una alternativa de pago",
+  "method": "manual_service",
+  "measures": "payment",
+  "success": "Paga el primer mes",
+  "registered_at": "2026-01-02",
+  "start": "2026-01-05",
+  "end": "2026-02-01",
+  "min_sample": 10,
+  "continue_from": 0.2,
+  "stop_below": 0.05,
+  "max_cost_eur": 150
+ },
+ "result": {"plan": "5952dac9f61f8a729ebe2aa415ee92412770cee8b1ba13af37ef06027825db1e", "read_at": "2026-02-02", "sample": 10, "successes": 4, "cost_eur": 100},
+ "weeks": [
+  {"start": "2026-01-05", "counts": {"contactos": 16, "respuestas": 5, "reuniones": 1, "propuestas": 0, "clientes": 0}},
+  {"start": "2026-01-12", "counts": {"contactos": 12, "respuestas": 7, "reuniones": 4, "propuestas": 2, "clientes": 1}},
+  {"start": "2026-01-19", "counts": {"contactos": 8, "respuestas": 4, "reuniones": 4, "propuestas": 3, "clientes": 2}},
+  {"start": "2026-01-26", "counts": {"contactos": 4, "respuestas": 2, "reuniones": 3, "propuestas": 5, "clientes": 2}}
+ ],
+ "book": {
+  "project": "taller-demo",
+  "kind": "synthetic",
+  "period_start": "2026-01-01",
+  "period_end": "2026-02-28",
+  "as_of": "2026-03-01",
+  "opening_cash": 500,
+  "customers": [
+   {"id": "taller-1", "since": "2026-01-14", "until": null, "monthly_eur": 90},
+   {"id": "taller-2", "since": "2026-01-20", "until": null, "monthly_eur": 90},
+   {"id": "taller-3", "since": "2026-01-22", "until": null, "monthly_eur": 90},
+   {"id": "taller-4", "since": "2026-01-27", "until": null, "monthly_eur": 90},
+   {"id": "taller-5", "since": "2026-01-30", "until": null, "monthly_eur": 90}
+  ],
+  "invoices": [
+   {"id": "f1-1", "customer": "taller-1", "date": "2026-01-14", "due": "2026-01-24", "amount": 90},
+   {"id": "f1-2", "customer": "taller-1", "date": "2026-02-15", "due": "2026-02-25", "amount": 90},
+   {"id": "f2-1", "customer": "taller-2", "date": "2026-01-20", "due": "2026-01-30", "amount": 90},
+   {"id": "f2-2", "customer": "taller-2", "date": "2026-02-16", "due": "2026-02-26", "amount": 90},
+   {"id": "f3-1", "customer": "taller-3", "date": "2026-01-22", "due": "2026-02-01", "amount": 90},
+   {"id": "f3-2", "customer": "taller-3", "date": "2026-02-17", "due": "2026-02-27", "amount": 90},
+   {"id": "f4-1", "customer": "taller-4", "date": "2026-01-27", "due": "2026-02-06", "amount": 90},
+   {"id": "f4-2", "customer": "taller-4", "date": "2026-02-18", "due": "2026-02-28", "amount": 90},
+   {"id": "f5-1", "customer": "taller-5", "date": "2026-01-30", "due": "2026-02-09", "amount": 90}
+  ],
+  "receipts": [
+   {"invoice": "f1-1", "date": "2026-01-14", "type": "collection", "amount": 90},
+   {"invoice": "f1-2", "date": "2026-02-17", "type": "collection", "amount": 90},
+   {"invoice": "f2-1", "date": "2026-01-20", "type": "collection", "amount": 90},
+   {"invoice": "f2-2", "date": "2026-02-18", "type": "collection", "amount": 90},
+   {"invoice": "f3-1", "date": "2026-01-22", "type": "collection", "amount": 90},
+   {"invoice": "f3-2", "date": "2026-02-19", "type": "collection", "amount": 90},
+   {"invoice": "f4-1", "date": "2026-02-01", "type": "collection", "amount": 90},
+   {"invoice": "f4-2", "date": "2026-02-20", "type": "collection", "amount": 90}
+  ],
+  "payments": [
+   {"date": "2026-01-05", "category": "acquisition", "amount": 60},
+   {"date": "2026-01-19", "category": "acquisition", "amount": 40},
+   {"date": "2026-01-31", "category": "delivery", "amount": 18},
+   {"date": "2026-02-28", "category": "delivery", "amount": 30},
+   {"date": "2026-01-31", "category": "fixed", "amount": 60},
+   {"date": "2026-02-28", "category": "fixed", "amount": 60}
+  ],
+  "owner": {"acquisition_hours": 20, "delivery_hours": 12, "hour_eur": 20}
+ },
+ "channel": "unproven",
+ "blocker": null,
+ "lessons": [
+  {"project": "taller-demo", "kind": "synthetic", "decision": "gather", "reasons": ["nobody_contacted"], "source": "nota-previa", "created_at": "2025-11-01", "expires_at": "2026-04-30"}
+ ]
+}

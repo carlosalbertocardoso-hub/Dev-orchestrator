@@ -8,7 +8,8 @@ from hashlib import sha256
 from pathlib import Path
 
 from orchestrator import board, failures, ledger, loop
-import prepare  # its directory is on the path since orchestrator.board
+import executor  # their directory is on the path since orchestrator.board
+import prepare
 
 ROOT = Path(__file__).resolve().parents[2]
 NOW = datetime.datetime.now(datetime.timezone.utc).replace(hour=12, minute=0, second=0, microsecond=0)
@@ -102,11 +103,12 @@ class Decide(unittest.TestCase):
         snapshot["decisions"]["t-2"]["cleared"] = True
         self.assertEqual("repair", self.one(snapshot)["action"])
 
-    def test_two_failures_today_wait_until_tomorrow(self):
+    def test_two_failures_today_are_queued_but_the_executor_is_paused(self):
+        """Holding them here would need another pass tomorrow; the executor already refuses to run them today."""
         snapshot = failed(stored=NOW, t_1="new_test_failed", t_2="vacuous_tests")
-        self.assertEqual({"two_failures_today"}, {d["reason"] for d in loop.decide(snapshot)})
-        snapshot["now"] += datetime.timedelta(days=1)
         self.assertEqual({"repair"}, {d["action"] for d in loop.decide(snapshot)})
+        halted = [f"refs/tags/halt/{NOW:%Y-%m-%d}/{name}" for name in ("t-1", "t-2")]
+        self.assertIsNone(executor.from_queue("none", str(ROOT), "none", NOW, [], halted))
 
     def test_a_treated_failure_is_not_treated_again(self):
         self.assertEqual([], loop.decide(failed(decisions={"t-1": {"action": "repair"}}, t_1="new_test_failed")))

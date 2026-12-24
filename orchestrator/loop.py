@@ -7,7 +7,8 @@
 Each decision is one file, `decisions/ID.json`, in the queue branch. The new task and its decision enter
 in the same commit, so an interrupted pass leaves neither, and a second pass finds nothing to do. The
 limits are constants of this code and of the coordinator: no receipt, task or decision can raise them.
-It never runs, approves, publishes or merges anything.
+It never runs, approves, publishes or merges anything. The executor calls it after storing a failed receipt;
+its own pause after two failures in a day decides when a queued repair may run.
 """
 
 import argparse
@@ -65,7 +66,6 @@ def decide(data):
     rows = {r["task_id"]: r for r in board.build(data)["tasks"]}
     failed = {name: row for name, row in rows.items() if row["state"] == "FALLIDA"}
     stopped = any(r["reason"] == "quota" and not (r["decision"] or {}).get("cleared") for r in failed.values())
-    today = sum(data["results"][name]["stored_at"].date() == data["now"].date() for name in failed)
     decisions = []
     for name, row in failed.items():
         stem, done = round_of(name)
@@ -87,8 +87,6 @@ def decide(data):
             reason = "cause_repeated"
         elif stopped:
             action, reason = HOLD, "quota_unconfirmed"
-        elif today >= executor.DAILY_FAILURES:
-            action, reason = HOLD, "two_failures_today"
         else:
             action = allowed
             following = name + RECOUNTED if allowed == failures.RECOUNT else f"{stem}-r{done + 1}"

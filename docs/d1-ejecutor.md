@@ -75,6 +75,8 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 
 **Encadenado** (en uso desde el 24/12/2026): tras un encargo verificado y entregado, el trabajo `chain` lanza este mismo workflow con `workflow_dispatch` y el token del propio repositorio (`actions: write`, sin secretos ni código de terceros). El arranque encadenado llega como `github-actions[bot]`, exige `AUTO_ENABLED` y solo puede tomar de la cola. Un fallo corta la cadena; el horario sigue como respaldo, con la misma pausa tras dos fallos, la misma reserva y un encargo a la vez. La cadena acaba cuando no queda cola. Borrar `AUTO_ENABLED` impide el siguiente eslabón. Gasta la cuota incluida de Claude más deprisa: si se agota, falla el encargo en curso, que no se reintenta solo.
 
+**Corrección tras un fallo** (preparada; no activa hasta que el propietario fije un `CONTROL_SHA` que la incluya): después de guardar un recibo fallido, `deliver` hace una pasada de `orchestrator.loop` con el token que ya tiene. Encola la corrección en `dvs-queue` o anota por qué se detiene. No cambia el workflow, los permisos ni las credenciales. Máximo dos correcciones por encargo; cuota, entorno, aislamiento o causa desconocida no se reintentan. No arranca nada: la corrección espera al siguiente horario y respeta la pausa tras dos fallos y `AUTO_ENABLED`. Si la pasada falla, el recibo ya está guardado y solo queda un aviso.
+
 **Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta. El límite real es la cuota incluida de Claude.
 
 **Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes). Comprobar la cuota incluida en el plan.

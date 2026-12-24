@@ -464,6 +464,65 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(ledger.parse(text)["state"], "failed")
         self.assertNotIn("PILOT_PATCH", text)
 
+    def queue_of(self, remote, text):
+        """The queue branch as it is once the receipt is stored; the fake gh keeps its copy elsewhere."""
+        named = self.dir / ledger.REPOSITORY
+        named.parent.mkdir()
+        named.symlink_to(remote)
+        subprocess.run(["git", "-C", str(self.dir / "clone"), "remote", "set-url", "origin", str(named)], check=True)
+        work = self.dir / "queue"
+        subprocess.run(["git", "clone", "-q", str(remote), str(work)], check=True)
+        for command in (["checkout", "-q", "--orphan", "dvs-queue"], ["rm", "-rqf", "."]):
+            subprocess.run(["git", "-C", str(work), *command], check=True)
+        for name, content in ((f"tasks/{TASK}.json", (self.tasks / f"{TASK}.json").read_text()),
+                              (f"results/{TASK}.txt", text)):
+            (work / name).parent.mkdir()
+            (work / name).write_text(content)
+        for command in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "q"],
+                        ["push", "-q", "origin", "dvs-queue"]):
+            subprocess.run(["git", "-C", str(work), *command], check=True)
+
+    def queued(self, name=None):
+        remote = ["git", "-C", str(self.dir / "remote.git")]
+        if name:
+            return json.loads(subprocess.check_output([*remote, "show", f"dvs-queue:{name}"]))
+        return subprocess.check_output([*remote, "ls-tree", "-r", "--name-only", "dvs-queue"], text=True).split()
+
+    def test_a_failure_queues_its_own_repair_and_the_gate_accepts_it(self):
+        text, _ = self.run_task(code="VALUE = 2\n")
+        self.deliver_setup(self.dir / "remote.git", self.dir / "clone")
+        self.queue_of(self.dir / "remote.git", text)
+        refs, store = self.deliver()
+        self.assertEqual({f"tasks/{TASK}.json", f"results/{TASK}.txt", f"tasks/{TASK}-r1.json", f"decisions/{TASK}.json"},
+                         set(self.queued()), self.queued())
+        self.assertEqual({"refs/heads/main", "refs/heads/dvs-queue"}, set(refs))
+        self.assertFalse((store / "pull.json").exists())
+        decision = self.queued(f"decisions/{TASK}.json")
+        self.assertEqual(("repair", f"{TASK}-r1"), (decision["action"], decision["next_task"]))
+        (self.tasks / f"{TASK}-r1.json").write_text(json.dumps(self.queued(f"tasks/{TASK}-r1.json")))
+        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\nrefs/tags/digest/{self.digest}\n")
+        (self.dir / "event.json").write_text("{}")
+        found = self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
+                          AUTO_ENABLED="true")
+        self.assertEqual(f"{TASK}-r1", found["task_id"])
+
+    def test_a_failure_that_must_stop_queues_nothing(self):
+        text, _ = self.run_task(code="VALUE = 2\n")
+        self.deliver_setup(self.dir / "remote.git", self.dir / "clone")
+        stopped = text.replace('"using_overage": false', '"using_overage": true')
+        self.assertNotEqual(text, stopped)
+        (self.dir / "return.txt").write_text(stopped)
+        self.queue_of(self.dir / "remote.git", stopped)
+        self.deliver()
+        self.assertNotIn(f"tasks/{TASK}-r1.json", self.queued())
+        self.assertEqual(("escalate", "carlos"), tuple(self.queued(f"decisions/{TASK}.json")[k] for k in ("action", "owner")))
+
+    def test_a_correction_that_breaks_never_loses_the_receipt(self):
+        text, _ = self.run_task(code="VALUE = 2\n")
+        refs, store = self.deliver()  # there is no queue branch to read
+        self.assertEqual(text, (store / "receipt").read_text())
+        self.assertEqual(["refs/heads/main"], list(refs))
+
     def test_a_lost_run_stays_ambiguous_and_is_never_offered_again(self):
         started = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
         self.step("package", self.trusted, self.dir / "return.txt", PILOT_EVENT=started)

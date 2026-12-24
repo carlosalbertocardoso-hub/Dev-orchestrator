@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -222,6 +223,26 @@ def store(task_id, text):
     require(reply.returncode == 0, "result_not_stored")
 
 
+def correct(task_id, clone, wait=5):
+    """After a failure, one pass of the repair loop: queue a bounded repair or note why it stops.
+
+    It starts nothing: the queue, its rules and the pause after two failures decide when a repair runs.
+    The receipt is already stored, so whatever goes wrong here is only reported.
+    """
+    try:
+        from orchestrator import board, loop
+        for attempt in range(4):  # the receipt was stored through the API a moment ago
+            data = board.gather(clone)
+            if task_id in data["results"]:
+                break
+            time.sleep(wait)
+        for decision in loop.treat(data, clone, apply=True)["decisions"]:
+            print(f"Failure of {decision['task_id']}: {decision['action']} ({decision['cause']})"
+                  + (f", continues in {decision['next_task']}" if decision["next_task"] else ""))
+    except Exception as error:  # the next pass, or a session, finds the same failure untreated
+        print(f"::warning::Failure not treated: {type(error).__name__}")
+
+
 def deliver(root, clone, returned):
     """Store the receipt; for verified files, push orch/ID and open its draft PR. Never merges."""
     sys.path.insert(0, root)
@@ -237,6 +258,8 @@ def deliver(root, clone, returned):
     store(task_id, text)
     if record["state"] != "verified" or repository != core.REPOSITORY:
         print(f"Receipt stored, no PR: state={record['state']}")
+        if record["state"] != "verified" and repository == core.REPOSITORY:
+            correct(task_id, clone)
         return
     check_in_main(clone, manifest["spec"]["base_sha"])
     result = coordinator.materialize(task_id, clone, text, "origin/main", tasks=os.path.join(HERE, "tasks"),

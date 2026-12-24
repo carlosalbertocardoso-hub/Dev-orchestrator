@@ -39,7 +39,7 @@ De los registros de uno o varios meses completos calcula lo facturado, lo cobrad
 | Sin bajas todavía no hay valor de cliente (LTV) | Nadie se queda para siempre |
 | Si se vende por debajo del coste, `break_even_possible` es `false` | Más clientes no lo arreglan |
 
-**Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos: `customer_months` dice sobre cuántos meses de cliente se calculan.
+**Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos: `customer_months` dice sobre cuántos meses de cliente se calculan. Las bajas cuentan a quien ya estaba al empezar el mes: quien entra y se va dentro del mismo mes no aparece.
 
 ## Regla de decisión
 
@@ -55,7 +55,7 @@ Une el experimento, el embudo y el dinero en una recomendación: `continue`, `ch
 | Experimento sin conclusión o ingreso desconocido | Conseguir ese dato |
 | Sin cobros | Cambiar el punto donde se atasca la venta |
 | Solo se probó el interés y nadie ha recibido una oferta | Continuar con una prueba de pago |
-| Cobra, pero tarde, con poco margen, con muchas bajas o captando caro | Cambiar eso antes de crecer |
+| Cobra, pero gasta más de lo que cobra, cobra tarde, con poco margen, con muchas bajas o captando caro | Cambiar eso antes de crecer |
 | Cobra con margen | Continuar; `may_grow` solo si no falta ningún dato y el canal funciona |
 
 **Los límites de `decision_criteria.json` son una propuesta sin aprobar** (margen mínimo 50 %, bajas máximas 10 % al mes con 20 meses de cliente observados, LTV/CAC mínimo 3, recuperación máxima 12 meses, vencido máximo 20 %). Los fija el propietario; mientras tanto, cada respuesta lleva `criteria_status: proposed`.
@@ -95,4 +95,4 @@ Rechaza el caso si sus piezas se contradicen: más pagos de prueba que clientes 
 python3 -m orchestrator.business_report docs/ejemplos/negocio/cartera.json --case docs/ejemplos/negocio/caso.json
 ```
 
-Escribe en español lo que respondieron la cartera y los casos: qué ha cambiado, dónde trabajar, qué parar, qué decide el propietario con una recomendación, qué datos faltan y el detalle de cada caso. No decide nada por su cuenta. Las listas largas se cortan y dicen cuánto dejan fuera. Lo simulado lleva el aviso arriba.
+Escribe en español lo que respondieron la cartera y los casos: qué ha cambiado, dónde trabajar, qué parar, qué decide el propietario con una recomendación, qué datos faltan y el detalle de cada caso. Si un caso recomienda parar, no propone trabajo en él; si el proyecto está en pausa o congelado, no empuja a reactivarlo. No decide nada por su cuenta. Las listas largas se cortan y dicen cuánto dejan fuera. Lo simulado lleva el aviso arriba.

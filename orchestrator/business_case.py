@@ -109,7 +109,7 @@ def run(case, criteria=None):
                             "problem": case["opportunity"]["problem"],
                             "counterevidence": case["opportunity"]["counterevidence"]},
             "plan": {k: plan[k] for k in ("offer", "price_eur", "success", "min_sample", "continue_from",
-                                          "stop_below")},
+                                          "stop_below", "max_cost_eur")},
             "experiment": tested, "funnel": counts, "rates": funnel.rates(counts), "money": money,
             "decision": chosen, "lesson": lesson,
             "earlier_lessons": in_force(case["lessons"], plan["project"], case["kind"], today)}

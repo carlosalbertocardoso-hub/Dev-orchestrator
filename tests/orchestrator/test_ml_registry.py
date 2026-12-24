@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from orchestrator import ml_contract, ml_data, ml_forecast, ml_registry as reg
 
@@ -116,6 +117,17 @@ class Registry(Base):
         broken["entries"][0].update(model=model, model_sha256=ml_contract.digest(model))
         broken["entries"][1]["reference_sha256"] = ml_contract.digest(model)
         self.refused("no_way_back", reg.promote, broken, 2, NOW)
+
+    def test_a_model_that_does_not_answer_is_never_proposed_nor_used(self):
+        with mock.patch.object(reg, "works", lambda model: model["name"] != "linear"):
+            entry = next(e for e in reg.register(reg.empty("synthetic-lab"), self.report, self.models, NOW)["entries"]
+                         if e["model"]["name"] == "linear")
+            self.assertEqual((entry["status"], entry["decision"]), ("rejected", "reject"))
+            self.assertIn("does_not_answer", entry["reasons"])
+            self.refused("candidate_does_not_answer", reg.promote, self.first, 2, NOW)
+        with mock.patch.object(reg, "works", lambda model: False):
+            self.refused("simple_rule_does_not_work", reg.register, reg.empty("synthetic-lab"), self.report,
+                         self.models, NOW)
 
     def test_a_refused_action_changes_nothing(self):
         before = copy.deepcopy(self.first)

@@ -64,3 +64,22 @@ Carga la página varias veces como un móvil modesto (procesador cuatro veces m�
 | `perf.inp` | No se puede medir sin uso real: siempre `unknown` | Aviso |
 
 Solo pasa o falla si todas las cargas coinciden; si unas cumplen y otras no, `unknown`. Los límites son los habituales y los puede cambiar el propietario. Son datos de laboratorio: no describen a los visitantes reales ni al servidor real.
+
+## Todo junto, según el tipo de proyecto
+
+```bash
+python3 -m orchestrator.quality docs/ejemplos/calidad/objetivo.json --markdown
+```
+
+Ejecuta los controles que permita el objetivo y los juzga con su perfil. Los campos están en la cabecera de `orchestrator/quality.py`. Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado.
+
+| Perfil | Obligatorio |
+|---|---|
+| `module` | Pruebas, secretos, diff leído, revisión |
+| `landing` | Lo anterior, accesibilidad, móvil, cabeceras, velocidad, indexación, formulario y aviso de privacidad |
+| `app` | Lo anterior, teclado, autenticación, copias y errores |
+| `health_landing`, `health_app` | El suyo y revisión profesional del contenido |
+
+Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Indexación, formulario, privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
+
+El informe no demuestra que la carpeta analizada sea la del commit de `code`. Pendiente de los encargos en cola: HTML básico, sitemap y registro con fecha y origen.

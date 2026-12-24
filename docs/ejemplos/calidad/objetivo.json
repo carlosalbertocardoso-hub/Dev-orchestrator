@@ -1,0 +1,7 @@
+{
+  "project": "ejemplo",
+  "profile": "landing",
+  "site": "web",
+  "max_bytes": 100000,
+  "headers": "cabeceras.json"
+}

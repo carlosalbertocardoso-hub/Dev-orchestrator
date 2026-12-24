@@ -1,0 +1,197 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [], \"counterevidence\": [], \"decision\": \"pending\"}",
+        "name": "none",
+        "stdout": [
+          "{\"id\": \"opp-1\", \"missing\": [\"counterevidence\"], \"strength\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"vendor\", \"claim\": \"c\"}, {\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"price\", \"claim\": \"c\"}, {\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"competitor\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "seller",
+        "stdout": [
+          "\"strength\": 0"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}, {\"url\": \"https://a.example/y\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "same-host",
+        "stdout": [
+          "\"strength\": 1"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}, {\"url\": \"https://b.example/y\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "two-hosts",
+        "stdout": [
+          "\"strength\": 2"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"paid_alternative\", \"claim\": \"c\"}, {\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"vendor\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "paid",
+        "stdout": [
+          "\"strength\": 3"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"repeat_payment\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "repeat",
+        "stdout": [
+          "\"strength\": 6"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"http://a.example\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "http",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-02-30\", \"kind\": \"complaint\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "date",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [], \"counterevidence\": [\"x\"], \"decision\": \"pending\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.opportunity",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/opportunity.py",
+    "tests/orchestrator/test_opportunity.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "opportunity.assess(card) takes a dict with exactly the keys id, segment, problem (non-blank strings), evidence (list), counterevidence (list of non-blank strings) and decision ('pending', 'discard' or 'experiment')",
+      "Each evidence item is a dict with exactly the keys url (starting with https:// and with a host), date (a real YYYY-MM-DD date), kind and claim (non-blank string); kind is one of complaint, competitor, price, official, vendor, paid_alternative, commitment, payment, repeat_payment; anything else raises ValueError",
+      "It returns a dict with exactly the keys id, strength, missing. strength is the highest level reached: 0 by default; 1 with a complaint; 2 with complaints on at least two different URL hosts; 3 with a paid_alternative; 4 with a commitment; 5 with a payment; 6 with a repeat_payment. competitor, price, official and vendor items never raise it",
+      "missing is ['counterevidence'] when counterevidence is empty, otherwise []",
+      "python3 -m orchestrator.opportunity FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'opportunity refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.opportunity, and cover accepted and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/opportunity.py",
+      "tests/orchestrator/test_opportunity.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/r-opportunity-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Growth phase. Opinions and seller self-promotion never count as demand.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/opportunity.py, tests/orchestrator/test_opportunity.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add an offline assessment of the evidence behind one business opportunity card",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "r-opportunity-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "r-opportunity-1"
+}

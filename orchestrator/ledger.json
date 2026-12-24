@@ -114,5 +114,45 @@
       "status": "passed",
       "total_tests": null
     }
+  },
+  {
+    "base_sha": "030a793c1ba4b0360da57842410d74083d85fe8b",
+    "comment_id": null,
+    "digest": "ba2c9cf9ef8275032640b26bc949eb55d8e59861eac94f739b569e027cd2433f",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/48",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51528990363,
+    "state": "verified",
+    "task_id": "d1-funnel-1",
+    "usage": {
+      "cache_read_tokens": 5674,
+      "cache_write_tokens": 7050,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.07359940000000001,
+      "duration_ms": 20148,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3797,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 91,
+      "files": [
+        "orchestrator/funnel.py",
+        "tests/orchestrator/test_funnel.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
   }
 ]

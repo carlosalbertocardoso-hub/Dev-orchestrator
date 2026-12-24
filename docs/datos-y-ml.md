@@ -84,3 +84,22 @@ El primer modelo en uso es siempre la regla sencilla. `register` repite la compa
 | Menos de 30 semanas de prueba | `unknown` |
 
 Nada se sustituye solo. `promote` comprueba antes que el modelo anterior sigue funcionando, para poder volver. Si los datos no son inventados exige la aprobación del propietario; el texto deja constancia, pero no prueba quién la dio. Se cuenta cuántas veces se ha mirado la misma prueba: muchas miradas acaban eligiendo por suerte. Los umbrales son propuestas pendientes de que las confirme el propietario.
+
+## Vigilancia del modelo en uso
+
+```bash
+python3 -m orchestrator.ml_monitor REGISTRO.json card.json rows.json
+```
+
+Recibe una versión más larga de la misma serie y mira solo las semanas posteriores a la prueba. Avisa y propone; no cambia nada ni reentrena.
+
+| Estado | Cuándo | Salida |
+|---|---|---:|
+| `normal`, `waiting` | Sin señales, o menos de 8 semanas con resultado | 0 |
+| `look` | Error de 1,25 veces el registrado, o cambios anuales poco habituales | 3 |
+| `degraded` | Error de 1,5 veces el registrado | 1 |
+| `bad_data` | Falta más del 20 % de las semanas | 1 |
+
+El diseño proponía avisar con 1,25. Medido con 300 series inventadas sin ningún cambio y 13 semanas, ese límite se pasa en el 21 % de los casos solo por azar; con 1,5 baja al 4 %. Una caída del 10 % se detecta como `degraded` en 298 de 300. Por eso 1,25 solo pide mirar. Con otras series los porcentajes serán distintos.
+
+Un resultado todavía desconocido se espera: no cuenta como acierto ni como error.

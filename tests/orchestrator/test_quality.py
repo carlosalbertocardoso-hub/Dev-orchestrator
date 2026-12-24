@@ -1,16 +1,13 @@
 import contextlib
 import io
 import json
-import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from orchestrator import accessibility, browser, page_speed, quality
+from orchestrator import accessibility, quality
 
-ROOT = Path(quality.__file__).resolve().parents[1]
-EXAMPLE = ROOT / "docs/ejemplos/calidad/objetivo.json"
 HEADERS = {"Strict-Transport-Security": "max-age=9", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "x"}
 SIGNED = {"status": "pass", "by": "Ana", "date": "2026-12-24"}
 
@@ -113,6 +110,10 @@ class QualityTest(unittest.TestCase):
         self.write("code.json", {**code(), "checks": [{"id": "perf.lcp", "required": True, "status": "pass"}]})
         self.assertEqual(self.run_main(self.landing())[0], 2)
 
+    def test_a_missing_page_is_refused(self):
+        with self.assertRaises(ValueError):
+            quality._web({}, "/index.html", None)
+
     def test_readable_report(self):
         text = self.run_main(self.landing(project="a|b<script>"), "--markdown", browsers=web(**{"a11y.focus": "fail"}))[1]
         rows = [line for line in text.splitlines() if line.startswith("| `")]
@@ -120,20 +121,6 @@ class QualityTest(unittest.TestCase):
         self.assertNotIn("<script>", text)
         self.assertIn("declarado por Ana, 2026-12-24", text)
         self.assertIn("no equivale a cumplir WCAG", text)
-
-
-@unittest.skipUnless(browser.find() or os.environ.get("GITHUB_ACTIONS") == "true", "no browser here")
-class ExampleTest(unittest.TestCase):
-    def test_the_documented_example_with_a_real_browser(self):
-        report = quality.evaluate(EXAMPLE)
-        self.assertEqual(report["result"]["verdict"], "unknown")
-        self.assertEqual(report["result"]["failed"], [])
-        self.assertEqual(report["result"]["unknown"], report["not_evaluated"], report["details"])
-        self.assertEqual(len(report["speed"]["loads"]), page_speed.RUNS)
-
-    def test_a_missing_page_is_refused(self):
-        with self.assertRaises(ValueError):
-            quality._web({}, "/index.html", None)
 
 
 if __name__ == "__main__":

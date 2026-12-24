@@ -71,7 +71,7 @@ class QualityTest(unittest.TestCase):
                 (self.folder / "web/index.html").write_bytes(page)
                 status, out, _ = self.run_main(self.landing())
                 # The browser already judges language and title after the scripts have run.
-                self.assertEqual((status, json.loads(out)["result"]["advisory"]), (0, warned))
+                self.assertEqual((status, json.loads(out)["result"]["advisory"]), (0, ["headers.referrer", *warned]))
 
     def test_one_failure_is_never_offset(self):
         cases = [{"browsers": web(**{"a11y.contrast": "fail"})}, {"browsers": web(**{"perf.lcp": "fail"})}]

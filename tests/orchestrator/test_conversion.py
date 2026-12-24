@@ -27,6 +27,8 @@ CASES = {
         "cro.form_works": FAIL, "analytics.event_once": UNKNOWN, "analytics.no_personal_data": UNKNOWN}),
     "no_event": (GOOD.replace("dataLayer.push(", "void ("), {"analytics.event_once": FAIL}),
     "twice": (GOOD.replace("if (sent) return;", ""), {"analytics.event_once": FAIL}),
+    # Both clicks land before the answer, so what the page allows after it cannot change the count.
+    "again_after_answer": (GOOD.replace("/*DONE*/", "sent = false;"), {}),
     "on_load": (GOOD.replace("/*LOAD*/", "dataLayer.push({event: 'lead'})"), {"analytics.event_once": FAIL}),
     "mail_in_event": (GOOD.replace("kind: t.value.length", "who: e.target.e.value"), {"analytics.no_personal_data": FAIL}),
     "name_in_event": (GOOD.replace("kind: t.value.length", "who: e.target.n.value.toUpperCase()"),

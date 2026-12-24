@@ -51,10 +51,18 @@ def _click(view, selector, times=1):
     place = view.evaluate(_PLACE % json.dumps(selector))
     if place is None:
         return False
-    for count in range(1, times + 1):
-        for kind in ("mousePressed", "mouseReleased"):
-            view.send("Input.dispatchMouseEvent", {"type": kind, "x": place[0], "y": place[1], "button": "left",
-                                                   "clickCount": count})
+    if times > 1:
+        # Every click takes effect before the server answers. Otherwise luck decides what the second one finds.
+        view.browser.answering.clear()
+    try:
+        for count in range(1, times + 1):
+            for kind in ("mousePressed", "mouseReleased"):
+                view.send("Input.dispatchMouseEvent", {"type": kind, "x": place[0], "y": place[1], "button": "left",
+                                                       "clickCount": count})
+        if times > 1:
+            time.sleep(0.3)  # a click is acknowledged before the form it sends has left
+    finally:
+        view.browser.answering.set()
     return True
 
 

@@ -104,7 +104,7 @@ Forma parte del informe único cuando el objetivo indica `address`, la direcció
 
 ## Formulario y medición
 
-Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás.
+Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás. En el doble clic, los dos llegan antes de la respuesta.
 
 | Comprobación | Falla cuando |
 |---|---|

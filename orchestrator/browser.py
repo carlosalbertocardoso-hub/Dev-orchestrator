@@ -22,6 +22,7 @@ from urllib.parse import unquote, urlsplit
 
 NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
 START_TIMEOUT = 60  # a busy machine may need long to start Chrome; that says nothing about the page
+HOLD = 5  # at most this long is an answer held back
 MAX_FILES, MAX_BYTES = 500, 50_000_000
 MOBILE = {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": True}
 DESKTOP = {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False}
@@ -59,13 +60,14 @@ def read_site(folder):
     return site
 
 
-def _server(site):
+def _server(site, answering):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
         def do_POST(self):
             """A form is answered as if it had been received; nothing is stored or sent on."""
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            answering.wait(HOLD)
             if unquote(urlsplit(self.path).path) in site:
                 return self.do_GET()
             self.send_response(200)
@@ -75,6 +77,7 @@ def _server(site):
             self.wfile.write(b'{"ok": true}')
 
         def do_GET(self):
+            answering.wait(HOLD)
             path = unquote(urlsplit(self.path).path)
             path += "index.html" if path.endswith("/") else ""
             body = site.get(path)
@@ -102,6 +105,8 @@ class Browser:
 
     def __init__(self, site, executable=None, timeout=30):
         self.site, self.timeout = site, timeout
+        self.answering = threading.Event()  # cleared for a moment, it makes the local server slow to answer
+        self.answering.set()
         self.executable = executable or find()
         self.next_id, self.replies, self.events, self.buffer = 0, {}, [], b""
         self.process = self.server = self.profile = None
@@ -119,7 +124,7 @@ class Browser:
         return self
 
     def _start(self):
-        self.server = _server(self.site)
+        self.server = _server(self.site, self.answering)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         port = self.server.server_address[1]
         self.origin = f"http://127.0.0.1:{port}"

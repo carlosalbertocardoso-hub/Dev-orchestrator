@@ -1,0 +1,21 @@
+{
+ "experiment_id": "demand-001",
+ "purpose": "Forecast weekly requests four weeks ahead on an invented series",
+ "project": "synthetic-lab",
+ "dataset": "synthetic-demand@1",
+ "features": ["trend", "season_sin", "season_cos", "lag_4"],
+ "horizon": 4,
+ "season": 52,
+ "split": {"kind": "temporal", "train_end": 130, "validation_end": 156, "test_end": 208},
+ "seed": 42,
+ "models": [
+  {"name": "same_week_last_year", "family": "seasonal_naive", "role": "baseline", "params": {}},
+  {"name": "linear", "family": "linear", "role": "candidate", "params": {"ridge": [0.1, 1, 10]}},
+  {"name": "average", "family": "train_mean", "role": "candidate", "params": {}}
+ ],
+ "metrics": {"primary": "mae", "secondary": ["rmse", "bias"]},
+ "promotion": {"min_relative_gain": 0.05, "max_segment_regression": 0.10, "min_test_observations": 30},
+ "compute": "cpu",
+ "max_seconds": 120,
+ "incremental_cost_eur": 0
+}

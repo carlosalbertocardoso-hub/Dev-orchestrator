@@ -6,7 +6,7 @@
 - Prioridad económica: iClínicas. Solo investigación comercial y medición, sin tocar su repo. Hasta 06/01/2027: lista de 30 clínicas, 10 diagnósticos públicos y contactos existentes, entregados privadamente al propietario. Desde 07/01, prospección solo autorizada; evaluación 31/01. No contactar ni fijar precios.
 
 ## Autorización (mandato 23/12/2026)
-En Dev-orchestrator, el propietario autoriza ramas, commits, PR draft, comentarios y revisión Codex. No fusionar, desplegar, gastar, despachar por la issue #19, instalar, modificar permisos o secretos ni tocar otros repos. No crear un repositorio ejecutor sin autorización aparte. Mantener #34 retenida; no duplicar el trabajo de #37 y #38. D1 exige separar el ejecutor privilegiado: diseño aprobado como estudio, no implantación. D3 aplazada.
+En Dev-orchestrator, el propietario autoriza ramas, commits, PR draft, comentarios y revisión Codex. No fusionar, desplegar, gastar, despachar por la issue #19, instalar, modificar permisos o secretos ni tocar otros repos. El propietario creó `dvs-executor` el 24/12/2026: ningún agente debe acceder a él, conectarlo ni pedir sus credenciales. Mantener #34 retenida; no duplicar el trabajo de #37 y #38. D1 exige separar el ejecutor privilegiado: autorizado preparar el código en este repositorio (24/12/2026); instalarlo y ejecutarlo requieren autorización aparte ([estado](docs/d1-ejecutor.md)). D3 aplazada.
 
 ## Desarrollo y aceptación
 - Preferir cambios acotados, reutilizar contratos existentes, pruebas proporcionales y coste incremental cero. Sin motores nuevos ni refactors ajenos.

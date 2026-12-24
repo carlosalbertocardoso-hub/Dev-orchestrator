@@ -1,6 +1,6 @@
 # Despacho de una tarea aprobada
 
-Estado: **tres despachos históricos acreditados; suspendido para nuevas ejecuciones**. El propietario ha ordenado separar secretos y workflow en un ejecutor privilegiado (D1); solo diseño, sin crear el repo ni restaurar secretos aquí. No armar, despachar ni aplicar la configuración histórica siguiente sin autorización específica. [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS delimitan el mandato vigente. El puente Cloud sigue inactivo; prueba nativa aplazada.
+Estado: **tres despachos históricos acreditados; suspendido para nuevas ejecuciones**. El propietario ha ordenado separar secretos y workflow en un ejecutor privilegiado (D1): código preparado y sin instalar, ver [d1-ejecutor.md](d1-ejecutor.md). No restaurar secretos aquí. No armar, despachar ni aplicar la configuración histórica siguiente sin autorización específica. [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS delimitan el mandato vigente. El puente Cloud sigue inactivo; prueba nativa aplazada.
 
 Piezas: `.github/workflows/orch-dispatch.yml`, `.github/pilot/dispatch.py` (reutiliza `phase_2e.py` sin editarlo) y un manifest por tarea en `.github/pilot/tasks/`.
 

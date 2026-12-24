@@ -1,6 +1,8 @@
-# D1 — diseño del ejecutor privado (no implementado)
+# D1 — ejecutor privado (código preparado, sin instalar)
 
-Fecha: 2026-12-24. Base: 71631c95f2a0a8906901c4027e2b387ed7dcdb23. Solo diseño; no autoriza crear infraestructura ni reactivar dispatch. La ruta histórica de [dispatch](dispatch.md) queda suspendida. Reutilizar TaskSpec, manifest, preflight, ledger, dispatcher, verificador y materialize; no construir otro motor.
+**Estado 2026-12-24:** el propietario ha creado `dvs-executor` (privado) y ha autorizado preparar el código. Existe la plantilla y sus pruebas sintéticas; **no está instalada, no tiene credenciales y nunca se ha ejecutado**. El despacho sigue suspendido. Instalación: [al final](#instalación-solo-el-propietario).
+
+Fecha del diseño: 2026-12-24. Base: 71631c95f2a0a8906901c4027e2b387ed7dcdb23. No autoriza instalar ni reactivar dispatch. La ruta histórica de [dispatch](dispatch.md) queda suspendida. Reutilizar TaskSpec, manifest, preflight, ledger, dispatcher, verificador y materialize; no construir otro motor.
 
 ## Frontera de confianza
 
@@ -50,6 +52,60 @@ Diseño sin infraestructura nueva. Objetivo de operación: 0 € incremental, no
 | Interrupción entre reserva, generación y retorno | Conciliación sin segunda invocación ni PR duplicada |
 | Cuota desconocida o límite de gasto no acreditado | Bloqueo antes de ejecución |
 
-Registrar fecha, identidad efectiva, SHA de control, recibos y resultado esperado/observado sin secretos. Un 404 aislado no demuestra ausencia de acceso por todas las identidades. Las pruebas deben repetirse tras cambios de permisos. Riesgo residual: compromiso del propietario, proveedor, cliente confiable o aislamiento; no afirmar inaccesibilidad absoluta. D1 permanece diseño hasta autorización y evidencia.
+Registrar fecha, identidad efectiva, SHA de control, recibos y resultado esperado/observado sin secretos. Un 404 aislado no demuestra ausencia de acceso por todas las identidades. Las pruebas deben repetirse tras cambios de permisos. Riesgo residual: compromiso del propietario, proveedor, cliente confiable o aislamiento; no afirmar inaccesibilidad absoluta. D1 no está operativo hasta autorización y evidencia.
+
+## Qué hay construido
+
+| Pieza | Función |
+|---|---|
+| `executor/execute.yml` | Plantilla del workflow. Aquí está inactiva (fuera de `.github/workflows`) y con `CONTROL_SHA` a ceros |
+| `.github/pilot/executor.py` | Puerta manual y paquete de retorno; el resto lo hace `dispatch.py` sin cambios |
+| `tests/pilot/test_executor.py` | Rechazos, reparto de credenciales y recorrido completo con un modelo simulado |
+
+| Trabajo | Credencial | Qué hace |
+|---|---|---|
+| `prepare` | App de solo lectura | descarga el control por SHA, valida y empaqueta; revoca cada token |
+| `reserve` | token propio con escritura en el ejecutor | crea dos etiquetas (`attempt/ID`, `digest/DIGEST`); si alguna existe, se detiene |
+| `propose` | OAuth de Claude | solo recibe los archivos de contexto, no el repositorio |
+| `verify` | ninguna | prueba el código en un contenedor sin red |
+| `package` | ninguna | genera `return.txt`, también si falló |
+
+Diferencias con el diseño anterior, para revisar:
+- El propietario copia **un archivo**, no todo el control: el resto se descarga del commit fijado en `CONTROL_SHA`. El manifest se lee de `main`, pero solo se acepta si coincide con el digest que el propietario escribe.
+- La App necesita lectura también sobre `Dev-orchestrator`. No debe instalarse en `dvs-executor`.
+- El código del repositorio destino queda un día como artefacto dentro del ejecutor privado.
+- La cuota y el bloqueo de cargos no se pueden medir: el propietario los declara con una casilla. Es una declaración, no una comprobación.
+
+## Instalación (solo el propietario)
+
+**No empezar hasta fusionar la PR y completar la comprobación de accesos.** Repetir esa comprobación tras cualquier cambio de permisos.
+
+1. Accesos: ninguna app ni token de agente alcanza `dvs-executor`. Comprobado el 2026-12-24: no figura en la lista de Claude, y la App de OpenAI (única, también la de Codex) está limitada a tres repositorios y recibió 404. Pendiente: tokens personales y demás apps. No acredita denegación de escritura.
+2. GitHub App de solo lectura (`Contents: Read-only`), instalada solo en `Dev-orchestrator` y en los repositorios destino autorizados.
+3. En `dvs-executor`, crear `.github/workflows/execute.yml` con la plantilla y sustituir `CONTROL_SHA` por el commit completo y revisado de `main`.
+4. En `dvs-executor` → Settings → Secrets and variables → Actions: variable `ORCH_APP_CLIENT_ID`, secretos `ORCH_APP_PRIVATE_KEY` y `CLAUDE_CODE_OAUTH_TOKEN`. Nunca en `Dev-orchestrator` ni en un chat.
+5. Límite de gasto de Actions a 0 y uso extra de Claude desactivado.
+
+## Uso, tras autorizar la primera prueba sintética
+
+1. Manifest preparado y fusionado como siempre; revisar su contenido y su digest.
+2. `dvs-executor` → Actions → *Execute one approved task* → Run workflow, con ID, digest y la casilla.
+3. Descargar `return-ID`, comparar su SHA-256 con el del resumen del run y entregarlo por canal privado. Contiene el código verificado y consumos, no logs.
+4. El coordinador lo lee con los comandos existentes:
+
+```bash
+python3 -m orchestrator.ledger ingest return.txt
+python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --log return.txt
+```
+
+Un ID o digest reservado no se repite, aunque el run falle. No borrar las etiquetas ni usar «Re-run».
+
+## Sin acreditar
+
+- Ningún run real: descarga con la App, artefactos entre trabajos, arranque de Claude sin permisos en `GITHUB_TOKEN` y creación de etiquetas.
+- `main` de `dvs-executor` no admite reglas de protección con el plan actual; la barrera es que nadie más tenga acceso.
+- El hash detecta un archivo dañado, pero no autentica por sí solo su origen: el propietario debe descargarlo del run.
+- El resultado de las pruebas se genera junto al código evaluado y puede falsearse; la revisión del diff sigue siendo obligatoria ([detalle](dispatch.md#aislamiento-de-la-verificación)).
+- El workflow histórico `orch-dispatch.yml` sigue en este repositorio, suspendido. Retirarlo exige otra decisión.
 
 Fuentes consultadas 2026-12-24: [seguridad GitHub Actions](https://docs.github.com/en/actions/reference/security/secure-use), [facturación Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [referencia interna](dispatch.md). La experiencia comunitaria de [sobrecostes](https://www.reddit.com/r/EntrepreneurRideAlong/comments/1yndr29/a_reminder_to_set_a_budget_on_github_actions/) es anecdótica, no prueba de nuestra facturación.

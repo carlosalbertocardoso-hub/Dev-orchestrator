@@ -1,0 +1,272 @@
+# TEMPLATE. Inactive here: only the owner installs it, as .github/workflows/execute.yml of the
+# private executor repository, after replacing CONTROL_SHA. See docs/d1-ejecutor.md.
+name: Execute one approved task
+run-name: "${{ inputs.task_id }} ${{ inputs.digest }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: Task ID
+        required: true
+        type: string
+      digest:
+        description: SHA-256 of the manifest you reviewed
+        required: true
+        type: string
+      quota_checked:
+        description: I checked that GitHub and Claude cannot charge extra and that quota is left
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: executor
+  cancel-in-progress: false
+
+env:
+  # Reviewed commit of Dev-orchestrator. All zeros: nothing runs.
+  CONTROL_SHA: "0000000000000000000000000000000000000000"
+  MODEL: claude-sonnet-5-6
+  EFFORT: medium
+  TASK_ID: ${{ inputs.task_id }}
+  TASK_DIGEST: ${{ inputs.digest }}
+
+jobs:
+  # Holds the read-only App key. No Claude credential, no generated code.
+  prepare:
+    if: >-
+      github.repository == 'carlosalbertocardoso-hub/dvs-executor' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '266440676' &&
+      github.run_attempt == 1 &&
+      inputs.quota_checked
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      base_sha: ${{ steps.gate.outputs.base_sha }}
+      max_turns: ${{ steps.gate.outputs.max_turns }}
+      event: ${{ steps.gate.outputs.event }}
+      agent_sha256: ${{ steps.pack.outputs.agent_sha256 }}
+      verify_sha256: ${{ steps.pack.outputs.verify_sha256 }}
+    steps:
+      - name: Refuse an unset control commit
+        run: |
+          [[ "$CONTROL_SHA" =~ ^[0-9a-f]{40}$ && ! "$CONTROL_SHA" =~ ^0+$ ]]
+      - name: Mint a read-only token for the control code
+        id: control
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.ORCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ORCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Dev-orchestrator
+          permission-contents: read
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: carlosalbertocardoso-hub/Dev-orchestrator
+          token: ${{ steps.control.outputs.token }}
+          ref: ${{ env.CONTROL_SHA }}
+          path: control
+          persist-credentials: false
+      # Data only: the manifest is accepted by the digest the owner typed, never by its branch.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: carlosalbertocardoso-hub/Dev-orchestrator
+          token: ${{ steps.control.outputs.token }}
+          ref: main
+          path: proposed
+          sparse-checkout: .github/pilot/tasks
+          persist-credentials: false
+      - name: Revoke the control token
+        if: always() && steps.control.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.control.outputs.token }}
+        run: gh api -X DELETE installation/token
+      - name: Check approval, manifest and policy
+        id: gate
+        run: |
+          test "$(git -C control rev-parse HEAD)" = "$CONTROL_SHA"
+          rm -rf control/.git
+          mv control "$RUNNER_TEMP/trusted"
+          python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" gate proposed/.github/pilot/tasks "$RUNNER_TEMP/trusted"
+      - name: Mint a read-only token for the task's repository
+        id: target
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.ORCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ORCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.gate.outputs.repo_name }}
+          permission-contents: read
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: ${{ steps.gate.outputs.repository }}
+          token: ${{ steps.target.outputs.token }}
+          ref: ${{ steps.gate.outputs.base_sha }}
+          path: repo
+          persist-credentials: false
+      - name: Revoke the repository token
+        if: always() && steps.target.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.target.outputs.token }}
+        run: gh api -X DELETE installation/token
+      # The agent's package has the named context files, never the whole repository.
+      - name: Compile the prompt and pack the inputs
+        id: pack
+        run: |
+          python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" prepare repo "$RUNNER_TEMP/trusted"
+          mkdir "$RUNNER_TEMP/out"
+          tar -cf "$RUNNER_TEMP/out/agent.tar" -C "$RUNNER_TEMP" trusted agent-view prompt.md
+          tar -cf "$RUNNER_TEMP/out/verify.tar" -C "$RUNNER_TEMP" trusted -C "$GITHUB_WORKSPACE" repo
+          for name in agent verify; do
+            echo "${name}_sha256=$(sha256sum "$RUNNER_TEMP/out/$name.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: agent
+          path: ${{ runner.temp }}/out/agent.tar
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: verify
+          path: ${{ runner.temp }}/out/verify.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  # No secret, no third-party code. Creating a ref is atomic, so one task or digest starts once.
+  reserve:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: write
+    steps:
+      - name: Reserve the task and the digest for good
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          for ref in "attempt/$TASK_ID" "digest/$TASK_DIGEST"; do
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$ref" -f "sha=$GITHUB_SHA" --silent
+          done
+
+  # The only job with the Claude credential. No App key; generated code is never executed here.
+  propose:
+    needs: [prepare, reserve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      proposal: ${{ steps.evidence.outputs.proposal }}
+      proposal_sha256: ${{ steps.evidence.outputs.proposal_sha256 }}
+      evidence: ${{ steps.evidence.outputs.evidence }}
+    steps:
+      - name: Refuse re-runs and debug logging
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "${RUNNER_DEBUG:-0}" != 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: agent
+          path: ${{ runner.temp }}/in
+      - name: Unpack the checked inputs
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.agent_sha256 }}
+        run: |
+          echo "$EXPECTED  $RUNNER_TEMP/in/agent.tar" | sha256sum --check --strict
+          tar -xf "$RUNNER_TEMP/in/agent.tar" -C "$RUNNER_TEMP"
+      - name: Claude proposes the files as data
+        id: claude
+        timeout-minutes: 8
+        uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          CLAUDE_WORKING_DIR: ${{ runner.temp }}/agent-view
+          # Background work uses the same model, so only one model may appear.
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ env.MODEL }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          show_full_output: "false"
+          settings: '{"permissions":{"blockReadsOutsideWorkingDirectories":true}}'
+          prompt_file: ${{ runner.temp }}/prompt.md
+          claude_args: |
+            --model ${{ env.MODEL }}
+            --effort ${{ env.EFFORT }}
+            --max-turns ${{ needs.prepare.outputs.max_turns }}
+            --max-budget-usd 1.00
+            --tools "Read"
+            --disallowedTools "mcp__*" "Read(//proc/**)"
+            --permission-mode dontAsk
+            --setting-sources user
+            --strict-mcp-config
+            --disable-slash-commands
+            --no-session-persistence
+            --json-schema '{"type":"object","additionalProperties":false,"required":["files"],"properties":{"files":{"type":"array","minItems":1,"maxItems":2,"items":{"type":"object","additionalProperties":false,"required":["path"],"properties":{"path":{"type":"string","maxLength":200},"content":{"type":"string","maxLength":20000},"edits":{"type":"array","minItems":1,"maxItems":20,"items":{"type":"object","additionalProperties":false,"required":["old","new"],"properties":{"old":{"type":"string","minLength":1,"maxLength":4000},"new":{"type":"string","maxLength":8000}}}}}}}}}'
+      - name: Evidence and proposal validation
+        id: evidence
+        if: always() && steps.claude.outcome != 'skipped'
+        env:
+          CLAUDE_OUTCOME: ${{ steps.claude.outcome }}
+        run: python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" evidence "$RUNNER_TEMP/trusted"
+
+  # No secret and no token. Generated code runs only inside a probed container.
+  verify:
+    needs: [prepare, propose]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      verification: ${{ steps.verify.outputs.verification }}
+    steps:
+      - name: Refuse re-runs
+        run: test "$GITHUB_RUN_ATTEMPT" = 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: verify
+          path: ${{ runner.temp }}/in
+      - name: Unpack the checked inputs
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.verify_sha256 }}
+        run: |
+          echo "$EXPECTED  $RUNNER_TEMP/in/verify.tar" | sha256sum --check --strict
+          tar -xf "$RUNNER_TEMP/in/verify.tar" -C "$RUNNER_TEMP"
+      - name: Verify the proposal in isolation
+        id: verify
+        env:
+          PROPOSAL: ${{ needs.propose.outputs.proposal }}
+          PROPOSAL_SHA256: ${{ needs.propose.outputs.proposal_sha256 }}
+        run: python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" verify "$RUNNER_TEMP/repo" "$RUNNER_TEMP/trusted"
+
+  # No secret. Runs after a failure too, so an attempt always leaves a receipt.
+  package:
+    needs: [prepare, reserve, propose, verify]
+    if: always() && needs.reserve.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Refuse re-runs
+        run: test "$GITHUB_RUN_ATTEMPT" = 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: agent
+          path: ${{ runner.temp }}/in
+      - name: Unpack the checked inputs
+        env:
+          EXPECTED: ${{ needs.prepare.outputs.agent_sha256 }}
+        run: |
+          echo "$EXPECTED  $RUNNER_TEMP/in/agent.tar" | sha256sum --check --strict
+          tar -xf "$RUNNER_TEMP/in/agent.tar" -C "$RUNNER_TEMP"
+      - name: Build the sanitized return package
+        env:
+          PILOT_EVENT: ${{ needs.prepare.outputs.event }}
+          PILOT_EVIDENCE: ${{ needs.propose.outputs.evidence }}
+          PILOT_VERIFICATION: ${{ needs.verify.outputs.verification }}
+          PROPOSAL: ${{ needs.propose.outputs.proposal }}
+        run: python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" package "$RUNNER_TEMP/trusted" "$RUNNER_TEMP/return.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: return-${{ inputs.task_id }}
+          path: ${{ runner.temp }}/return.txt
+          if-no-files-found: error
+          retention-days: 14

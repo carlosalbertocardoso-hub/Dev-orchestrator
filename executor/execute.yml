@@ -82,6 +82,15 @@ jobs:
           ref: dvs-queue
           path: proposed
           persist-credentials: false
+      # Its history shows whether a task starts from something already merged. Never executed.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: carlosalbertocardoso-hub/Dev-orchestrator
+          token: ${{ steps.control.outputs.token }}
+          ref: main
+          path: merged
+          fetch-depth: 0
+          persist-credentials: false
       - name: Revoke the control token
         if: always() && steps.control.outputs.token != ''
         env:
@@ -97,7 +106,7 @@ jobs:
           test "$(git -C control rev-parse HEAD)" = "$CONTROL_SHA"
           rm -rf control/.git
           mv control "$RUNNER_TEMP/trusted"
-          python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" gate proposed/tasks "$RUNNER_TEMP/trusted" "$RUNNER_TEMP/refs"
+          python3 -I -B "$RUNNER_TEMP/trusted/.github/pilot/executor.py" gate proposed/tasks "$RUNNER_TEMP/trusted" merged "$RUNNER_TEMP/refs"
       - name: Mint a read-only token for the task's repository
         id: target
         if: steps.gate.outputs.task_id != ''

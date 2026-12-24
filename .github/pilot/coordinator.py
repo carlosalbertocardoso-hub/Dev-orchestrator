@@ -364,8 +364,8 @@ def recover_failed(records, rows, directory):
 
 # --- queue ------------------------------------------------------------------
 
-def enqueue(path, records, now=None, send=None):
-    """Check what the executor will check, then add one new file to the queue branch."""
+def enqueue(path, records, now=None, send=None, clone=ROOT):
+    """Check what the executor will check (fetch origin/main first), then add one file to the queue."""
     import base64
     import executor
     now, path = now or datetime.datetime.now(datetime.timezone.utc), Path(path)
@@ -373,6 +373,7 @@ def enqueue(path, records, now=None, send=None):
     _, spec, manifest = executor.check_task(path.stem, sha256(raw).hexdigest(), str(path.parent), str(ROOT),
                                             now, records)
     executor.check_automatic(spec)
+    executor.check_sources(manifest, str(clone))
     body = json.dumps({"message": f"Queue {spec.task_id}", "branch": executor.QUEUE,
                        "content": base64.b64encode(raw).decode()})
     command = ["gh", "api", "-X", "PUT", f"repos/{ledger.REPOSITORY}/contents/tasks/{spec.task_id}.json",

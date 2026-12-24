@@ -123,7 +123,9 @@ class GateTests(unittest.TestCase):
     def queue(self, reserved=(), now=NOW, recorded=()):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            found = executor.from_queue(str(self.tasks), str(ROOT), now, recorded, reserved)
+            # The repository checks have their own tests below, on a real clone.
+            with patch.object(executor, "check_sources"):
+                found = executor.from_queue(str(self.tasks), str(ROOT), "unused", now, recorded, reserved)
         return found and found[0]["pilot_id"], out.getvalue()
 
     def test_the_schedule_needs_the_owners_switch(self):
@@ -174,7 +176,9 @@ class GateTests(unittest.TestCase):
     def test_enqueue_applies_the_same_rules_before_writing(self):
         sent = []
         path = self.tasks / f"{TASK}.json"
-        coordinator.enqueue(path, [], NOW, lambda command, body: sent.append((command, json.loads(body))))
+        with patch.object(executor, "check_sources") as sources:
+            coordinator.enqueue(path, [], NOW, lambda command, body: sent.append((command, json.loads(body))))
+        sources.assert_called_once()
         command, body = sent[0]
         self.assertTrue(command[4].endswith(f"/contents/tasks/{TASK}.json"))
         self.assertEqual((body["branch"], base64.b64decode(body["content"])), ("dvs-queue", path.read_bytes()))
@@ -229,6 +233,7 @@ class JourneyTests(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("add", ".")
         self.git("commit", "-qm", "base")
+        subprocess.run(["git", "clone", "-q", str(self.repo), str(self.dir / "merged")], check=True)
         ignore = shutil.ignore_patterns("__pycache__")
         shutil.copytree(ROOT / ".github", self.trusted / ".github", ignore=ignore)
         shutil.copytree(ROOT / "orchestrator", self.trusted / "orchestrator", ignore=ignore)
@@ -238,6 +243,7 @@ class JourneyTests(unittest.TestCase):
         raw = json.dumps(self.manifest).encode()
         tasks.mkdir()
         (tasks / f"{TASK}.json").write_bytes(raw)
+        self.tasks = tasks
         self.digest = dispatch.sha256(raw)
         (self.dir / "event.json").write_text(json.dumps(event(self.digest)))
         (self.dir / "refs").write_text("")
@@ -300,7 +306,7 @@ class JourneyTests(unittest.TestCase):
         return dict(line.split("=", 1) for line in output.read_text().splitlines())["verification"]
 
     def run_task(self, code=CODE):
-        self.event = self.step("gate", "proposed", self.trusted, "refs")["event"]
+        self.event = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
         self.step("prepare", "repo", self.trusted)
         self.trace(code)
         proposal = self.step("evidence", self.trusted)
@@ -337,16 +343,19 @@ class JourneyTests(unittest.TestCase):
         leak = dict(json.loads(records["PILOT_EVIDENCE"]), note="ghp_" + "a" * 30)  # synthetic canary
         refused({}, PILOT_EVIDENCE=json.dumps(leak))
 
+    def deliver_setup(self, remote, clone):
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.repo), str(remote)], check=True)
+        subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+        (self.dir / "github").mkdir()
+        (self.dir / "bin").mkdir()
+        (self.dir / "bin/gh").write_text(FAKE_GH)
+        (self.dir / "bin/gh").chmod(0o755)
+
     def deliver(self, code=0, **env):
         """The deliver step against a local bare remote and a fake gh."""
         remote, clone, store = self.dir / "remote.git", self.dir / "clone", self.dir / "github"
         if not remote.exists():
-            subprocess.run(["git", "clone", "-q", "--bare", str(self.repo), str(remote)], check=True)
-            subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
-            store.mkdir()
-            (self.dir / "bin").mkdir()
-            (self.dir / "bin/gh").write_text(FAKE_GH)
-            (self.dir / "bin/gh").chmod(0o755)
+            self.deliver_setup(remote, clone)
         text = (self.dir / "return.txt").read_bytes()
         names = {f"GIT_{who}_{what}": "t@example.invalid" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
         self.step("deliver", self.trusted, clone, self.dir / "return.txt", code=code, FAKE_GITHUB=str(store),
@@ -373,10 +382,58 @@ class JourneyTests(unittest.TestCase):
         refs, store = self.deliver(code=1, RETURN_SHA256="0" * 64)
         self.assertEqual((list(refs), (store / "calls").exists()), (["refs/heads/main"], False))
 
+    def unmerged(self):
+        """A commit with a third, unverified file that is on a branch but not on main."""
+        self.git("checkout", "-q", "-b", "side")
+        (self.repo / "orchestrator/extra.py").write_text("EXTRA = 1\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "not reviewed")
+        commit = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "main")
+        subprocess.run(["git", "-C", str(self.dir / "merged"), "fetch", "-q"], check=True)
+        return commit
+
+    def test_the_queue_skips_tasks_that_do_not_match_the_repository(self):
+        good, context = self.manifest, dict(self.manifest["context_files"])
+        bad = {"a-unmerged": {"base": self.unmerged()}, "b-unknown": {"base": "a" * 40},
+               "c-context": {"context": {p: "b" * 64 for p in context}},
+               "d-missing": {"context": {"orchestrator/none.py": "b" * 64}},
+               "e-exists": {"output": "orchestrator/__init__.py"}}
+        for name, change in bad.items():
+            manifest = copy.deepcopy(good)
+            manifest["task_id"] = manifest["spec"]["task_id"] = name
+            manifest["spec"]["base_sha"] = change.get("base", good["spec"]["base_sha"])
+            manifest["context_files"] = change.get("context", context)
+            if "output" in change:
+                manifest["output_files"][0] = change["output"]
+                manifest["spec"]["allowed_paths"] = manifest["output_files"]
+            (self.tasks / f"{name}.json").write_text(json.dumps(manifest))
+        (self.dir / "event.json").write_text("{}")
+        found = self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
+                          AUTO_ENABLED="true")
+        self.assertEqual(found["task_id"], TASK)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            executor.from_queue(str(self.tasks), str(ROOT), str(self.dir / "merged"),
+                                datetime.datetime.now(datetime.timezone.utc), [], [])
+        self.assertEqual([line.split(": ")[1] for line in out.getvalue().splitlines()],
+                         ["base_not_in_main"] * 2 + ["context_mismatch"] * 2 + ["file_exists"])
+
+    def test_delivery_refuses_a_base_that_is_not_in_main(self):
+        self.run_task()
+        remote, clone = self.dir / "remote.git", self.dir / "clone"
+        self.deliver_setup(remote, clone)
+        orphan = subprocess.check_output(["git", "-C", str(remote), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                          "commit-tree", "main^{tree}", "-m", "rewritten"], text=True).strip()
+        subprocess.run(["git", "-C", str(remote), "update-ref", "refs/heads/main", orphan], check=True)
+        subprocess.run(["git", "-C", str(clone), "fetch", "-q"], check=True)
+        refs, store = self.deliver(code=1)
+        self.assertEqual((list(refs), (store / "pull.json").exists()), (["refs/heads/main"], False))
+
     def test_an_empty_queue_ends_quietly(self):
         (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\n")
         (self.dir / "event.json").write_text("{}")
-        self.assertEqual(self.step("gate", "proposed", self.trusted, "refs", GITHUB_EVENT_NAME="schedule",
+        self.assertEqual(self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
                                    AUTO_ENABLED="true"), {})
 
     def test_a_failed_check_returns_a_receipt_without_code(self):
@@ -388,7 +445,7 @@ class JourneyTests(unittest.TestCase):
         self.assertNotIn("PILOT_PATCH", text)
 
     def test_a_lost_run_stays_ambiguous_and_is_never_offered_again(self):
-        started = self.step("gate", "proposed", self.trusted, "refs")["event"]
+        started = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
         self.step("package", self.trusted, self.dir / "return.txt", PILOT_EVENT=started)
         record = ledger.parse((self.dir / "return.txt").read_text())
         self.assertEqual(record["state"], "accepted")
@@ -428,7 +485,7 @@ class TemplateTests(unittest.TestCase):
         minted = [s["with"] for s in self.jobs["deliver"]["steps"] if s.get("id") == "write"]
         self.assertEqual([w["repositories"] for w in minted], ["Dev-orchestrator"])
         self.assertEqual(self.text.count("-X DELETE installation/token"), 3)
-        self.assertEqual(self.text.count("persist-credentials: false"), 3)
+        self.assertEqual(self.text.count("persist-credentials: false"), 4)
 
     def test_nothing_is_spent_before_the_reservation(self):
         self.assertEqual(self.jobs["propose"]["needs"], ["prepare", "reserve"])

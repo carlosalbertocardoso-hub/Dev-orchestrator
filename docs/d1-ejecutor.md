@@ -63,7 +63,7 @@ python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # lo deja en la 
 ```
 
 1. Cada dos horas, el ejecutor lee `dvs-queue:tasks/` y toma el primer encargo válido. Los no válidos se anotan y se saltan.
-2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, un intento por ID y digest, tres encargos al día y pausa hasta el día siguiente tras dos fallos.
+2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, base ya fusionada en `main`, contexto y originales que coinciden, un intento por ID y digest, tres encargos al día y pausa hasta el día siguiente tras dos fallos.
 3. Verifica como siempre y guarda el recibo en `dvs-queue:results/ID.txt`, también si falla.
 4. Si está verificado, sube `orch/ID`, abre la PR en borrador y pide la revisión de Codex. No fusiona.
 

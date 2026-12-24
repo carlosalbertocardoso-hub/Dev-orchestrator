@@ -13,6 +13,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -76,7 +77,33 @@ def check_automatic(spec):
             and spec.impact in ("low", "local"), "auto_risk")
 
 
-def from_queue(tasks, root, now, recorded, reserved):
+def check_in_main(clone, commit):
+    """A PR shows everything since its base left main, so the base itself must already be there."""
+    known = subprocess.run(["git", "-C", clone, "merge-base", "--is-ancestor", commit, "origin/main"],
+                           capture_output=True)
+    require(known.returncode == 0, "base_not_in_main")
+
+
+def check_sources(manifest, clone):
+    """Everything the later steps read from the repository, so a chosen task cannot fail on it."""
+    base = manifest["spec"]["base_sha"]
+    check_in_main(clone, base)
+    with tempfile.TemporaryDirectory() as parent:
+        tree = os.path.join(os.path.realpath(parent), "base")
+        core.git(clone, "worktree", "add", "--quiet", "--detach", tree, base)
+        try:
+            for name, digest in manifest["context_files"].items():
+                path = os.path.join(tree, name)
+                require(dispatch.inside(tree, name) and os.path.isfile(path)
+                        and core.git(tree, "ls-files", "--stage", "--", name).startswith("100644 ")
+                        and core.sha256(path) == digest, "context_mismatch")
+            dispatch.check_base(manifest, tree)
+        finally:
+            core.git(clone, "worktree", "remove", "--force", tree)
+    dispatch.check_current(manifest, clone, "origin/main")
+
+
+def from_queue(tasks, root, clone, now, recorded, reserved):
     """The first valid task. A bad entry is reported and skipped, so it cannot block the others."""
     day = now.strftime("%Y-%m-%d")
     for kind, limit in (("day", DAILY_TASKS), ("halt", DAILY_FAILURES)):
@@ -94,6 +121,7 @@ def from_queue(tasks, root, now, recorded, reserved):
                 digest = dispatch.sha256(handle.read())
             found = check_task(name[:-5], digest, tasks, root, now, recorded, reserved)
             check_automatic(found[1])
+            check_sources(found[2], clone)
             return found
         except Exception as error:  # data written by agents: whatever is wrong, it is only skipped
             reason = str(error) if isinstance(error, Refused) else type(error).__name__
@@ -101,7 +129,7 @@ def from_queue(tasks, root, now, recorded, reserved):
     return None
 
 
-def gate(tasks, root, refs):
+def gate(tasks, root, clone, refs):
     """Validate before any quota is spent, and keep the chosen manifest with the trusted code."""
     sys.path.insert(0, root)
     from orchestrator import ledger
@@ -112,11 +140,13 @@ def gate(tasks, root, refs):
     now, recorded = datetime.datetime.now(datetime.timezone.utc), ledger.load()
     asked = check_start(event, os.environ)
     found = (check_task(*asked, tasks, root, now, recorded, reserved) if asked
-             else from_queue(tasks, root, now, recorded, reserved))
+             else from_queue(tasks, root, clone, now, recorded, reserved))
     if found is None:
         print("Nothing to run")
         return
     identity, spec, manifest = found
+    if asked and spec.repository == core.REPOSITORY:
+        check_sources(manifest, clone)
     with open(os.path.join(tasks, manifest["task_id"] + ".json"), "rb") as handle:
         raw = handle.read()
     require(dispatch.sha256(raw) == identity["digest"], "digest")
@@ -204,6 +234,7 @@ def deliver(root, clone, returned):
     if record["state"] != "verified" or repository != core.REPOSITORY:
         print(f"Receipt stored, no PR: state={record['state']}")
         return
+    check_in_main(clone, manifest["spec"]["base_sha"])
     result = coordinator.materialize(task_id, clone, text, "origin/main", tasks=os.path.join(HERE, "tasks"),
                                      resume_remote=True)
     result = coordinator.publish(result, task_id, clone, manifest, "main", coordinator.run_command)

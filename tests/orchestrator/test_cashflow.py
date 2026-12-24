@@ -1,0 +1,188 @@
+import contextlib
+import copy
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from orchestrator import cashflow
+
+
+def customer(name, since="2025-12-01", until=None, monthly=100):
+    return {"id": name, "since": since, "until": until, "monthly_eur": monthly}
+
+
+def book(**changes):
+    """Two months. Worked out by hand: four old customers, two new ones, one lost in February."""
+    return copy.deepcopy({
+        "project": "demo", "kind": "synthetic", "period_start": "2026-01-01", "period_end": "2026-02-28",
+        "as_of": "2026-03-01", "opening_cash": 1000,
+        "customers": [customer("c1"), customer("c2"), customer("c3"), customer("c4", until="2026-02-15"),
+                      customer("c5", "2026-01-10"), customer("c6", "2026-02-10")],
+        "invoices": [
+            {"id": "f0", "customer": "c1", "date": "2025-12-01", "due": "2025-12-15", "amount": 100},
+            {"id": "f1", "customer": "c1", "date": "2026-01-01", "due": "2026-01-15", "amount": 600},
+            {"id": "f2", "customer": "c2", "date": "2026-02-01", "due": "2026-02-15", "amount": 200},
+            {"id": "f3", "customer": "c3", "date": "2026-02-20", "due": "2026-03-20", "amount": 50}],
+        "receipts": [
+            {"invoice": "f0", "date": "2025-12-10", "type": "collection", "amount": 100},
+            {"invoice": "f1", "date": "2026-01-10", "type": "collection", "amount": 600},
+            {"invoice": "f1", "date": "2026-02-10", "type": "refund", "amount": 100}],
+        "payments": [
+            {"date": "2026-01-05", "category": "acquisition", "amount": 80},
+            {"date": "2026-01-06", "category": "delivery", "amount": 100},
+            {"date": "2026-02-06", "category": "fixed", "amount": 480},
+            {"date": "2026-02-07", "category": "tax", "amount": 40}],
+        "owner": {"acquisition_hours": 6, "delivery_hours": 10, "hour_eur": 20},
+        **changes})
+
+
+class FiguresTest(unittest.TestCase):
+    def test_the_whole_book_by_hand(self):
+        self.assertEqual(cashflow.compute(book()), {
+            "project": "demo", "kind": "synthetic", "period": ["2026-01-01", "2026-02-28"], "months": 2,
+            "invoiced_eur": 850.0, "collected_eur": 500.0,  # December is neither
+            "overdue_eur": 300.0, "overdue_share": 0.3333,  # f1 lacks 100 and f2 200, of 900 due
+            "paid_eur": 700.0, "net_cash_eur": -200.0, "closing_cash_eur": 800.0, "runway_months": 8.0,
+            "active_customers": 5, "new_customers": 2, "mrr_eur": 500.0,
+            "monthly_churn": 0.1111, "customer_months": 9,  # one lost of 4 in January plus 5 in February
+            "gross_margin": 0.8, "gross_margin_full": 0.4, "cac_eur": 40.0, "cac_full_eur": 100.0,
+            "monthly_fixed_eur": 240.0, "break_even_customers": 6, "break_even_possible": True,
+            "break_even_basis": "full",
+            "unit": {"monthly_contribution": 80.0, "lifetime_value": 720.0, "ltv_to_cac": 18.0, "payback_months": 0.5},
+            "unit_full": {"monthly_contribution": 40.0, "lifetime_value": 360.0, "ltv_to_cac": 3.6,
+                          "payback_months": 2.5},
+        })
+
+    def test_a_missing_list_is_not_an_empty_one(self):
+        unknown = cashflow.compute(book(receipts=None))
+        for name in ("collected_eur", "net_cash_eur", "closing_cash_eur", "overdue_eur", "gross_margin"):
+            self.assertIsNone(unknown[name], name)
+        nothing = cashflow.compute(book(receipts=[]))
+        self.assertEqual((nothing["collected_eur"], nothing["net_cash_eur"], nothing["overdue_eur"]), (0, -700, 900))
+        self.assertIsNone(nothing["gross_margin"])
+
+    def test_one_unknown_amount_makes_the_total_unknown(self):
+        data = book()
+        data["payments"][1]["amount"] = None
+        figures = cashflow.compute(data)
+        for name in ("paid_eur", "net_cash_eur", "gross_margin", "gross_margin_full"):
+            self.assertIsNone(figures[name], name)
+        self.assertEqual((figures["collected_eur"], figures["cac_eur"]), (500, 40))
+
+    def test_the_owner_time_is_never_free_by_omission(self):
+        figures = cashflow.compute(book(owner={"acquisition_hours": 6, "delivery_hours": None, "hour_eur": None}))
+        self.assertEqual((figures["cac_eur"], figures["break_even_basis"], figures["break_even_customers"]),
+                         (40, "paid", 3))  # 240 / 80 is exactly three
+        for name in ("cac_full_eur", "gross_margin_full"):
+            self.assertIsNone(figures[name], name)
+        none = cashflow.compute(book(owner={"acquisition_hours": 0, "delivery_hours": 0, "hour_eur": None}))
+        self.assertEqual((none["cac_full_eur"], none["gross_margin_full"]), (40, 0.8))
+
+    def test_no_new_customers_no_losses_and_no_history(self):
+        steady = cashflow.compute(book(customers=[customer("c1"), customer("c2"), customer("c3")]))
+        self.assertIsNone(steady["cac_eur"])
+        self.assertEqual(steady["monthly_churn"], 0)
+        self.assertIsNone(steady["unit"]["lifetime_value"])  # nobody left yet: not an endless customer
+        self.assertEqual(steady["unit"]["monthly_contribution"], 80)
+        fresh = [customer(c, "2026-02-10") for c in ("c1", "c2", "c3")]
+        figures = cashflow.compute(book(customers=fresh))
+        self.assertEqual((figures["monthly_churn"], figures["customer_months"]), (None, 0))
+
+    def test_a_customer_leaving_on_the_first_of_a_month_is_lost_once(self):
+        def churn(until):
+            rows = [customer("c1", until=until), customer("c2"), customer("c3")]
+            return cashflow.compute(book(customers=rows))
+        self.assertEqual(churn("2026-02-01")["monthly_churn"], 0.2)  # one of three plus two
+        self.assertEqual(churn("2026-03-01")["monthly_churn"], 0.1667)
+        self.assertEqual(churn("2026-03-01")["active_customers"], 3)  # served until the last day
+        self.assertEqual(churn("2026-03-02")["monthly_churn"], 0)
+
+    def test_selling_below_cost_never_breaks_even(self):
+        data = book()
+        data["payments"][1]["amount"] = 600
+        figures = cashflow.compute(data)
+        self.assertEqual((figures["gross_margin"], figures["break_even_possible"]), (-0.2, False))
+        self.assertIsNone(figures["break_even_customers"])
+        self.assertIsNone(figures["unit"]["lifetime_value"])
+
+    def test_one_off_customers_do_not_dilute_the_recurring_fee(self):
+        data = book()
+        data["customers"].append(customer("once", "2026-01-05", monthly=0))
+        figures = cashflow.compute(data)
+        self.assertEqual((figures["mrr_eur"], figures["active_customers"], figures["new_customers"]), (500, 6, 3))
+        self.assertEqual(figures["unit"]["monthly_contribution"], 80)
+
+    def test_cents_add_up_exactly(self):
+        payments = [{"date": "2026-01-05", "category": "other", "amount": 0.1}] * 3
+        self.assertEqual(cashflow.compute(book(payments=payments))["paid_eur"], 0.3)
+
+    def test_runway_only_when_money_is_being_lost(self):
+        self.assertIsNone(cashflow.compute(book(payments=[]))["runway_months"])
+        self.assertEqual(cashflow.compute(book(opening_cash=-50))["runway_months"], 0)
+        self.assertIsNone(cashflow.compute(book(opening_cash=None))["runway_months"])
+
+
+class RefusalTest(unittest.TestCase):
+    def test_books(self):
+        cases = {
+            "book_keys": {"extra": 1}, "book_project": {"project": "Mi negocio"}, "book_kind": {"kind": None},
+            "book_not_whole_months": {"period_start": "2026-01-02"}, "opening_cash": {"opening_cash": True},
+            "opening_cash_decimals": {"opening_cash": 1.005}, "book_period_not_finished": {"as_of": "2026-02-28"},
+            "customers_list": {"customers": {}}, "receipts_without_invoices": {"invoices": None},
+            "owner_keys": {"owner": {}},
+            "owner_number": {"owner": {"acquisition_hours": -1, "delivery_hours": 0, "hour_eur": 0}},
+        }
+        for code, change in cases.items():
+            with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                cashflow.compute(book(**change))
+
+    def test_rows(self):
+        cases = [
+            ("customers_keys", "customers", {"name": "x"}), ("customers_id", "customers", {"id": "c2"}),
+            ("customers_until", "customers", {"until": "2025-12-01"}),
+            ("customers_after_the_period", "customers", {"since": "2026-03-01"}),
+            ("customers_monthly_eur", "customers", {"monthly_eur": -1}),
+            ("invoices_customer", "invoices", {"customer": "nobody"}), ("invoices_id", "invoices", {"id": "f1"}),
+            ("invoices_due", "invoices", {"due": "2025-11-30"}), ("invoices_amount", "invoices", {"amount": "100"}),
+            ("invoices_after_the_period", "invoices", {"date": "2026-03-01"}),
+            ("receipts_invoice", "receipts", {"invoice": "f9"}), ("receipts_type", "receipts", {"type": "promise"}),
+            ("receipts_above_invoice", "receipts", {"amount": 100.01}),
+            ("receipts_refund_above_collection", "receipts", {"type": "refund"}),
+            ("receipts_after_the_period", "receipts", {"date": "2026-03-01"}),
+            ("payments_outside_the_period", "payments", {"date": "2025-12-31"}),
+            ("payments_category", "payments", {"category": "ads"}),
+            ("payments_amount", "payments", {"amount": float("nan")}),
+        ]
+        for code, name, change in cases:
+            data = book()
+            data[name][0].update(change)
+            with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                cashflow.compute(data)
+
+
+class CommandTest(unittest.TestCase):
+    def run_command(self, content):
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "book.json")
+            path.write_text(content, encoding="utf-8")
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cashflow.main([str(path)])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_accepted(self):
+        code, out, err = self.run_command(json.dumps(book()))
+        self.assertEqual((code, json.loads(out), err), (0, cashflow.compute(book()), ""))
+
+    def test_refused_without_repeating_the_input(self):
+        for bad in ("SENTINEL", '{"SENTINEL": 1}', json.dumps(book(project="SENTINEL")), "[" * 100000):
+            code, out, err = self.run_command(bad)
+            self.assertEqual((code, out), (2, ""))
+            self.assertRegex(err, r"\Acashflow refused: \w+\n\Z")
+            self.assertNotIn("SENTINEL", err)
+
+
+if __name__ == "__main__":
+    unittest.main()

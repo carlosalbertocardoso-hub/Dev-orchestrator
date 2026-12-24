@@ -1,0 +1,13 @@
+{
+ "status": "proposed",
+ "approved_at": null,
+ "note": "Valores de partida propuestos por Claude; los fija el propietario. Se pueden cambiar sin tocar el código.",
+ "values": {
+  "min_gross_margin": 0.5,
+  "max_monthly_churn": 0.1,
+  "min_customer_months": 20,
+  "min_ltv_to_cac": 3,
+  "max_payback_months": 12,
+  "max_overdue_share": 0.2
+ }
+}

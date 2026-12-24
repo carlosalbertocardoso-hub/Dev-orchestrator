@@ -40,3 +40,22 @@ De los registros de uno o varios meses completos calcula lo facturado, lo cobrad
 | Si se vende por debajo del coste, `break_even_possible` es `false` | Más clientes no lo arreglan |
 
 **Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos: `customer_months` dice sobre cuántos meses de cliente se calculan.
+
+## Regla de decisión
+
+```bash
+python3 -m orchestrator.decision HECHOS.json [--criteria CRITERIOS.json]
+```
+
+Une el experimento, el embudo y el dinero en una recomendación: `continue`, `change`, `stop` o `gather` (falta un dato, y dice cuál). Primero manda el experimento, con su criterio escrito de antemano; los números solo pueden volver la respuesta más prudente. Un buen ingreso no rescata un experimento fallido.
+
+| Situación | Recomendación |
+|---|---|
+| Bloqueo legal o de seguridad, experimento fallido o ningún canal | Parar |
+| Experimento sin conclusión o ingreso desconocido | Conseguir ese dato |
+| Sin cobros | Cambiar el punto donde se atasca la venta |
+| Solo se probó el interés y nadie ha recibido una oferta | Continuar con una prueba de pago |
+| Cobra, pero tarde, con poco margen, con muchas bajas o captando caro | Cambiar eso antes de crecer |
+| Cobra con margen | Continuar; `may_grow` solo si no falta ningún dato y el canal funciona |
+
+**Los límites de `decision_criteria.json` son una propuesta sin aprobar** (margen mínimo 50 %, bajas máximas 10 % al mes con 20 meses de cliente observados, LTV/CAC mínimo 3, recuperación máxima 12 meses, vencido máximo 20 %). Los fija el propietario; mientras tanto, cada respuesta lleva `criteria_status: proposed`.

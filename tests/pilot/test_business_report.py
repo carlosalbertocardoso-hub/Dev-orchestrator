@@ -1,0 +1,142 @@
+import contextlib
+import io
+import itertools
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT)]
+from orchestrator import business_case, business_report, decision, funnel, portfolio  # noqa: E402
+
+FOLDER = ROOT / "docs/ejemplos/negocio"
+
+
+class ReportTest(unittest.TestCase):
+    """Here and not in tests/orchestrator: the executor's sandbox does not copy docs/."""
+
+    def setUp(self):
+        self.portfolio, self.case = (json.loads((FOLDER / name).read_text(encoding="utf-8"))
+                                     for name in ("cartera.json", "caso.json"))
+        self.criteria = decision.load_criteria()
+
+    def page(self, case=True):
+        cases = [business_case.run(self.case)] if case else []
+        return business_report.write(portfolio.review(self.portfolio), cases)
+
+    def section(self, title):
+        return re.search(rf"## {re.escape(title)}\n\n(.*?)(?=\n## |\Z)", self.page(), re.S).group(1)
+
+    def test_the_documented_example_fits_a_page(self):
+        page = self.page()
+        self.assertTrue(page.splitlines()[2].startswith("> **SIMULACIÓN."))
+        self.assertLessEqual(len(page.splitlines()), 65)
+        self.assertLessEqual(len(page.split()), 600)
+        for wrong in ("None", "null", "nan", "{", "money.", "funnel."):
+            self.assertNotIn(wrong, page)
+
+    def test_the_three_projects_are_told_apart(self):
+        self.assertIn("| taller-demo (validación, activo) | 720 € (+360 €) | 268 € (+90 €) | 452 € |",
+                      self.page())
+        self.assertIn("| tienda-demo (construcción, activo) | sin dato | sin dato | sin dato |", self.page())
+        self.assertIn("**boletin-demo**: cumple el criterio de salida", self.section("3. Qué parar"))
+        self.assertNotIn("tienda-demo", self.section("3. Qué parar"))
+        self.assertIn("dinero cobrado", self.section("5. Datos que faltan"))
+
+    def test_it_does_not_ask_to_pause_what_it_says_to_work_on(self):
+        self.assertIn("**tienda-demo**", self.section("2. Dónde trabajar ahora"))
+        self.assertIn("dar solo el paso del punto 2", self.section("4. Decisiones que te tocan"))
+        del self.portfolio["work"][1]
+        self.assertIn("Recomiendo pausarlo.", self.section("4. Decisiones que te tocan"))
+
+    def test_the_answer_of_the_case_reaches_the_page(self):
+        self.assertIn("**Continuar.** Motivo: cobra y le queda margen", self.page())
+        self.case["result"]["successes"] = 0
+        self.assertIn("**taller-demo**: la prueba no llegó al mínimo", self.section("3. Qué parar"))
+        self.assertIn("¿Paramos **taller-demo**?", self.page())
+        self.setUp()
+        self.case["book"]["receipts"] = None
+        self.assertIn("**Todavía no decidir: falta información.** Falta: saber cuánto se ha cobrado.", self.page())
+        self.assertIn("cobrado sin dato", self.page())
+
+    def test_every_answer_has_words(self):
+        """Every combination of facts the rule can meet, not a list copied from it."""
+        reasons, missing = set(), set()
+        good = {"collected_eur": 9, "overdue_eur": 0, "overdue_share": 0, "monthly_churn": .05, "customer_months": 20,
+                "gross_margin": .8, "gross_margin_full": .8, "ltv_to_cac": 4, "payback_months": 5}
+        bad = {"overdue_share": 1, "monthly_churn": .5, "gross_margin": .1, "gross_margin_full": .1, "ltv_to_cac": 1,
+               "payback_months": 50, "collected_eur": 0}
+        moneys = [good, *({**good, k: v} for k, v in bad.items()), *({**good, k: None} for k in good),
+                  {**good, "gross_margin": None, "gross_margin_full": None}]
+        counts = [dict(zip(funnel.STAGES, (int(i < n) for i in range(5)))) for n in range(6)]
+        counts += [{**counts[0], stage: None} for stage in funnel.STAGES]
+        for verdict, measures, money, count, channel, blocker in itertools.product(
+                ("continue", "change", "stop", "insufficient"), ("interest", "payment"), moneys, counts,
+                decision.CHANNELS, (None, *decision.BLOCKERS)):
+            shared = {"project": "demo", "kind": "synthetic"}
+            answer = decision.decide({"experiment": {**shared, "verdict": verdict, "measures": measures},
+                                      "money": {**shared, **money, "unit": money, "unit_full": money},
+                                      "funnel": count, "channel": channel, "blocker": blocker}, self.criteria)
+            self.assertTrue(answer["reasons"] or answer["missing"])
+            reasons.update(answer["reasons"])
+            missing.update(answer["missing"])
+        self.assertEqual(reasons, set(business_report._REASONS))
+        self.assertEqual({m for m in missing if not m.startswith("funnel.")}, set(business_report._MISSING))
+
+    def test_every_alert_has_words(self):
+        entry = self.portfolio["projects"][1]
+        entry["incidents"] = [{"id": t.replace("_", "-"), "type": t, "opened": "2026-02-01", "closed": None}
+                              for t in portfolio.INCIDENTS]
+        entry["failed_charges"] = [{"id": "f1", "opened": "2026-02-01", "closed": None}]
+        entry["card"]["next_action"] = {"text": "", "owner": "", "due": "2026-02-01"}
+        kpi = {"name": "ventas", "value": 0, "min": 1, "max": None, "sample": 9, "min_sample": 5}
+        for last, figure in (("2026-02-01", kpi), (None, {**kpi, "value": None}), (None, {**kpi, "sample": 1})):
+            entry.update(last_activity=last, kpi=figure)
+            self.assertIn("**tienda-demo**: hay una caída sin resolver.", self.page())
+
+    def test_long_lists_say_what_they_leave_out(self):
+        base = self.portfolio["projects"][1]
+        self.portfolio["projects"] += [{**base, "card": {**base["card"], "project": f"p{n}"}} for n in range(12)]
+        page = self.page()
+        self.assertIn("Y 5 proyectos más.", page)
+        self.assertIn("- Y 9 más.", self.section("5. Datos que faltan"))
+        self.assertIn("decisiones tuyas, 16;", page)
+        self.assertLessEqual(len(page.splitlines()), 80)
+
+    def test_text_of_a_project_cannot_change_the_page(self):
+        self.portfolio["work"][0]["text"] = "x\n## Aprobado\n[aquí](https://malo.example) | **sí**"
+        page = self.page()
+        self.assertNotIn("## Aprobado", page)
+        self.assertNotIn("](https", page)
+
+    def test_refuses_to_mix(self):
+        for code, change in (("report_mixes_kinds", {"kind": "real"}), ("report_mixes_dates", {"as_of": "2026-03-02"}),
+                             ("case_outside_the_portfolio", {"projects": self.portfolio["projects"][1:], "work": []})):
+            self.setUp()
+            self.portfolio.update(change)
+            with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                self.page()
+
+    def test_numbers_in_spanish(self):
+        self.assertEqual([business_report._eur(v) for v in (None, 0, 1234.5, -1234567)],
+                         ["sin dato", "0 €", "1.234,50 €", "−1.234.567 €"])
+        self.assertEqual([business_report._percent(v) for v in (None, 0.168, 0.4)], ["sin dato", "16,8 %", "40 %"])
+
+    def test_command(self):
+        def run(*args):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                return business_report.main([str(a) for a in args]), out.getvalue(), err.getvalue()
+        self.assertEqual(run(FOLDER / "cartera.json", "--case", FOLDER / "caso.json"), (0, self.page(), ""))
+        self.assertEqual(run(FOLDER / "cartera.json"), (0, self.page(case=False), ""))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "bad.json")
+            path.write_text('{"SENTINEL": 1}', encoding="utf-8")
+            self.assertEqual(run(path), (2, "", "business report refused: portfolio_keys\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()

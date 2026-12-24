@@ -1,0 +1,36 @@
+{
+ "kind": "synthetic",
+ "as_of": "2026-03-01",
+ "seen": ["boletin-demo:exit_criterion_met"],
+ "projects": [
+  {
+   "card": {"project": "taller-demo", "phase": "validation", "status": "active",
+            "goal": "Comprobar que los talleres pagan cada mes",
+            "next_action": {"text": "Seguir a los cinco clientes dos meses más", "owner": "Claude", "due": "2026-04-30"},
+            "cash_collected_eur": 720, "cost_eur": 268},
+   "previous": {"cash_collected_eur": 360, "cost_eur": 178},
+   "last_activity": "2026-02-28", "exit_met": false, "incidents": [], "failed_charges": [],
+   "kpi": {"name": "margen con las horas incluidas", "value": 0.6, "min": 0.5, "max": null, "sample": 8, "min_sample": 5}
+  },
+  {
+   "card": {"project": "tienda-demo", "phase": "construction", "status": "active", "goal": "",
+            "next_action": {"text": "Anotar cobros y costes", "owner": "Carlos", "due": null},
+            "cash_collected_eur": null, "cost_eur": null},
+   "previous": {"cash_collected_eur": null, "cost_eur": null},
+   "last_activity": "2026-02-10", "exit_met": null, "incidents": [], "failed_charges": [], "kpi": null
+  },
+  {
+   "card": {"project": "boletin-demo", "phase": "launch", "status": "active", "goal": "Vender anuncios en un boletín",
+            "next_action": {"text": "Decidir el cierre", "owner": "Carlos", "due": "2026-03-15"},
+            "cash_collected_eur": 40, "cost_eur": 310},
+   "previous": {"cash_collected_eur": 40, "cost_eur": 260},
+   "last_activity": "2026-02-25", "exit_met": true, "incidents": [], "failed_charges": [],
+   "kpi": {"name": "anunciantes", "value": 1, "min": 1, "max": null, "sample": 60, "min_sample": 30}
+  }
+ ],
+ "work": [
+  {"id": "medir-bajas", "project": "taller-demo", "text": "Medir cuántos clientes siguen pagando", "impact": 5, "confidence": 4, "effort": 2, "rule": null},
+  {"id": "anotar-dinero", "project": "tienda-demo", "text": "Anotar cobros y costes para poder decidir", "impact": 4, "confidence": 5, "effort": 1, "rule": null},
+  {"id": "mas-anuncios", "project": "boletin-demo", "text": "Buscar más anunciantes", "impact": 5, "confidence": 5, "effort": 1, "rule": null}
+ ]
+}

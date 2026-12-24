@@ -21,3 +21,22 @@ El plan fija antes de empezar la hipótesis, las fechas, el coste máximo, la mu
 `measures` dice qué demuestra un acierto: interés, compromiso, pago o pago repetido. El resultado incluye el intervalo del 95 % para ver lo poco que asegura una muestra pequeña.
 
 **Límite.** La huella demuestra que el plan no cambió, no cuándo se escribió: para eso hay que guardarlo en un commit antes de empezar.
+
+## Dinero del periodo
+
+```bash
+python3 -m orchestrator.cashflow LIBRO.json
+```
+
+De los registros de uno o varios meses completos calcula lo facturado, lo cobrado, lo vencido sin cobrar, la caja y los meses que aguanta, los ingresos recurrentes (MRR), las bajas, el coste de captar un cliente (CAC), el margen y el punto de equilibrio. El formato está en la cabecera del módulo. Reutiliza `unit_economics`.
+
+| Regla | Motivo |
+|---|---|
+| Contratado, facturado y cobrado van separados | Una factura pendiente no es dinero |
+| Un importe desconocido deja su total en `null` | Una suma parcial parecería un total |
+| El margen se calcula sobre lo cobrado | Lo prometido no paga costes |
+| Las cifras `_full` incluyen las horas del propietario; sin precio por hora quedan en `null` | Las otras favorecen al negocio |
+| Sin bajas todavía no hay valor de cliente (LTV) | Nadie se queda para siempre |
+| Si se vende por debajo del coste, `break_even_possible` es `false` | Más clientes no lo arreglan |
+
+**Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos.

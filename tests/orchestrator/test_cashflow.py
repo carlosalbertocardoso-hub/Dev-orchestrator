@@ -46,7 +46,7 @@ class FiguresTest(unittest.TestCase):
             "overdue_eur": 300.0, "overdue_share": 0.3333,  # f1 lacks 100 and f2 200, of 900 due
             "paid_eur": 700.0, "net_cash_eur": -200.0, "closing_cash_eur": 800.0, "runway_months": 8.0,
             "active_customers": 5, "new_customers": 2, "mrr_eur": 500.0,
-            "monthly_churn": 0.1111,  # one lost of 4 in January plus 5 in February
+            "monthly_churn": 0.1111, "customer_months": 9,  # one lost of 4 in January plus 5 in February
             "gross_margin": 0.8, "gross_margin_full": 0.4, "cac_eur": 40.0, "cac_full_eur": 100.0,
             "monthly_fixed_eur": 240.0, "break_even_customers": 6, "break_even_possible": True,
             "break_even_basis": "full",
@@ -87,7 +87,8 @@ class FiguresTest(unittest.TestCase):
         self.assertIsNone(steady["unit"]["lifetime_value"])  # nobody left yet: not an endless customer
         self.assertEqual(steady["unit"]["monthly_contribution"], 80)
         fresh = [customer(c, "2026-02-10") for c in ("c1", "c2", "c3")]
-        self.assertIsNone(cashflow.compute(book(customers=fresh))["monthly_churn"])
+        figures = cashflow.compute(book(customers=fresh))
+        self.assertEqual((figures["monthly_churn"], figures["customer_months"]), (None, 0))
 
     def test_a_customer_leaving_on_the_first_of_a_month_is_lost_once(self):
         def churn(until):

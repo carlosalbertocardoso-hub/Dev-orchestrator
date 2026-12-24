@@ -39,4 +39,4 @@ De los registros de uno o varios meses completos calcula lo facturado, lo cobrad
 | Sin bajas todavía no hay valor de cliente (LTV) | Nadie se queda para siempre |
 | Si se vende por debajo del coste, `break_even_possible` es `false` | Más clientes no lo arreglan |
 
-**Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos.
+**Límites.** Importes sin IVA: la caja no es el saldo del banco. Los impuestos solo cuentan si se anotan como pago. Con pocos clientes, las bajas y el LTV son orientativos: `customer_months` dice sobre cuántos meses de cliente se calculan.

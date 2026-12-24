@@ -165,10 +165,10 @@ def _time(owner, name):
     return None if hours is None or price is None else round(hours * price * 100)
 
 
-def _churn(customers, months):
-    """Monthly share lost of those who were there at the start of each month; None with nobody to lose."""
+def _losses(customers, months):
+    """(customers lost, customer-months observed), counting who was there at the start of each month."""
     if customers is None:
-        return None
+        return None, None
     present = lost = 0
     for first in months:
         following = (first + datetime.timedelta(days=32)).replace(day=1)
@@ -176,7 +176,7 @@ def _churn(customers, months):
             if row["since"] <= first and (row["until"] is None or row["until"] > first):
                 present += 1
                 lost += row["until"] is not None and row["until"] <= following
-    return _ratio(lost, present)
+    return lost, present
 
 
 def _economics(revenue, margin, churn, cac):
@@ -218,7 +218,8 @@ def compute(book):
     # Of the money that came in, not of what was promised.
     income = collected if collected is not None and collected > 0 else None
     margin, margin_full = (_ratio(_minus(income, cost), income) for cost in (delivery, delivery_full))
-    churn = _churn(customers, months)
+    lost, observed = _losses(customers, months)
+    churn = _ratio(lost, observed)
     revenue = _ratio(mrr, recurring)
     cac, cac_full = (_eur(_ratio(cost, new)) for cost in (acquisition, acquisition_full))
 
@@ -237,7 +238,8 @@ def compute(book):
         "paid_eur": _eur(spent), "net_cash_eur": _eur(net), "closing_cash_eur": _eur(closing),
         "runway_months": round(max(closing, 0) / float(burn), 1) if closing is not None and burn > 0 else None,
         "active_customers": None if active is None else len(active), "new_customers": new, "mrr_eur": _eur(mrr),
-        "monthly_churn": _round(churn), "gross_margin": _round(margin), "gross_margin_full": _round(margin_full),
+        "monthly_churn": _round(churn), "customer_months": observed,  # how much that rate rests on
+        "gross_margin": _round(margin), "gross_margin_full": _round(margin_full),
         "cac_eur": cac, "cac_full_eur": cac_full,
         "monthly_fixed_eur": _eur(monthly_fixed),
         "break_even_customers": ceil(monthly_fixed / contribution) if possible and monthly_fixed is not None else None,

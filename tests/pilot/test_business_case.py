@@ -1,5 +1,6 @@
 import contextlib
 import copy
+import datetime
 import io
 import json
 import sys
@@ -102,6 +103,83 @@ class CaseTest(unittest.TestCase):
                 change(self.case)
                 self.refuse(code)
 
+    def test_weeks_outside_the_experiment(self):
+        for move in (-7, 7):
+            self.setUp()
+            for week in self.case["weeks"]:
+                day = datetime.date.fromisoformat(week["start"]) + datetime.timedelta(days=move)
+                week["start"] = day.isoformat()
+            with self.subTest(move=move):
+                self.refuse("weeks_outside_the_experiment")
+
+    def test_weeks_that_cannot_be_added(self):
+        for weeks, code in (([], "weeks"), ({}, "weeks"), ([{"start": "2026-01-05"}], "weeks_keys"), (["x"], "weeks_keys")):
+            self.case["weeks"] = weeks
+            with self.subTest(weeks=weeks):
+                self.refuse(code)
+
+    def test_the_book_may_cover_exactly_the_days_of_the_experiment(self):
+        plan, book = self.case["plan"], self.case["book"]
+        for start, end, accepted in (("2026-01-01", "2026-02-28", True), ("2026-01-02", "2026-02-28", False),
+                                     ("2026-01-01", "2026-02-27", False)):
+            counts = {"clientes": None}
+            result = {**self.case["result"], "successes": None}
+            dates = {**plan, "start": "2026-01-01", "end": "2026-02-28"}
+            covered = {**book, "period_start": start, "period_end": end}
+            with self.subTest(start=start, end=end):
+                if accepted:
+                    business_case._agree(dates, result, counts, covered)
+                else:
+                    with self.assertRaisesRegex(ValueError, "^book_does_not_cover_the_experiment$"):
+                        business_case._agree(dates, result, counts, covered)
+
+    def test_only_a_payment_seen_by_the_reading_date_is_a_success(self):
+        fourth = next(r for r in self.case["book"]["receipts"] if r["invoice"] == "f4-1")
+        fourth["date"] = "2026-02-02"  # the day it was read
+        business_case.run(self.case)
+        fourth["date"] = "2026-02-03"
+        self.refuse("payments_do_not_match_the_book")
+
+    def test_interest_is_not_checked_against_the_payments(self):
+        self.case["plan"]["measures"] = "interest"
+        self.case["result"].update(plan=experiment.fingerprint(self.case["plan"]), successes=10)
+        self.assertEqual(business_case.run(self.case)["experiment"]["verdict"], "continue")
+
+    def test_a_case_can_be_read_the_day_its_result_was(self):
+        self.case["result"]["read_at"] = self.case["as_of"]
+        business_case.run(self.case)
+        self.case["result"]["read_at"] = "2026-03-02"
+        self.refuse("case_as_of")
+
+    def test_without_a_list_of_customers_there_is_nothing_to_contradict(self):
+        self.case["book"]["customers"] = None
+        self.assertIsNone(business_case.run(self.case)["money"]["new_customers"])
+        self.setUp()
+        for week in self.case["weeks"]:
+            week["counts"]["clientes"] = None
+        self.assertIsNone(business_case.run(self.case)["funnel"]["clientes"])
+
+    def test_nothing_comes_from_the_future(self):
+        evidence = self.case["opportunity"]["evidence"][0]
+        evidence["date"] = self.case["as_of"]
+        business_case.run(self.case)
+        evidence["date"] = "2026-03-02"
+        self.refuse("evidence_in_the_future")
+
+    def test_a_lesson_says_what_was_missing(self):
+        self.case["book"]["receipts"] = None
+        self.assertEqual(business_case.run(self.case)["lesson"]["reasons"], ["money.collected_eur"])
+
+    def test_lessons_that_cannot_be_trusted(self):
+        lesson = self.case["lessons"][0]
+        for lessons, code in (({}, "lessons"), ([{}], "lesson_keys"), ([{**lesson, "project": "Mi Taller"}], "lesson_keys"),
+                              ([{**lesson, "decision": "grow"}], "lesson_decision"),
+                              ([{**lesson, "reasons": "x"}], "lesson_decision"),
+                              ([{**lesson, "expires_at": lesson["created_at"]}], "lesson_dates")):
+            self.case["lessons"] = lessons
+            with self.subTest(code):
+                self.refuse(code)
+
     def test_an_unknown_week_leaves_the_total_unknown(self):
         self.case["weeks"][0]["counts"]["respuestas"] = None
         report = business_case.run(self.case)
@@ -114,6 +192,9 @@ class CaseTest(unittest.TestCase):
                                 {**lesson, "project": "otro"}, {**lesson, "kind": "real"},
                                 {**lesson, "created_at": "2026-03-02"}]
         self.assertEqual(business_case.run(self.case)["earlier_lessons"], [lesson])
+        today = {**lesson, "created_at": self.case["as_of"]}
+        self.case["lessons"] = [today]
+        self.assertEqual(business_case.run(self.case)["earlier_lessons"], [today])
 
     def test_the_plan_of_the_example_was_not_touched(self):
         self.assertEqual(self.case["result"]["plan"], experiment.fingerprint(self.case["plan"]))

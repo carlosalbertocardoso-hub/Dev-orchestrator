@@ -57,6 +57,8 @@ class AlertTest(unittest.TestCase):
             ({"kpi": kpi(max=4)}, ("week", "demo:kpi_outside_limits")),
             ({"kpi": kpi(value=None)}, ("gap", "demo:kpi_unknown")),
             ({"kpi": kpi(value=0, sample=29)}, ("gap", "demo:kpi_sample_too_small")),
+            ({"kpi": kpi(value=0, sample=None)}, ("gap", "demo:kpi_sample_too_small")),
+            ({"kpi": kpi(min=None, max=4)}, ("week", "demo:kpi_outside_limits")),
             ({"kpi": None}, ("gap", "demo:kpi_missing")),
             ({"card_next_action": action}, ("week", "demo:next_action_overdue:2026-02-28")),
             ({"card_cost_eur": None}, ("gap", "demo:field_missing:cost_eur")),
@@ -67,7 +69,10 @@ class AlertTest(unittest.TestCase):
 
     def test_edges_that_do_not_alert(self):
         closed = incident(closed="2026-03-01")
-        for change in ({"last_activity": "2026-02-16"}, {"incidents": [closed]}, {"kpi": kpi(value=3)}):
+        for change in ({"last_activity": "2026-02-16"}, {"incidents": [closed]}, {"kpi": kpi(value=3)},
+                       {"kpi": kpi(min=None, max=5)}, {"kpi": kpi(min=5, max=5)}, {"last_activity": "2026-03-01"},
+                       {"kpi": kpi(sample=0, min_sample=0)},
+                       {"incidents": [incident(opened="2026-03-01", closed="2026-03-01")]}):
             with self.subTest(change):
                 self.assertEqual(alerts(project(**change)), [])
 
@@ -127,6 +132,28 @@ class RefusalTest(unittest.TestCase):
                 review(project(**change))
         with self.assertRaisesRegex(ValueError, "project_name"):
             review(project(), project())
+
+    def test_rows_and_figures_that_would_hide_a_problem(self):
+        cases = (("incidents", {"incidents": [incident(type="rumour")]}),
+                 ("incidents", {"incidents": [incident(opened="2026-03-02")]}), ("incidents", {"incidents": {}}),
+                 ("incidents", {"incidents": [incident("Not a slug")]}), ("incidents", {"incidents": ["x"]}),
+                 ("failed_charges", {"failed_charges": [{"id": "f1", "opened": "2026-02-20", "closed": "2026-03-02"}]}),
+                 ("kpi_sample", {"kpi": kpi(sample=-1)}), ("kpi_sample", {"kpi": kpi(sample="30")}),
+                 ("kpi_sample", {"kpi": kpi(min_sample=-1)}), ("kpi_sample", {"kpi": kpi(min_sample=None)}),
+                 ("kpi_keys", {"kpi": kpi(name=" ")}), ("exit_met", {"exit_met": "no"}),
+                 ("project_previous", {"previous": {"cash_collected_eur": "200", "cost_eur": 90}}))
+        for code, change in cases:
+            with self.subTest(code=code, change=change), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                review(project(**change))
+
+    def test_the_portfolio_itself(self):
+        good = {"kind": "synthetic", "as_of": "2026-03-01", "seen": [], "projects": [project()], "work": []}
+        self.assertEqual(portfolio.review(good)["alerts"], [])
+        for code, change in (("portfolio_kind", {"kind": "guess"}), ("portfolio_seen", {"seen": "demo:inactive"}),
+                             ("portfolio_seen", {"seen": [1]}), ("portfolio_projects", {"projects": {}}),
+                             ("work_list", {"work": {}}), ("portfolio_as_of", {"as_of": None})):
+            with self.subTest(code=code), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                portfolio.review({**good, **change})
 
     def test_work(self):
         for code, item in (("work_project", work("w1", "nobody")), ("work_item", work("w1", impact=6)),

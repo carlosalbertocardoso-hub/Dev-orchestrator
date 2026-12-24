@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from unittest import mock
 
 from orchestrator import board, failures, ledger, loop
 import prepare  # its directory is on the path since orchestrator.board
@@ -35,7 +36,7 @@ def receipt(task, cause, digest="d", ran=2):
         check = None
     elif cause:
         check, evidence["failures"] = None, {"quota": ["quota_unconfirmed"], "environment": ["view_changed"],
-                                             "unknown": ["new_signal"]}[cause]
+                                             "unknown": ["new_signal"], "proposal_invalid": ["proposal_invalid"]}[cause]
     elif cause is None:
         check["status"] = "passed"
     common = {"digest": digest, "run_id": 7}
@@ -93,6 +94,20 @@ class Decide(unittest.TestCase):
         found = self.one(failed(t_1="miscounted", t_1_n1="miscounted"), "t-1-n1")
         self.assertEqual(("escalate", "already_recounted"), (found["action"], found["reason"]))
 
+    def test_a_count_is_not_corrected_after_a_repair(self):
+        found = self.one(failed(t_1="new_test_failed", t_1_r1="miscounted"), "t-1-r1")
+        self.assertEqual(("escalate", "already_recounted"), (found["action"], found["reason"]))
+
+    def test_a_name_that_looks_like_a_round_is_not_one(self):
+        self.assertEqual(("fix-range", 0), loop.round_of("fix-range"))
+        self.assertEqual("fix-range-r1", self.one(failed(fix_range="new_test_failed"), "fix-range")["next_task"])
+
+    def test_the_report_says_what_was_wanted(self):
+        snapshot = failed(t_1="environment")
+        self.assertIn("Se quería: Add x", self.one(snapshot)["report"])
+        snapshot["tasks"] = {}
+        self.assertIn("Se quería: desconocido", self.one(snapshot)["report"])
+
     def test_an_open_quota_problem_holds_every_repair(self):
         snapshot = failed(t_1="new_test_failed", t_2="quota")
         self.assertEqual({"t-1": "hold", "t-2": "escalate"},
@@ -125,6 +140,24 @@ class Decide(unittest.TestCase):
         self.assertEqual(loop.decide(snapshot), loop.decide(snapshot))
         self.assertEqual(before, snapshot)
 
+
+class Request(unittest.TestCase):
+    def test_a_new_count_keeps_how_the_task_edits_and_fits_the_name(self):
+        """A repair asks for whole files; a bad count was not the model's fault, so nothing else changes."""
+        def ask(name, manifest, asked):
+            snapshot = failed(t_1="miscounted")
+            snapshot["results"] = {name: {"text": receipt(name, "miscounted"), "stored_at": EARLIER}}
+            snapshot["tasks"] = {name: {**snapshot["tasks"]["t-1"], "manifest": manifest}}
+            decision, = loop.decide(snapshot)
+            with mock.patch.object(loop.coordinator, "repair", return_value=asked):
+                return loop.request_for(decision, snapshot, NOW)
+        manifest = {**MANIFEST, "spec": {**MANIFEST["spec"], "restrictions": ["r"]}, "edit_format": "edits"}
+        asked = {"spec": {}, "limits": {}, "update_files": ["x"], "edit_format": "full"}
+        self.assertEqual("edits", ask("t-1", manifest, copy.deepcopy(asked))["edit_format"])
+        self.assertNotIn("edit_format", ask("t-1", manifest, {"spec": {}, "limits": {}}))
+        self.assertEqual("t" * 37 + "-n1", ask("t" * 37, manifest, copy.deepcopy(asked))["spec"]["task_id"])
+        with self.assertRaisesRegex(ValueError, "task_id_too_long"):
+            ask("t" * 38, manifest, copy.deepcopy(asked))
 
 class Apply(unittest.TestCase):
     """The real preparation, queue rules and git, on a local copy of this repository."""
@@ -195,12 +228,13 @@ class Apply(unittest.TestCase):
         self.assertEqual("orch/t-1-r1", repair["spec"]["branch"])
         self.assertEqual(json.loads(self.manifest)["limits"], repair["limits"])
         diagnosis = json.loads(repair["spec"]["restrictions"][-1].split(": ", 1)[1])
-        self.assertEqual((["new_test_failed"], 1, 5, "t-1"), (diagnosis["causes"], diagnosis["exit_code"],
-                                                             diagnosis["tests_run"], diagnosis["previous_task"]))
+        self.assertEqual((["new_test_failed"], 1, 5, "t-1", 1), (diagnosis["causes"], diagnosis["exit_code"],
+                                                                diagnosis["tests_run"], diagnosis["previous_task"],
+                                                                diagnosis["round"]))
         self.assertNotIn(ATTACK, json.dumps(repair))
         self.assertNotIn(ATTACK, json.dumps(self.show("decisions/t-1.json")))
         # Again, and from a copy read before the first pass.
-        self.assertEqual([], loop.treat(self.snapshot(), self.clone, apply=True)["decisions"])
+        self.assertEqual({"applied": None, "decisions": []}, loop.treat(self.snapshot(), self.clone, apply=True))
         after = self.queue()
         rows = {r["task_id"]: r for r in board.build(self.snapshot())["tasks"]}
         self.assertEqual("continues in t-1-r1", rows["t-1"]["next_action"])
@@ -241,6 +275,30 @@ class Apply(unittest.TestCase):
         with self.assertRaises(ValueError):
             loop.clear(self.snapshot(), self.clone, "t-1")
 
+    def test_a_refused_proposal_is_repaired_although_nothing_was_verified(self):
+        self.record("proposal_invalid")
+        found = loop.treat(self.snapshot(), self.clone, apply=True)["decisions"][0]
+        self.assertEqual(("repair", "t-1-r1"), (found["action"], found["next_task"]), found)
+        self.assertIn("tasks/t-1-r1.json", self.queue())
+
+    def test_a_repair_that_cannot_be_prepared_queues_nothing(self):
+        self.record("new_test_failed")
+        before = set(self.queue())
+        for plan, raw in (({"status": "blocked", "blockers": ["one", "two"]}, b"{}"),
+                          ({"status": "awaiting_human_approval", "blockers": ["one", "two"]}, None)):
+            with self.subTest(plan=plan), mock.patch.object(loop.prepare, "prepare", return_value=(plan, raw)):
+                found = loop.treat(self.snapshot(), self.clone)["decisions"][0]
+                self.assertEqual(("escalate", None, "not_prepared: one; two"),
+                                 (found["action"], found["next_task"], found["reason"]))
+        self.assertEqual(before, set(self.queue()))
+
+    def test_only_an_open_quota_decision_can_be_cleared(self):
+        self.record("new_test_failed")
+        loop.treat(self.snapshot(), self.clone, apply=True)
+        for name in ("t-1", "nobody"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "no open quota decision"):
+                loop.clear(self.snapshot(), self.clone, name)
+
     def test_a_repair_the_queue_would_skip_is_escalated(self):
         """The context changed in main after the task was prepared."""
         self.record("new_test_failed")
@@ -252,6 +310,7 @@ class Apply(unittest.TestCase):
         found = loop.treat(self.snapshot(), self.clone, apply=True)["decisions"][0]
         self.assertEqual(("escalate", None), (found["action"], found["next_task"]))
         self.assertIn("queue_would_skip_it", found["reason"])
+        self.assertIn("Intento 1: fallan las pruebas nuevas.", found["report"])
         self.assertEqual({"decisions/t-1.json"}, set(self.queue()) - before)
 
 

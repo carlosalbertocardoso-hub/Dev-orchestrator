@@ -76,6 +76,19 @@ class RefusalTest(unittest.TestCase):
             with self.subTest(bad), self.assertRaisesRegex(ValueError, "plan_thresholds"):
                 experiment.check_plan(plan(continue_from=bad, stop_below=0))
 
+    def test_what_a_plan_may_say_at_its_edges(self):
+        edge = plan(registered_at="2026-01-05", end="2026-01-05", min_sample=1, price_eur=0, max_cost_eur=0,
+                    stop_below=1, continue_from=1)
+        self.assertEqual(experiment.check_plan(edge), edge)
+        for code, change in (("plan_alias", {"project": "Mi Taller"}), ("plan_dates", {"end": "2026-01-04"}),
+                             ("plan_min_sample", {"min_sample": 1.5}), ("plan_min_sample", {"min_sample": True}),
+                             ("plan_thresholds", {"stop_below": None}), ("plan_thresholds", {"stop_below": -0.1}),
+                             ("plan_because_private", {"because": "gh" + "p_" + "A" * 24})):
+            with self.subTest(change), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                experiment.check_plan(plan(**change))
+        with self.assertRaisesRegex(ValueError, "^result_successes$"):
+            experiment.evaluate(plan(), result(successes=-1))
+
     def test_results(self):
         cases = {
             "result_keys": {"extra": 1}, "result_read_at": {"read_at": None}, "result_sample": {"sample": True},

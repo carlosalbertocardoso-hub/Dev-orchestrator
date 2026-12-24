@@ -117,8 +117,9 @@ def _check_models(models):
     names = set()
     for model in models:
         require(type(model) is dict and set(model) == {"name", "family", "role", "params"}, "experiment_model")
-        require(type(model["name"]) is str and _NAME.fullmatch(model["name"]) and model["name"] not in names,
-                "experiment_model_name")
+        # "champion" is reserved for the model in use, which the comparison adds by itself.
+        require(type(model["name"]) is str and _NAME.fullmatch(model["name"])
+                and model["name"] not in names | {"champion"}, "experiment_model_name")
         names.add(model["name"])
         require(model["family"] in FAMILIES, "experiment_family")
         require(model["role"] in ("baseline", "candidate"), "experiment_role")

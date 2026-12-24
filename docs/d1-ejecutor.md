@@ -54,7 +54,7 @@ Diseño sin infraestructura nueva. Objetivo de operación: 0 € incremental, no
 
 Registrar fecha, identidad efectiva, SHA de control, recibos y resultado esperado/observado sin secretos. Un 404 aislado no demuestra ausencia de acceso por todas las identidades. Las pruebas deben repetirse tras cambios de permisos. Riesgo residual: compromiso del propietario, proveedor, cliente confiable o aislamiento; no afirmar inaccesibilidad absoluta. D1 no está operativo hasta autorización y evidencia.
 
-## Modo automático (24/12/2026, sin activar)
+## Modo automático (activado por el propietario el 24/12/2026)
 
 El propietario ha pedido que el ejecutor trabaje solo y escriba en este repositorio, y ha aceptado que `main` siga sin protección. Sustituye el inicio y el retorno manuales del diseño.
 
@@ -81,9 +81,15 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 2. Sustituir `execute.yml` por la versión nueva con su `CONTROL_SHA`.
 3. Crear la variable `AUTO_ENABLED` con valor `true`.
 
+### Acreditado en real
+
+`q-gate-1` (run 51535895673, lanzado a mano con los campos vacíos): elegido de la cola, verificado, recibo guardado y PR #50 abierta en borrador por la App con CI verde.
+
+**Codex no atiende a la App:** responde que conecte una cuenta. La revisión la pide el coordinador con la cuenta del propietario, una vez por PR.
+
 ### Sin acreditar en real
 
-Programación, entrega con la App, y que Codex atienda una petición escrita por una App (si no, la pide el coordinador).
+El arranque por horario, la pausa tras fallos y la modificación de un archivo existente.
 
 ## Qué hay construido
 

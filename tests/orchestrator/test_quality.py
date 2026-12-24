@@ -1,4 +1,5 @@
 import contextlib
+import datetime
 import io
 import json
 import tempfile
@@ -42,6 +43,8 @@ class QualityTest(unittest.TestCase):
         with mock.patch.object(quality, "_web", return_value=browsers or web()), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             status = quality.main([str(self.folder / "target.json"), *options])
+        stamp = json.loads(out.getvalue())["timestamp"] if status != 2 and not options else ""
+        self.assertTrue(status == 2 or options or stamp.endswith("+00:00"))
         return status, out.getvalue(), err.getvalue()
 
     def landing(self, **changes):
@@ -50,10 +53,25 @@ class QualityTest(unittest.TestCase):
                 "human": human, **changes}
 
     def test_complete_landing_passes_and_repeats(self):
-        first = self.run_main(self.landing())
-        self.assertEqual(first[0], 0, first)
-        self.assertEqual(self.run_main(self.landing()), first)
-        self.assertEqual(json.loads(first[1])["not_evaluated"], [])
+        status, out, _ = self.run_main(self.landing(task="t-1", source="abc123"))
+        self.assertEqual(status, 0, out)
+        report = json.loads(out)
+        self.assertEqual((report["not_evaluated"], report["task"], report["source"]), ([], "t-1", "abc123"))
+        now = datetime.datetime(2026, 12, 24, tzinfo=datetime.timezone.utc)
+        with mock.patch.object(quality, "_web", return_value=web()):
+            first, second = (quality.evaluate(self.folder / "target.json", now) for _ in range(2))
+        self.assertEqual(first, second)
+
+    def test_the_written_page_is_only_a_warning(self):
+        pages = {b"<html lang='es'><head><title>T</title></head><body><h1>H</h1></body></html>": ["html.description"],
+                 b"<svg></svg>": ["html.description", "html.h1", "html.lang", "html.title"],
+                 b"\xff": ["html.description", "html.h1", "html.lang", "html.title"]}
+        for page, warned in pages.items():
+            with self.subTest(page=page):
+                (self.folder / "web/index.html").write_bytes(page)
+                status, out, _ = self.run_main(self.landing())
+                # The browser already judges language and title after the scripts have run.
+                self.assertEqual((status, json.loads(out)["result"]["advisory"]), (0, warned))
 
     def test_one_failure_is_never_offset(self):
         cases = [{"browsers": web(**{"a11y.contrast": "fail"})}, {"browsers": web(**{"perf.lcp": "fail"})}]
@@ -98,7 +116,7 @@ class QualityTest(unittest.TestCase):
 
     def test_refused_without_repeating_the_input(self):
         secret = "SENTINEL"
-        bad = [[], {"project": secret}, self.landing(extra=secret), self.landing(profile=secret), self.landing(project=" "),
+        bad = [[], {"project": secret}, self.landing(extra=secret), self.landing(profile=secret), self.landing(project=" "), self.landing(source=""),
                self.landing(max_bytes=0), self.landing(max_bytes=True), self.landing(headers="no.json"),
                {"project": "d", "profile": "module", "page": "x"}, "{" + secret,
                '{"project":"d","project":"e","profile":"module"}']

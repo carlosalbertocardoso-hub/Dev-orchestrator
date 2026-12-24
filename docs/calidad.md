@@ -82,4 +82,4 @@ Ejecuta los controles que permita el objetivo y los juzga con su perfil. Los cam
 
 Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Indexación, formulario, privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
 
-El informe no demuestra que la carpeta analizada sea la del commit de `code`. Pendiente de los encargos en cola: HTML básico, sitemap y registro con fecha y origen.
+El informe no demuestra que la carpeta analizada sea la del commit de `code`. `html.*` mira el archivo tal como está escrito y solo avisa: idioma y título ya los juzga el navegador. El informe lleva fecha, tarea y origen (`task`, `source`). Pendiente del encargo en cola: sitemap.

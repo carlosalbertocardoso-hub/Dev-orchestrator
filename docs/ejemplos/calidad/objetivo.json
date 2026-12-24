@@ -1,6 +1,7 @@
 {
   "project": "ejemplo",
   "profile": "landing",
+  "source": "docs/ejemplos/calidad/web",
   "site": "web",
   "max_bytes": 100000,
   "headers": "cabeceras.json"

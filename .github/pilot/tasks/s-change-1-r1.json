@@ -1,0 +1,164 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": 80, \"after\": 100}",
+        "name": "rise",
+        "stdout": [
+          "{\"difference\": 20, \"percent\": 25.0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": 0, \"after\": 5}",
+        "name": "from-zero",
+        "stdout": [
+          "{\"difference\": 5, \"percent\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": null, \"after\": 5}",
+        "name": "unknown",
+        "stdout": [
+          "{\"difference\": null, \"percent\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"before\": true, \"after\": 5}",
+        "name": "bool",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"before\": 80, \"after\": 100}",
+        "name": "input-over-4096-bytes-is-refused",
+        "pad": 5000,
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.change",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/change.py",
+    "tests/orchestrator/test_change.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "change.compare(data) takes a dict with exactly the keys before and after, each a finite int or float that is not negative, or None; bools are refused and anything else raises ValueError",
+      "It returns a dict with exactly the keys difference and percent: difference is round(after - before, 2); percent is round((after - before) / before * 100, 2), or None when before is 0; both are None when before or after is None",
+      "python3 -m orchestrator.change FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'change refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.change, and cover accepted, unknown and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/change.py",
+      "tests/orchestrator/test_change.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/s-change-1-r1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/change.py, tests/orchestrator/test_change.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add a small offline comparison of one metric between two periods that never turns an unknown value into zero",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "A previous attempt ended with: failed",
+      "Correct what this machine diagnosis of the previous attempt shows: {\"base_tests\": 132, \"causes\": [\"external_case_failed\"], \"exit_code\": 0, \"failed_cli_cases\": [{\"exit_code\": 0, \"expected_exit\": 2, \"name\": \"input-over-4096-bytes-is-refused\"}], \"num_turns\": 3, \"previous_task\": \"s-change-1\", \"round\": 1, \"tests_run\": 7}"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "s-change-1-r1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "s-change-1-r1"
+}

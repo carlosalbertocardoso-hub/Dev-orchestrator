@@ -594,5 +594,85 @@
       "status": "passed",
       "total_tests": null
     }
+  },
+  {
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "comment_id": null,
+    "digest": "95243f753d3990763f4ad8cb4fe63b06687e47e294da65b4409532e885366e67",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51669075190,
+    "state": "failed",
+    "task_id": "s-change-1",
+    "usage": {
+      "cache_read_tokens": 5540,
+      "cache_write_tokens": 6674,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.07037399999999999,
+      "duration_ms": 19549,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3649,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 132,
+      "files": [
+        "orchestrator/change.py",
+        "tests/orchestrator/test_change.py"
+      ],
+      "status": "failed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "comment_id": null,
+    "digest": "fdea711cd5a191029b5744182aa59f741658114a219f587ebedfb30bb8f95a88",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/104",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51670147955,
+    "state": "verified",
+    "task_id": "s-change-1-r1",
+    "usage": {
+      "cache_read_tokens": 9472,
+      "cache_write_tokens": 3130,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.05604719999999999,
+      "duration_ms": 19213,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3504,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 132,
+      "files": [
+        "orchestrator/change.py",
+        "tests/orchestrator/test_change.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
   }
 ]

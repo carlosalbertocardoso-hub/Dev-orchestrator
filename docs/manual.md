@@ -19,14 +19,18 @@ La petición en lenguaje natural la traduce el coordinador; no hay intérprete a
 ```bash
 python3 .github/pilot/coordinator.py plan PLAN.json        # reparte subtareas; marca lo que exige aprobación
 python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out DIR
+python3 -m orchestrator.board                              # tablero de la cola D1: estado, turno, avisos y quién actúa (solo lectura)
 python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
 python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --publish
 python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json
+python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # cola del ejecutor D1, ver d1-ejecutor.md
 python3 .github/pilot/coordinator.py capabilities --stale-days 30
 ```
 
 - `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions", "category", "surface"}]}`. Tipos en `orchestrator/planner.py`. El plan devuelve modelo, esfuerzo, skills (máx. 2) y, para ML, CPU o GPU.
 - `ENCARGO.json`: ejemplos en `orchestrator/prepared/`.
+- `board` (con `--json` para otros programas) reúne cola, recibos, registro, PR y CI, y no escribe nada fuera del clon. Si un encargo no puede ejecutarse, muestra el código con el que el ejecutor lo saltaría. No ve `dvs-executor`: avisa cuando pasan dos horarios sin recibo, con dos horas de margen por los retrasos de GitHub. Una PR cuenta como revisada si Codex terminó sin hallazgos en ese commit o si la cuenta del propietario anotó `dvs-diff-read` para ese commit; esta segunda no es una revisión independiente.
+- `python3 -m orchestrator.failures RECIBO --manifest ENCARGO` dice la causa de un fallo y si admite reparación. Lo que no reconoce es `unknown` y no se reintenta. No copia texto de la salida.
 - `status` escribe `orchestrator/ledger.json`; confirma el cambio con git. Los logs de Actions caducan.
 
 ## Ciclo de un encargo
@@ -38,7 +42,14 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 5. `materialize --publish`: sube la rama nueva, abre la PR en borrador y pide la revisión de Codex. Sin `--publish` solo confirma en local. Corregir solo hallazgos fundados.
 6. **Propietario:** fusiona.
 
-Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
+**Encargos de la cola D1:** `python3 -m orchestrator.loop` muestra qué haría con cada fallo sin tratar; con `--apply` encola la corrección y guarda la decisión en `dvs-queue:decisions/ID.json`, en el mismo commit.
+
+- Repara solo causas reparables, con el diagnóstico en el encargo nuevo: `ID-r1` y `ID-r2` como máximo. Si la causa se repite, para antes. Una cuenta de pruebas mal hecha se corrige una vez (`ID-n1`) y no gasta ronda.
+- Cuota, entorno, aislamiento, falta de veredicto o causa desconocida no se reintentan: deja un informe de diez líneas como máximo.
+- Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. No detiene el ejecutor: eso lo hace él con `AUTO_ENABLED`.
+- Con dos fallos en el día (UTC) espera al siguiente. Se lanza a mano o desde una sesión; no hay otra automatización.
+
+**Ruta antigua.** Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
 
 ## Qué tipos de cambio admite
 

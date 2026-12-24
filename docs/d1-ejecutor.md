@@ -54,6 +54,47 @@ Diseño sin infraestructura nueva. Objetivo de operación: 0 € incremental, no
 
 Registrar fecha, identidad efectiva, SHA de control, recibos y resultado esperado/observado sin secretos. Un 404 aislado no demuestra ausencia de acceso por todas las identidades. Las pruebas deben repetirse tras cambios de permisos. Riesgo residual: compromiso del propietario, proveedor, cliente confiable o aislamiento; no afirmar inaccesibilidad absoluta. D1 no está operativo hasta autorización y evidencia.
 
+## Modo automático (activado por el propietario el 24/12/2026)
+
+El propietario ha pedido que el ejecutor trabaje solo y escriba en este repositorio, y ha aceptado que `main` siga sin protección. Sustituye el inicio y el retorno manuales del diseño.
+
+```bash
+python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # lo deja en la rama dvs-queue
+```
+
+1. Cada dos horas, el ejecutor lee `dvs-queue:tasks/` y toma el primer encargo válido. Los no válidos se anotan y se saltan.
+2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, base ya fusionada en `main`, contexto y originales que coinciden, un intento por ID y digest, y pausa hasta el día siguiente tras dos fallos.
+3. Verifica como siempre y guarda el recibo en `dvs-queue:results/ID.txt`, también si falla.
+4. Si está verificado, sube `orch/ID`, abre la PR en borrador y pide la revisión de Codex. No fusiona.
+
+Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orchestrator.ledger ingest -`. Al registrarlo, copiar también su encargo de `dvs-queue:tasks/` a `.github/pilot/tasks/`.
+
+**Interruptor:** variable `AUTO_ENABLED` de `dvs-executor`. Solo con el valor `true` funciona la programación; borrarla lo detiene. Ponerla es la declaración permanente del propietario de que no puede haber cargos extra. Con «Run workflow» y los campos vacíos se ejecuta el siguiente de la cola.
+
+**Riesgo aceptado:** el token de entrega dura una hora como máximo y se revoca al acabar, pero podría escribir en cualquier rama, incluida `main`, porque no hay protección. El código solo sube `orch/ID` y `dvs-queue`; no es una barrera de GitHub. La cola la pueden escribir los agentes: las reglas limitan qué pueden pedir, y la revisión y la fusión siguen siendo necesarias.
+
+**Encadenado** (pendiente de instalar y sin probar en real): tras un encargo verificado y entregado, el trabajo `chain` lanza este mismo workflow con `workflow_dispatch` y el token del propio repositorio (`actions: write`, sin secretos ni código de terceros). El arranque encadenado llega como `github-actions[bot]`, exige `AUTO_ENABLED` y solo puede tomar de la cola. Un fallo corta la cadena; el horario sigue como respaldo, con la misma pausa tras dos fallos, la misma reserva y un encargo a la vez. La cadena acaba cuando no queda cola. Borrar `AUTO_ENABLED` impide el siguiente eslabón. Gasta la cuota incluida de Claude más deprisa: si se agota, falla el encargo en curso, que no se reintenta solo.
+
+**Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta. El límite real es la cuota incluida de Claude.
+
+**Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes). Comprobar la cuota incluida en el plan.
+
+### Activación (propietario)
+
+1. App «Dev-orchestrator-reader»: permisos `Contents: Read and write` y `Pull requests: Read and write`; aceptar el cambio en la instalación.
+2. Sustituir `execute.yml` por la versión nueva con su `CONTROL_SHA`.
+3. Crear la variable `AUTO_ENABLED` con valor `true`.
+
+### Acreditado en real
+
+`q-gate-1` (run 51535895673, lanzado a mano con los campos vacíos): elegido de la cola, verificado, recibo guardado y PR #50 abierta en borrador por la App con CI verde.
+
+**Codex no atiende a la App:** responde que conecte una cuenta. La revisión la pide el coordinador con la cuenta del propietario, una vez por PR.
+
+### Sin acreditar en real
+
+La pausa tras fallos, la modificación de un archivo existente y el encadenado. El arranque por horario funcionó el 24/12/2026 (`q-headers-1`, run 51617804839), con más de una hora de retraso.
+
 ## Qué hay construido
 
 | Pieza | Función |
@@ -65,13 +106,15 @@ Registrar fecha, identidad efectiva, SHA de control, recibos y resultado esperad
 | Trabajo | Credencial | Qué hace |
 |---|---|---|
 | `prepare` | App de solo lectura | descarga el control por SHA, valida y empaqueta; revoca cada token |
-| `reserve` | token propio con escritura en el ejecutor | crea dos etiquetas (`attempt/ID`, `digest/DIGEST`); si alguna existe, se detiene |
+| `reserve` | token propio con escritura en el ejecutor | crea las etiquetas `attempt/ID` y `digest/DIGEST`; si no puede, se detiene |
 | `propose` | OAuth de Claude | solo recibe los archivos de contexto, no el repositorio |
 | `verify` | ninguna | prueba el código en un contenedor sin red |
 | `package` | ninguna | genera `return.txt`, también si falló |
+| `deliver` | App con escritura, solo en Dev-orchestrator | guarda el recibo y abre la PR en borrador; no ejecuta código generado |
+| `halt` | token propio | cuenta los fallos del día |
 
 Diferencias con el diseño anterior, para revisar:
-- El propietario copia **un archivo**, no todo el control: el resto se descarga del commit fijado en `CONTROL_SHA`. El manifest se lee de `main`, pero solo se acepta si coincide con el digest que el propietario escribe.
+- El propietario copia **un archivo**, no todo el control: el resto se descarga del commit fijado en `CONTROL_SHA`. El manifest se lee de `dvs-queue`; a mano solo se acepta el digest que escribe el propietario, y en automático rigen las reglas de arriba.
 - La App necesita lectura también sobre `Dev-orchestrator`. No debe instalarse en `dvs-executor`.
 - El código del repositorio destino queda un día como artefacto dentro del ejecutor privado.
 - La cuota y el bloqueo de cargos no se pueden medir: el propietario los declara con una casilla. Es una declaración, no una comprobación.
@@ -86,9 +129,9 @@ Diferencias con el diseño anterior, para revisar:
 4. En `dvs-executor` → Settings → Secrets and variables → Actions: variable `ORCH_APP_CLIENT_ID`, secretos `ORCH_APP_PRIVATE_KEY` y `CLAUDE_CODE_OAUTH_TOKEN`. Nunca en `Dev-orchestrator` ni en un chat.
 5. Límite de gasto de Actions a 0 y uso extra de Claude desactivado.
 
-## Uso, tras autorizar la primera prueba sintética
+## Uso manual
 
-1. Manifest preparado y fusionado como siempre; revisar su contenido y su digest.
+1. Manifest en `dvs-queue:tasks/`; revisar su contenido y su digest.
 2. `dvs-executor` → Actions → *Execute one approved task* → Run workflow, con ID, digest y la casilla.
 3. Descargar `return-ID`, comparar su SHA-256 con el del resumen del run y entregarlo por canal privado. Contiene el código verificado y consumos, no logs.
 4. El coordinador lo lee con los comandos existentes:

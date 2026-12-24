@@ -1,0 +1,193 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"style\", \"required\": false, \"status\": \"fail\"}]",
+        "name": "pass",
+        "stdout": [
+          "\"verdict\": \"pass\"",
+          "\"advisory\": [\"style\"]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "[{\"id\": \"b\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"a\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"c\", \"required\": true, \"status\": \"unknown\"}]",
+        "name": "fail",
+        "stdout": [
+          "\"verdict\": \"fail\"",
+          "\"failed\": [\"a\", \"b\"]",
+          "\"unknown\": [\"c\"]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 3,
+        "input": "[{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"review\", \"required\": true, \"status\": \"unknown\"}]",
+        "name": "unknown",
+        "stdout": [
+          "\"verdict\": \"unknown\"",
+          "\"unknown\": [\"review\"]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 3,
+        "input": "[]",
+        "name": "empty",
+        "stdout": [
+          "\"verdict\": \"unknown\""
+        ]
+      },
+      {
+        "args": [],
+        "exit": 3,
+        "input": "[{\"id\": \"x\", \"required\": false, \"status\": \"pass\"}]",
+        "name": "only-advisory",
+        "stdout": [
+          "\"verdict\": \"unknown\""
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}]",
+        "name": "repeated",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"SENTINEL-DO-NOT-ECHO\", \"required\": true, \"status\": \"ok\"}]",
+        "name": "bad-status",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"ci\", \"required\": 1, \"status\": \"pass\"}]",
+        "name": "bad-required",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.quality_gate",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/watchdog.py": "e1a697da152b19e7297bae1a0d0485d9b92efc2b866d318b6feef87207b2c4e4"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 102,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 5
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/quality_gate.py",
+    "tests/orchestrator/test_quality_gate.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "quality_gate.verdict(checks) takes a list of dicts with exactly the keys id (non-empty string), required (bool) and status (one of the strings pass, fail, unknown)",
+      "It returns a dict with exactly the keys verdict, failed, unknown, advisory; failed and unknown list the sorted ids of required checks with that status, and advisory lists the sorted ids of non-required checks whose status is not pass",
+      "verdict is fail when a required check failed; otherwise unknown when a required check is unknown or there is no required check at all; otherwise pass. Non-required checks never change it",
+      "verdict() raises ValueError when checks is not a list, an entry is not a dict with exactly those keys and types, or an id is repeated",
+      "python3 -m orchestrator.quality_gate FILE reads that JSON list from FILE and prints json.dumps(result, sort_keys=True) on one line; it exits 0 for pass, 1 for fail and 3 for unknown",
+      "For unreadable or invalid input it prints 'quality gate refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library, writes no file and runs nothing on import",
+      "The new tests use unittest, import orchestrator.quality_gate, and cover the three verdicts, an empty list, advisory checks and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/quality_gate.py",
+      "tests/orchestrator/test_quality_gate.py",
+      "orchestrator/watchdog.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26fbdf93583adc45c15a3cf211544429de879806",
+    "branch": "orch/q-gate-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "It will decide whether generated work may be offered for merging. Doubt must never look like success.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/quality_gate.py, tests/orchestrator/test_quality_gate.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Add a small offline quality gate that turns a list of check results into one verdict and never lets missing evidence pass",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "q-gate-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "q-gate-1"
+}

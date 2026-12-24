@@ -1,0 +1,66 @@
+# Controles de calidad (fase P1)
+
+Regla común: cada comprobación da `pass`, `fail` o `unknown`; lo que no se pudo comprobar nunca cuenta como correcto. El veredicto lo calcula `quality_gate`.
+
+## Veredicto de una PR
+
+```bash
+python3 -m orchestrator.pr_quality 54                  # solo lee
+python3 -m orchestrator.pr_quality 54 --publish        # lo escribe en un único comentario de la PR
+python3 -m orchestrator.pr_quality 54 --diff-read SHA  # anota que se leyó ese diff y publica
+```
+
+Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
+
+| Comprobación | De dónde sale | Obligatoria |
+|---|---|---|
+| `code.tests` | Trabajo `unit` de CI en el commit exacto | Sí |
+| `code.secrets` | Líneas añadidas, con `redaction` | Sí |
+| `code.diff_read` | Anotación del propietario o de Claude con su cuenta, ligada al commit | Sí |
+| `code.receipt` | Recibo de la cola: encargo, digest y archivos idénticos | En ramas `orch/` |
+| `code.new_tests_fail_without_change` | El mismo recibo | En ramas `orch/`; en las demás, aviso |
+| `code.review` | Codex, terminado en ese commit | Salvo encargos de riesgo bajo |
+| `code.up_to_date` | Comparación con `main` | Aviso |
+
+`merge` es aparte: aplica el permiso del propietario del 24/12/2026. `ready` exige CI, secretos, diff leído, recibo si lo hay, ningún hallazgo abierto y que no haya conflictos. La falta de Codex se declara, no se oculta. `needs_owner` lista los archivos que sigue decidiendo él (permisos, seguridad, workflows, reglas, ejecutor y pruebas borradas) y `breaks_queue`, los encargos pendientes que el cambio invalidaría.
+
+**Límites.** Que el diff se haya leído es una declaración, no una prueba. La búsqueda de secretos reconoce formas habituales, no todas. Si `main` avanza después de la CI, esta no se repite sola.
+
+## Accesibilidad de una página local
+
+```bash
+python3 -m orchestrator.accessibility CARPETA [--page index.html]
+```
+
+Abre la página en Chrome sin ventana, como móvil (360 px) y como escritorio (1280 px), y pregunta al propio navegador. No instala nada: usa el Chrome que ya haya. Sin Chrome, todo queda `unknown`. Solo admite carpetas locales; cualquier otra dirección va a un proxy inexistente. Salida 0 con los resultados, 2 si rechaza la carpeta.
+
+| Comprobación | Falla cuando |
+|---|---|
+| `a11y.lang`, `a11y.title` | Falta el idioma o el título, tras ejecutar los scripts |
+| `a11y.images` | Una imagen no decorativa no tiene texto alternativo |
+| `a11y.labels` | Un campo no tiene etiqueta; el texto de ejemplo no cuenta |
+| `a11y.names` | Un botón o enlace no tiene nombre |
+| `a11y.contrast` | Menos de 4,5:1, o 3:1 en texto grande |
+| `a11y.focus` | Con el tabulador no se llega a un control, no se ve el foco o queda atrapado |
+| `ux.mobile_overflow` | La página es más ancha que la pantalla del móvil |
+
+Queda `unknown` lo que no se puede asegurar: texto sobre imágenes o degradados, transparencias, texto generado con CSS, marcos, y toda la página si le falta un recurso o carga algo de fuera. Pasar **no** equivale a cumplir WCAG: que un texto alternativo sea adecuado, el orden de lectura y el uso con lector de pantalla los juzga una persona. No ve los estados que aparecen tras pulsar algo.
+
+Los scripts de la página se ejecutan: usar páginas propias o sintéticas.
+
+## Rendimiento de laboratorio
+
+```bash
+python3 -m orchestrator.page_speed CARPETA [--page index.html] [--max-bytes 500000] [--runs 3]
+```
+
+Carga la página varias veces como un móvil modesto (procesador cuatro veces más lento, 150 ms de espera, unos 1,6 Mb/s), siempre sin caché. El resultado incluye las condiciones y cada medición.
+
+| Comprobación | Límite | Obligatoria |
+|---|---|---|
+| `perf.lcp` | El contenido principal aparece en 2,5 s o menos | Sí |
+| `perf.cls` | Saltos de contenido de 0,1 o menos | Sí |
+| `perf.weight` | El que se indique; sin él, `unknown` | Aviso |
+| `perf.inp` | No se puede medir sin uso real: siempre `unknown` | Aviso |
+
+Solo pasa o falla si todas las cargas coinciden; si unas cumplen y otras no, `unknown`. Los límites son los habituales y los puede cambiar el propietario. Son datos de laboratorio: no describen a los visitantes reales ni al servidor real.

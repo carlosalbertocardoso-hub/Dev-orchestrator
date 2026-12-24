@@ -33,6 +33,31 @@ class KnowledgeTests(unittest.TestCase):
         self.assertEqual(knowledge.search("horario", {}), [])
         self.assertEqual(knowledge.search("horario", {"a": "  \n\n "}), [])
 
+    def test_a_passage_carries_its_heading_and_a_title_alone_is_not_one(self):
+        text = "# Tienda\n\n## Pagos\n\nAceptamos tarjeta.\n\nNo hay cheques.\n\n## Vacío\n\n## Envíos\nTres días."
+        found = list(knowledge.passages({"a": text}))
+        self.assertEqual([p["text"] for p in found], ["## Pagos\n\nAceptamos tarjeta.", "## Pagos\n\nNo hay cheques.",
+                                                      "## Envíos\n\nTres días."])
+        self.assertEqual([p["passage"] for p in found], [1, 2, 3])
+        self.assertNotIn("title", knowledge.search("tarjeta", {"a": text})[0])
+
+    def test_superseded_documents_are_never_offered(self):
+        old = "---\nstatus: superseded\ndate: 2025-01-01\n---\nLa cuota es de 20 euros."
+        new = "---\nstatus: current\ndate: 2026-01-01\n---\nLa cuota es de 25 euros."
+        found = knowledge.search("¿Cuál es la cuota?", {"old": old, "new": new})
+        self.assertEqual([(p["source"], p["date"]) for p in found], [("new", "2026-01-01")])
+        self.assertEqual(knowledge.search("cuota", {"old": old}), [])
+
+    def test_word_roots(self):
+        self.assertEqual(len({knowledge.root(w) for w in ("repara", "reparaciones", "reparadas", "reparamos")}), 1)
+        self.assertNotEqual(knowledge.root("hipoteca"), knowledge.root("hipotesis"))
+        self.assertEqual(knowledge.root("2026"), "2026")
+
+    def test_an_unknown_subject_weighs_against_answering(self):
+        docs = {"a": "El precio de la bicicleta es de 90 euros.", "b": "El taller abre los lunes.", "c": "Hay cursos."}
+        self.assertTrue(knowledge.search("precio de la bicicleta", docs))
+        self.assertEqual(knowledge.search("precio de la hipoteca", docs), [])
+
     def test_invalid_arguments_are_refused(self):
         for arguments in ((1, DOCS), ("horario", []), ("horario", DOCS, 0)):
             with self.subTest(arguments=arguments), self.assertRaises(ValueError):

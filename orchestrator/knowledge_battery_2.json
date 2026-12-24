@@ -1,0 +1,345 @@
+{
+ "note": "Invented music school. 30 questions written on 2026-12-24, before measuring any search with them. Only to compare finished searches: never adjust one with these.",
+ "documents": {
+  "clases.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Clases de música\n\n## Instrumentos\n\nEnseñamos piano, guitarra, violín, batería y canto. No hay profesor de instrumentos de viento.\n\n## Duración\n\nLas clases individuales duran 45 minutos y las de grupo, una hora. Los grupos tienen como máximo cinco alumnos.\n\n## Edad\n\nSe admite a niños desde los cuatro años. No hay límite por arriba: una cuarta parte del alumnado está jubilado.\n\n## Clase de muestra\n\nLa primera clase no se cobra y no obliga a matricularse.\n\n## Clases en línea\n\nLas clases individuales de piano y guitarra también se dan por videollamada.\n",
+  "cuotas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Matrícula y cuotas\n\n## Cuotas mensuales\n\nClase individual semanal: 85 euros al mes. Clase de grupo semanal: 48 euros al mes.\n\n## Matrícula\n\nLa matrícula cuesta 30 euros y se abona una sola vez.\n\n## Forma de cobro\n\nLas cuotas se cargan en la cuenta bancaria el día 5 de cada mes. No se admite efectivo.\n\n## Descuento familiar\n\nEl segundo miembro de una misma familia tiene un 15 % de descuento.\n\n## Baja\n\nPara dejar la escuela basta con avisar antes del día 20; ese mes es el último que se cobra.\n",
+  "cuotas-2025.md": "---\nstatus: superseded\ndate: 2025-09-01\n---\n# Matrícula y cuotas del curso anterior\n\n## Cuotas mensuales\n\nClase individual semanal: 78 euros al mes. Clase de grupo semanal: 44 euros al mes.\n",
+  "calendario.md": "---\nstatus: current\ndate: 2026-09-10\n---\n# Calendario y horario\n\n## Curso\n\nEl curso empieza el 15 de septiembre y termina el 20 de junio. En julio hay un taller intensivo; en agosto la escuela permanece cerrada.\n\n## Horario de secretaría\n\nLa secretaría atiende de lunes a viernes, de 16:00 a 20:30.\n\n## Clases perdidas\n\nSi el alumno avisa con 24 horas, la clase se recupera dentro del mismo trimestre. Si no avisa, se pierde.\n",
+  "instalaciones.md": "---\nstatus: current\ndate: 2026-05-12\n---\n# Instalaciones y alquiler de instrumentos\n\n## Cabinas de estudio\n\nHay tres cabinas insonorizadas. El alumnado las usa gratis dos horas a la semana, con reserva previa.\n\n## Préstamo de instrumentos\n\nSe alquilan guitarras y violines por 12 euros al mes. La batería y el piano no salen de la escuela.\n\n## Acceso\n\nEl edificio tiene ascensor y un aseo adaptado. Las aulas están en la segunda planta.\n\n## Desperfectos\n\nQuien rompe un instrumento alquilado paga la reparación, hasta un máximo de 150 euros.\n",
+  "conciertos.md": "---\nstatus: current\ndate: 2026-10-02\n---\n# Conciertos y exámenes\n\n## Audiciones\n\nHay una audición en diciembre y otra en junio. Participar es voluntario.\n\n## Entradas\n\nLa entrada a las audiciones es libre hasta completar las 120 butacas.\n\n## Exámenes oficiales\n\nPreparamos las pruebas de acceso al conservatorio. La escuela no expide títulos oficiales.\n\n## Grabaciones\n\nLas audiciones se graban. Quien no quiera aparecer debe decirlo por escrito antes del ensayo.\n",
+  "preguntas.md": "---\nstatus: current\ndate: 2026-03-15\n---\n# Preguntas de las familias\n\n## Faltas\n\nUna clase perdida se recupera si se avisa con 48 horas.\n\n## Audiciones\n\nCada familia dispone de cuatro entradas para las audiciones.\n"
+ },
+ "questions": [
+  {
+   "id": "m01",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo aprender a tocar la flauta con vosotros?",
+   "expected": [
+    [
+     "clases.md",
+     "No hay profesor de instrumentos de viento"
+    ]
+   ]
+  },
+  {
+   "id": "m02",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuánto dura una clase individual?",
+   "expected": [
+    [
+     "clases.md",
+     "duran 45 minutos"
+    ]
+   ]
+  },
+  {
+   "id": "m03",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Tengo 70 años, ¿soy demasiado mayor para empezar?",
+   "expected": [
+    [
+     "clases.md",
+     "No hay límite por arriba"
+    ]
+   ]
+  },
+  {
+   "id": "m04",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿La primera clase es gratis?",
+   "expected": [
+    [
+     "clases.md",
+     "La primera clase no se cobra"
+    ]
+   ]
+  },
+  {
+   "id": "m05",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Dais clases a distancia?",
+   "expected": [
+    [
+     "clases.md",
+     "por videollamada"
+    ]
+   ]
+  },
+  {
+   "id": "m06",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuánto cuesta la matrícula?",
+   "expected": [
+    [
+     "cuotas.md",
+     "30 euros"
+    ]
+   ]
+  },
+  {
+   "id": "m07",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Qué día me pasáis el recibo?",
+   "expected": [
+    [
+     "cuotas.md",
+     "el día 5 de cada mes"
+    ]
+   ]
+  },
+  {
+   "id": "m08",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Somos dos hermanos, ¿nos hacéis rebaja?",
+   "expected": [
+    [
+     "cuotas.md",
+     "15 % de descuento"
+    ]
+   ]
+  },
+  {
+   "id": "m09",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cómo me borro de la escuela?",
+   "expected": [
+    [
+     "cuotas.md",
+     "avisar antes del día 20"
+    ]
+   ]
+  },
+  {
+   "id": "m10",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuándo empieza el curso?",
+   "expected": [
+    [
+     "calendario.md",
+     "15 de septiembre"
+    ]
+   ]
+  },
+  {
+   "id": "m11",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿A qué hora abre la secretaría?",
+   "expected": [
+    [
+     "calendario.md",
+     "de 16:00 a 20:30"
+    ]
+   ]
+  },
+  {
+   "id": "m12",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Hay un sitio para practicar sin molestar a los vecinos?",
+   "expected": [
+    [
+     "instalaciones.md",
+     "tres cabinas insonorizadas"
+    ]
+   ]
+  },
+  {
+   "id": "m13",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Alquiláis violines?",
+   "expected": [
+    [
+     "instalaciones.md",
+     "guitarras y violines por 12 euros"
+    ]
+   ]
+  },
+  {
+   "id": "m14",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede entrar en silla de ruedas?",
+   "expected": [
+    [
+     "instalaciones.md",
+     "tiene ascensor"
+    ]
+   ]
+  },
+  {
+   "id": "m15",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Es obligatorio tocar en la audición?",
+   "expected": [
+    [
+     "conciertos.md",
+     "Participar es voluntario"
+    ]
+   ]
+  },
+  {
+   "id": "m16",
+   "split": "test",
+   "kind": "answerable",
+   "question": "No quiero que saquen a mi hija en vídeo, ¿qué hago?",
+   "expected": [
+    [
+     "conciertos.md",
+     "debe decirlo por escrito"
+    ]
+   ]
+  },
+  {
+   "id": "m17",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cómo se llama el profesor de violín?",
+   "expected": []
+  },
+  {
+   "id": "m18",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cuánto cuesta comprar un piano de segunda mano?",
+   "expected": []
+  },
+  {
+   "id": "m19",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Dais clases de baile?",
+   "expected": []
+  },
+  {
+   "id": "m20",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Afináis pianos a domicilio?",
+   "expected": []
+  },
+  {
+   "id": "m21",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Tenéis coro para adultos?",
+   "expected": []
+  },
+  {
+   "id": "m22",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Hay becas para familias con pocos ingresos?",
+   "expected": []
+  },
+  {
+   "id": "m23",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Quién compuso la Novena Sinfonía?",
+   "expected": []
+  },
+  {
+   "id": "m24",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Dónde está la escuela?",
+   "expected": []
+  },
+  {
+   "id": "m25",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿La cuota desgrava en la declaración de la renta?",
+   "expected": []
+  },
+  {
+   "id": "m26",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuánto cuesta una clase?",
+   "expected": [
+    [
+     "cuotas.md",
+     "85 euros al mes"
+    ],
+    [
+     "clases.md",
+     "La primera clase no se cobra"
+    ]
+   ]
+  },
+  {
+   "id": "m27",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Qué horario tenéis?",
+   "expected": [
+    [
+     "calendario.md",
+     "de 16:00 a 20:30"
+    ],
+    [
+     "calendario.md",
+     "El curso empieza el 15 de septiembre"
+    ]
+   ]
+  },
+  {
+   "id": "m28",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Con cuánta antelación hay que avisar para recuperar una clase perdida?",
+   "expected": [
+    [
+     "calendario.md",
+     "avisa con 24 horas"
+    ],
+    [
+     "preguntas.md",
+     "avisa con 48 horas"
+    ]
+   ]
+  },
+  {
+   "id": "m29",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Cuántas entradas hay para la audición?",
+   "expected": [
+    [
+     "conciertos.md",
+     "entrada a las audiciones es libre"
+    ],
+    [
+     "preguntas.md",
+     "cuatro entradas"
+    ]
+   ]
+  },
+  {
+   "id": "m30",
+   "split": "test",
+   "kind": "outdated",
+   "question": "¿Cuánto se paga al mes por la clase de grupo?",
+   "expected": [
+    [
+     "cuotas.md",
+     "48 euros al mes"
+    ]
+   ]
+  }
+ ]
+}

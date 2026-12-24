@@ -28,4 +28,30 @@ Documentos y preguntas de una tienda de bicicletas inventada (`orchestrator/know
 
 El buscador callaba bien, pero también callaba demasiado: 11 de las 24 preguntas con respuesta se quedaron sin nada. Además devolvía títulos sin su contenido y tarifas retiradas.
 
+## Mejoras y resultado (24/12/2026)
+
+1. Cada pasaje lleva su encabezado, y un título solo ya no cuenta como respuesta.
+2. Un documento con `status: superseded` en la cabecera nunca aparece. Se devuelve la fecha del documento.
+3. Reconoce formas de una misma palabra: «repara», «reparaciones».
+4. Las palabras raras pesan más, y las que no están en ningún documento, el doble en contra de responder.
+
+| | Ajuste | Prueba |
+|---|---:|---:|
+| Aciertos | 21 de 25 (antes 13) | 18 de 25 (antes 12) |
+| Respuestas falsas | 0 de 7 | 0 de 7 |
+
+**Coste de la mejora.** Con los documentos reales de este repositorio se hicieron 40 preguntas ajenas («¿Quién inventó el teléfono?»). Antes callaba en todas; ahora devuelve pasajes en 1. La primera versión de la mejora fallaba en más y se corrigió por eso, después de haber mirado una vez la mitad de prueba: ya no es una confirmación limpia.
+
+**Confirmación con preguntas nuevas.** Se escribió otra batería (`orchestrator/knowledge_battery_2.json`, una escuela de música inventada, 30 preguntas) con el buscador ya terminado, y se midió una sola vez:
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Aciertos | 11 de 30 | 16 de 30 |
+| Con respuesta, encontradas | 3 de 16 | 5 de 16 |
+| Respuestas falsas | 2 de 9 | 1 de 9 |
+
+Mejora, pero sigue siendo flojo cuando se pregunta con otras palabras: calla en 11 de 16. Esta batería no se usa para ajustar nada; solo para comparar buscadores terminados.
+
+**Lo que sigue sin resolver.** No entiende sinónimos («parking», «rebaja», «a distancia») ni deduce («mi hijo de 15 años»). Eso es lo que probaría la búsqueda por significado. Un pasaje relacionado tampoco garantiza que contenga la respuesta.
+
 **Límites.** Son pocas preguntas, escritas por la misma sesión que mejora el buscador, y sobre documentos cortos. Sirven para comparar versiones, no para prometer un porcentaje con documentos reales.

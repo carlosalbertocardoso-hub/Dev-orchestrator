@@ -6,10 +6,13 @@ TARGET.json, with paths relative to it; only `project` and `profile` are compuls
 
     {"project": "demo", "profile": "landing", "task": "t-1", "source": "commit or folder it came from",
      "site": "folder", "page": "index.html", "max_bytes": 500000,
+     "address": "https://example.test/", "responses": "responses.json", "private": ["/gracias.html"],
      "headers": "headers.json", "code": "pr-quality.json",
      "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
 
-`code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
+`address` is where the site will be public and turns on the SEO checks; it is never visited. `responses`
+holds saved answers, {"https://example.test/": {"status": 200, "headers": {}}}, and `private` the pages that
+must stay out of Google. `code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
 checked is `unknown`, so it never passes in silence. A failure is never offset by anything else.
 Exit code: 0 pass, 1 fail, 3 unknown, 2 refused.
 """
@@ -20,11 +23,11 @@ import json
 import sys
 from pathlib import Path
 
-from . import accessibility, browser, html_basics, http_headers, page_speed, quality_gate, quality_report
+from . import accessibility, browser, html_basics, http_headers, page_speed, quality_gate, quality_report, seo
 
 _CODE = ("code.tests", "code.secrets", "code.diff_read", "code.review")
 _WEB = (*_CODE, *accessibility.IDS, "headers.hsts", "headers.nosniff", "headers.csp", "perf.lcp", "perf.cls",
-        "seo.indexable", "cro.form_works", "privacy.notice")
+        "seo.indexable", "seo.canonical", "cro.form_works", "privacy.notice")
 _APP = (*_WEB, "a11y.keyboard", "sec.auth", "ops.backups", "ops.errors")
 # The least that must pass. What has no evaluator yet stays here: hiding the gap would be a false pass.
 PROFILES = {
@@ -36,8 +39,9 @@ PROFILES = {
 }
 # Only these accept a person's word. An automatic result can never be replaced by one.
 HUMAN = ("a11y.keyboard", "ux.task", "brand.identity", "content.sources", "content.professional_review",
-         "cro.form_works", "privacy.notice", "privacy.consent", "seo.indexable", "sec.auth", "ops.backups", "ops.errors")
-_KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "headers", "code", "human"}
+         "cro.form_works", "privacy.notice", "privacy.consent", "sec.auth", "ops.backups", "ops.errors")
+_KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "address", "responses", "private",
+         "headers", "code", "human"}
 
 
 def _no_repeats(pairs):
@@ -58,12 +62,19 @@ def _text(value):
 def validate(target):
     if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
         raise ValueError("target_keys")
-    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human"} if k in target):
+    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human", "private"} if k in target):
         raise ValueError("target_texts")
     if target["profile"] not in PROFILES:
         raise ValueError("unknown_profile")
-    if "site" not in target and ("page" in target or "max_bytes" in target):
+    if "site" not in target and {"page", "max_bytes", "address"} & set(target):
         raise ValueError("page_without_site")
+    if "address" in target:
+        seo.address(target["address"])
+    elif {"responses", "private"} & set(target):
+        raise ValueError("seo_without_address")
+    private = target.get("private", [])
+    if type(private) is not list or not all(map(_text, private)):
+        raise ValueError("private")
     size = target.get("max_bytes")
     if "max_bytes" in target and (type(size) is not int or size <= 0):
         raise ValueError("max_bytes")
@@ -89,15 +100,25 @@ def _written(site, page):
         return [{**check, "status": "unknown"} for check in html_basics.check("")]
 
 
-def _web(site, page, max_bytes):
-    """Both browser evaluators over one browser."""
+def _responses(data):
+    if type(data) is not dict or not all(
+            type(r) is dict and set(r) == {"status", "headers"} and type(r["status"]) is int and type(r["headers"]) is dict
+            and all(type(v) is str for v in r["headers"].values()) for r in data.values()):
+        raise ValueError("responses")
+    return data
+
+
+def _web(site, page, max_bytes, search=None):
+    """Every browser evaluator over one browser; `search` holds the arguments of the SEO checks."""
     if page not in site:
         raise ValueError("page_not_in_site")
     try:
         with browser.Browser(site) as chrome:
-            return accessibility.examine(chrome, page), page_speed.measure(chrome, page, max_bytes)
+            return (accessibility.examine(chrome, page), page_speed.measure(chrome, page, max_bytes),
+                    *([seo.examine(chrome, *search)] if search else []))
     except browser.Unavailable as error:
-        return accessibility.unavailable(error), page_speed.unavailable(error, max_bytes)
+        return (accessibility.unavailable(error), page_speed.unavailable(error, max_bytes),
+                *([seo.unavailable(error)] if search else []))
 
 
 def gather(target, folder):
@@ -115,8 +136,12 @@ def gather(target, folder):
     if "site" in target:
         site, page = browser.read_site(folder / target["site"]), "/" + target.get("page", "index.html").lstrip("/")
         checks += _written(site, page)
-        a11y, speed = _web(site, page, target.get("max_bytes"))
-        for result in (a11y, speed):
+        search = None
+        if "address" in target:
+            responses = _responses(_json(folder / target["responses"])) if "responses" in target else None
+            search = (seo.address(target["address"]), responses, target.get("private", []))
+        a11y, speed, *rest = _web(site, page, target.get("max_bytes"), search)
+        for result in (a11y, speed, *rest):
             checks += result["checks"]
             extra["details"].update(result["details"])
         extra["speed"] = {"loads": speed["loads"], "conditions": speed["conditions"]}

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from orchestrator import accessibility, quality
+from orchestrator import accessibility, quality, seo
 
 HEADERS = {"Strict-Transport-Security": "max-age=9", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "x"}
 SIGNED = {"status": "pass", "by": "Ana", "date": "2026-12-24"}
@@ -23,7 +23,7 @@ def web(**changes):
     def result(ids):
         return {"checks": [{"id": i, "required": True, "status": changes.get(i, "pass")} for i in ids], "details": {},
                 "loads": [], "conditions": {}}
-    return result(accessibility.IDS), result(("perf.lcp", "perf.cls"))
+    return result(accessibility.IDS), result(("perf.lcp", "perf.cls")), result(seo.IDS)
 
 
 class QualityTest(unittest.TestCase):
@@ -48,8 +48,8 @@ class QualityTest(unittest.TestCase):
         return status, out.getvalue(), err.getvalue()
 
     def landing(self, **changes):
-        human = {i: SIGNED for i in ("seo.indexable", "cro.form_works", "privacy.notice")}
-        return {"project": "demo", "profile": "landing", "site": "web", "headers": "headers.json", "code": "code.json",
+        human = {i: SIGNED for i in ("cro.form_works", "privacy.notice")}
+        return {"project": "demo", "profile": "landing", "site": "web", "address": "https://a.test/", "headers": "headers.json", "code": "code.json",
                 "human": human, **changes}
 
     def test_complete_landing_passes_and_repeats(self):
@@ -89,6 +89,8 @@ class QualityTest(unittest.TestCase):
             with self.subTest(part=part):
                 target = self.landing()
                 del target[part]
+                if part == "site":
+                    del target["address"]
                 status, out, _ = self.run_main(target)
                 self.assertEqual(status, 3)
                 self.assertTrue(json.loads(out)["not_evaluated"])
@@ -110,13 +112,16 @@ class QualityTest(unittest.TestCase):
         self.assertEqual(json.loads(out)["result"]["unknown"], ["code.tests"])
 
     def test_a_person_cannot_replace_an_automatic_check(self):
-        for check in ("a11y.contrast", "code.tests", "perf.lcp", "invented"):
+        for check in ("seo.indexable", "a11y.contrast", "code.tests", "perf.lcp", "invented"):
             with self.subTest(check=check):
                 self.assertEqual(self.run_main(self.landing(human={check: SIGNED}))[0], 2)
 
     def test_refused_without_repeating_the_input(self):
         secret = "SENTINEL"
         bad = [[], {"project": secret}, self.landing(extra=secret), self.landing(profile=secret), self.landing(project=" "), self.landing(source=""),
+               self.landing(address="http://a.test/"), self.landing(address="https://a.test/x"), self.landing(private="x"),
+               self.landing(responses="headers.json"), {"project": "d", "profile": "module", "address": "https://a.test/"},
+               {"project": "d", "profile": "module", "private": []},
                self.landing(max_bytes=0), self.landing(max_bytes=True), self.landing(headers="no.json"),
                {"project": "d", "profile": "module", "page": "x"}, "{" + secret,
                '{"project":"d","project":"e","profile":"module"}']

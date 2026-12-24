@@ -11,6 +11,11 @@
 <body>
 <h1>Página sintética</h1>
 <p>No representa ningún negocio real.</p>
-<form><label>Nombre <input name="nombre" autocomplete="off"></label> <button type="button">Enviar</button></form>
+<form id="contacto">
+<label>Correo <input id="correo" name="correo" type="email" autocomplete="email" required></label>
+<button id="enviar">Enviar</button>
+</form>
+<p id="gracias" role="status" hidden>Mensaje recibido.</p>
+<script src="formulario.js"></script>
 </body>
 </html>

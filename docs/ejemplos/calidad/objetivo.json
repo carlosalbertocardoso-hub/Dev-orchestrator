@@ -4,6 +4,12 @@
   "source": "docs/ejemplos/calidad/web",
   "site": "web",
   "address": "https://ejemplo.test/",
+  "form": {
+    "fields": {"#correo": "prueba@example.test"},
+    "submit": "#enviar",
+    "success": "#gracias",
+    "event": "generate_lead"
+  },
   "max_bytes": 100000,
   "headers": "cabeceras.json"
 }

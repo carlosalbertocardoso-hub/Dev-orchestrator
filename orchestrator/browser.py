@@ -63,6 +63,17 @@ def _server(site):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
+        def do_POST(self):
+            """A form is answered as if it had been received; nothing is stored or sent on."""
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if unquote(urlsplit(self.path).path) in site:
+                return self.do_GET()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", "12")
+            self.end_headers()
+            self.wfile.write(b'{"ok": true}')
+
         def do_GET(self):
             path = unquote(urlsplit(self.path).path)
             path += "index.html" if path.endswith("/") else ""
@@ -195,6 +206,7 @@ class Page:
     """One load in a fresh context: no cache, cookies or storage from an earlier one."""
 
     def __init__(self, browser, path, screen, script, slow):
+        """`script` runs before the page's own; it can report with dvsSay(text), kept in `said`."""
         if path not in browser.site:
             raise ValueError("page_not_in_site")
         self.browser, self.url = browser, browser.origin + path
@@ -206,13 +218,15 @@ class Page:
         self.send("Emulation.setDeviceMetricsOverride", screen)
         self.send("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]})
         if script:
+            self.send("Runtime.enable")
+            self.send("Runtime.addBinding", {"name": "dvsSay"})
             self.send("Page.addScriptToEvaluateOnNewDocument", {"source": script})
         if slow:
             self.send("Emulation.setCPUThrottlingRate", {"rate": slow["cpu"]})
             self.send("Network.emulateNetworkConditions", {
                 "offline": False, "latency": slow["latency_ms"], "downloadThroughput": slow["bytes_per_second"],
                 "uploadThroughput": slow["bytes_per_second"]})
-        self.requests = {}
+        self.requests, self.said = {}, []
         self.send("Page.navigate", {"url": self.url})
         self._wait_for_load()
 
@@ -228,8 +242,12 @@ class Page:
             params, name = event["params"], event["method"]
             if name == "Page.loadEventFired":
                 loaded = True
+            elif name == "Runtime.bindingCalled":
+                self.said.append(params["payload"])
             elif name == "Network.requestWillBeSent":
-                self.requests[params["requestId"]] = {"url": params["request"]["url"], "status": None, "bytes": None}
+                self.requests[params["requestId"]] = {
+                    "url": params["request"]["url"], "status": None, "bytes": None,
+                    "method": params["request"]["method"], "body": params["request"].get("postData", "")}
             elif params.get("requestId") in self.requests:
                 request = self.requests[params["requestId"]]
                 if name == "Network.responseReceived":

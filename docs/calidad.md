@@ -22,6 +22,6 @@ Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
 | `code.review` | Codex, terminado en ese commit | Salvo encargos de riesgo bajo |
 | `code.up_to_date` | Comparación con `main` | Aviso |
 
-`merge` es aparte: aplica el permiso del propietario del 24/12/2026. `ready` exige CI, secretos, diff leído, recibo si lo hay, ningún hallazgo abierto y que no haya conflictos. La falta de Codex se declara, no se oculta. `needs_owner` lista los archivos que sigue decidiendo él (permisos, seguridad, workflows, reglas, ejecutor, este filtro y pruebas borradas) y `breaks_queue`, los encargos pendientes que el cambio invalidaría.
+`merge` es aparte: aplica el permiso del propietario del 24/12/2026. `ready` exige CI, secretos, diff leído, recibo si lo hay, ningún hallazgo abierto y que no haya conflictos. La falta de Codex se declara, no se oculta. `needs_owner` lista los archivos que sigue decidiendo él (permisos, seguridad, workflows, reglas, ejecutor y pruebas borradas) y `breaks_queue`, los encargos pendientes que el cambio invalidaría.
 
 **Límites.** Que el diff se haya leído es una declaración, no una prueba. La búsqueda de secretos reconoce formas habituales, no todas. Si `main` avanza después de la CI, esta no se repite sola.

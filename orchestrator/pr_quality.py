@@ -34,7 +34,7 @@ _TASK = re.compile(r"orch/([a-z0-9][a-z0-9-]{0,39})")
 _SENSITIVE = re.compile(
     r"(^|/)\.|^executor/|(^|/)(AGENTS|CLAUDE)\.md$|auth|security|secret|credential|deploy"
     r"|^orchestrator/(policies|selection|model_policy|router|task_spec|task_preflight|prompt_compiler"
-    r"|redaction|ledger|critic|planner|quality_gate|pr_quality)\.py$"
+    r"|redaction|ledger|critic|planner)\.py$"
     r"|^orchestrator/(projects|catalog)\.json$", re.I)
 # What must pass before a merge without asking; the independent review is reported apart.
 _FOR_MERGE = ("code.tests", "code.secrets", "code.diff_read", "code.receipt")

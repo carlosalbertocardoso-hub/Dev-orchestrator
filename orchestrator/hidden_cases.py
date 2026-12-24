@@ -1,7 +1,7 @@
 """Find external cases that check something the task never says. No model, no network.
 
     python3 -m orchestrator.hidden_cases MANIFEST.json                  # the cases to explain or drop
-    python3 -m orchestrator.hidden_cases --battery tune|test            # how well it does, against no check
+    python3 -m orchestrator.hidden_cases --battery tune|test            # with and without the check, for improve.py
 
 The agent sees the criteria and not the cases. A case that refuses an input for a reason no criterion names
 cannot be got right except by luck. A case is reported when its input has a trait that no accepted input has
@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 from .data_contract import read_json, require
@@ -145,20 +146,17 @@ def load(path=BATTERY, tasks=TASKS):
 
 
 def evaluate(items, split, check=review):
-    """right: flawed tasks where a hidden case is pointed at; harm: good tasks with any warning."""
+    """right: flawed tasks where a hidden case is pointed at; harm: good tasks with any warning. By ID."""
     chosen = [i for i in items if i[0]["split"] == split]
     require(chosen, "battery_split")
-    right, harm, missed = 0, 0, []
+    right, harm = [], []
     for item, criteria, cases in chosen:
         warned = {w["case"] for w in check(criteria, cases)}
         if not item["hidden"]:
-            harm += bool(warned)
+            harm += [item["id"]] if warned else []
         elif warned & set(item["hidden"]):
-            right += 1
-        else:
-            missed.append(item["id"])
-    return {"cases": len(chosen), "flawed": sum(bool(i[0]["hidden"]) for i in chosen),
-            "right": right, "harm": harm, "missed": missed}
+            right.append(item["id"])
+    return {"cases": len(chosen), "right": right, "harm": harm}
 
 
 def main(argv=None):
@@ -170,8 +168,9 @@ def main(argv=None):
     try:
         require((args.manifest is None) != (args.battery is None), "one_input")
         if args.battery:
-            items = load()
-            output = {"before": evaluate(items, args.battery, lambda *_: []), "after": evaluate(items, args.battery)}
+            items, digest = load(), {"cases_sha256": sha256(BATTERY.read_bytes()).hexdigest()}
+            output = {"before": {**digest, **evaluate(items, args.battery, lambda *_: [])},
+                      "after": {**digest, **evaluate(items, args.battery)}}
         else:
             manifest = read_json(Path(args.manifest).read_text(encoding="utf-8"))
             output = review(manifest["spec"]["acceptance_criteria"], manifest["acceptance"].get("cli") or [])

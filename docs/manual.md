@@ -19,7 +19,7 @@ La petición en lenguaje natural la traduce el coordinador; no hay intérprete a
 ```bash
 python3 .github/pilot/coordinator.py plan PLAN.json        # reparte subtareas; marca lo que exige aprobación
 python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out DIR
-python3 .github/pilot/coordinator.py board                 # tablero de la cola D1: estado, turno, avisos y quién actúa (solo lectura)
+python3 -m orchestrator.board                              # tablero de la cola D1: estado, turno, avisos y quién actúa (solo lectura)
 python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
 python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --publish
 python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json
@@ -29,7 +29,7 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 
 - `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions", "category", "surface"}]}`. Tipos en `orchestrator/planner.py`. El plan devuelve modelo, esfuerzo, skills (máx. 2) y, para ML, CPU o GPU.
 - `ENCARGO.json`: ejemplos en `orchestrator/prepared/`.
-- `board` (con `--json` para otros programas) reúne cola, recibos, registro, PR y CI, y no escribe nada fuera del clon. Si un encargo no puede ejecutarse, muestra el código con el que el ejecutor lo saltaría. No ve `dvs-executor`: avisa cuando pasan dos horarios sin recibo, con dos horas de margen por los retrasos de GitHub. Una PR cuenta como revisada si Codex terminó sin hallazgos en ese commit o si la cuenta del propietario dejó una línea `DVS-REVIEW <SHA de 40 caracteres> ok` en un comentario; esta segunda no es una revisión independiente.
+- `board` (con `--json` para otros programas) reúne cola, recibos, registro, PR y CI, y no escribe nada fuera del clon. Si un encargo no puede ejecutarse, muestra el código con el que el ejecutor lo saltaría. No ve `dvs-executor`: avisa cuando pasan dos horarios sin recibo, con dos horas de margen por los retrasos de GitHub. Una PR cuenta como revisada si Codex terminó sin hallazgos en ese commit o si la cuenta del propietario anotó `dvs-diff-read` para ese commit; esta segunda no es una revisión independiente.
 - `status` escribe `orchestrator/ledger.json`; confirma el cambio con git. Los logs de Actions caducan.
 
 ## Ciclo de un encargo

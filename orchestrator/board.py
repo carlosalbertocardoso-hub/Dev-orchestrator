@@ -1,6 +1,6 @@
 """One read-only view of the queue: what waits, what failed, what is ready and who acts next.
 
-    python3 .github/pilot/coordinator.py board [--json] [--no-fetch]
+    python3 -m orchestrator.board [--json] [--no-fetch]
 
 `gather` reads the queue branch, the ledger and GitHub; `build` is pure: the same input always gives
 the same board. Nothing is queued, recorded, published or merged. What GitHub does not answer is
@@ -18,12 +18,12 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
-sys.path[:0] = [str(HERE), str(ROOT)]
+from . import capabilities, ledger
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / ".github/pilot"))
 import dispatch  # noqa: E402
 import executor  # noqa: E402
-from orchestrator import capabilities, ledger  # noqa: E402
 
 UTC, HOUR = datetime.timezone.utc, datetime.timedelta(hours=1)
 SLOT_MINUTE, SLOT_EVERY = 23, 2  # the cron of executor/execute.yml, in UTC; a test compares them
@@ -32,7 +32,7 @@ SILENT_SLOTS = 2
 EXPIRES_SOON, READY_TOO_LONG, STALE_DAYS = 48 * HOUR, 24 * HOUR, 30
 CODEX_ID = 199175422
 CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->", re.S)
-OWN_REVIEW = re.compile(r"^DVS-REVIEW ([0-9a-f]{40}) ok\s*$", re.M)
+DIFF_READ = re.compile(r"<!-- dvs-diff-read:([0-9a-f]{40}) -->")  # declared by Claude, not independent
 GREEN = ("success", "skipped", "neutral")
 SEVERITIES = ("critical", "high", "medium", "low")
 NEXT = {  # state: (what follows, who does it)
@@ -84,7 +84,7 @@ def review(comments, head):
     """(who reviewed exactly this commit, when), or (None, None)."""
     for comment in comments or ():
         user, body = comment["user"]["id"], comment["body"] or ""
-        if user == dispatch.core.OWNER_ID and head in OWN_REVIEW.findall(body):
+        if user == dispatch.core.OWNER_ID and head in DIFF_READ.findall(body):
             return "claude", moment(comment["created_at"])
         found = CODEX_STATE.search(body) if user == CODEX_ID else None
         if found:
@@ -355,7 +355,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="coordinator.py board", description=__doc__,
+    parser = argparse.ArgumentParser(prog="python3 -m orchestrator.board", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--no-fetch", action="store_true", help="use the local copy of main and the queue")

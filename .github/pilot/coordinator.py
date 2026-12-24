@@ -6,7 +6,6 @@
     python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE] [--publish]
     python3 .github/pilot/coordinator.py repair TASK_ID --out FILE
     python3 .github/pilot/coordinator.py enqueue MANIFEST.json
-    python3 .github/pilot/coordinator.py board [--json]
     python3 .github/pilot/coordinator.py capabilities [--stale-days 30]
 
 `enqueue` leaves a manifest in the queue of the private executor, which runs it alone if it is
@@ -401,9 +400,6 @@ def main(argv=None):
     passthrough = {"plan": planner.main, "prepare": prepare.main, "capabilities": capabilities.main}
     if argv and argv[0] in passthrough:
         return passthrough[argv[0]](argv[1:]) or 0
-    if argv and argv[0] == "board":
-        import board  # not needed by the executor, which imports this module
-        return board.main(argv[1:])
     parser = argparse.ArgumentParser(prog="python3 .github/pilot/coordinator.py", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ledger", default=ledger.LEDGER)

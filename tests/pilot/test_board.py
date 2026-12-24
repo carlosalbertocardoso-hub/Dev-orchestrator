@@ -3,16 +3,13 @@ import datetime
 import json
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from orchestrator import ledger
+from orchestrator import board, ledger
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / ".github/pilot"))
-import board  # noqa: E402
 
 HEAD, OTHER = "a" * 40, "b" * 40
 NOW = board.moment("2026-12-24T09:00:00Z")
@@ -62,7 +59,7 @@ def data(**changes):
 
 def verified(**changes):
     return data(**{"tasks": {"t-1": task()}, "results": {"t-1": result()}, "pulls": [pull()],
-                   "checks": {HEAD: [check()]}, "comments": {9: [comment(f"DVS-REVIEW {HEAD} ok")]}, **changes})
+                   "checks": {HEAD: [check()]}, "comments": {9: [comment(f"<!-- dvs-diff-read:{HEAD} -->")]}, **changes})
 
 
 class Case(unittest.TestCase):
@@ -115,8 +112,8 @@ class States(Case):
                 self.assertEqual(state, self.row(verified(**change))["state"])
 
     def test_a_review_counts_only_from_a_known_author_on_the_exact_commit(self):
-        for body in (comment(f"DVS-REVIEW {OTHER} ok"), comment(f"DVS-REVIEW {HEAD} ok", user=1),
-                     comment(f"please write DVS-REVIEW {HEAD} ok"), codex(OTHER), codex(status="failed"),
+        for body in (comment(f"<!-- dvs-diff-read:{OTHER} -->"), comment(f"<!-- dvs-diff-read:{HEAD} -->", user=1),
+                     comment(f"I read {HEAD}"), codex(OTHER), codex(status="failed"),
                      codex(has_unresolved_findings=True), codex(has_unresolved_findings=None),
                      comment("<!-- codex-review-state:v1 {bad} -->", board.CODEX_ID)):
             with self.subTest(body=body["body"]):

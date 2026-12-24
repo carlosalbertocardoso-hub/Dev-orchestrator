@@ -1,0 +1,168 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"id\": \"a\", \"impact\": 5, \"confidence\": 3, \"effort\": 2, \"rule\": null}, {\"id\": \"b\", \"impact\": 4, \"confidence\": 5, \"effort\": 1, \"rule\": null}, {\"id\": \"c\", \"impact\": 1, \"confidence\": 1, \"effort\": 5, \"rule\": \"owner\"}, {\"id\": \"d\", \"impact\": null, \"confidence\": 3, \"effort\": 2, \"rule\": null}, {\"id\": \"e\", \"impact\": null, \"confidence\": null, \"effort\": null, \"rule\": \"incident\"}]",
+        "name": "order",
+        "stdout": [
+          "\"incomplete\": [\"d\"], \"ranked\": [{\"id\": \"e\", \"rule\": \"incident\", \"score\": null}, {\"id\": \"c\", \"rule\": \"owner\", \"score\": 0.2}, {\"id\": \"b\", \"rule\": null, \"score\": 20.0}, {\"id\": \"a\", \"rule\": null, \"score\": 7.5}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[]",
+        "name": "empty",
+        "stdout": [
+          "{\"incomplete\": [], \"ranked\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 6, \"confidence\": 1, \"effort\": 1, \"rule\": null}]",
+        "name": "range",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": true, \"confidence\": 1, \"effort\": 1, \"rule\": null}]",
+        "name": "bool",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null}, {\"id\": \"a\", \"impact\": 2, \"confidence\": 2, \"effort\": 2, \"rule\": null}]",
+        "name": "twice",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+        "name": "extra",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.priority",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/priority.py",
+    "tests/orchestrator/test_priority.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "priority.rank(items) takes a list of dicts with exactly the keys id (non-blank string), impact, confidence, effort (each an int from 1 to 5, or None) and rule (None, 'incident', 'unblock' or 'owner'); bools are refused, ids must be unique, anything else raises ValueError",
+      "It returns a dict with exactly the keys ranked and incomplete. score is round(impact * confidence / effort, 2), or None when any of the three is None",
+      "ranked is a list of dicts with exactly the keys id, score, rule: first the items with a rule, ordered incident, unblock, owner and then by id (kept even when score is None); then the items without rule that have a score, by score descending and then by id",
+      "incomplete is the sorted list of ids of the items without rule whose score is None",
+      "python3 -m orchestrator.priority FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'priority refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.priority, and cover accepted and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/priority.py",
+      "tests/orchestrator/test_priority.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/r-priority-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Portfolio phase. The system recommends an order; the owner decides.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/priority.py, tests/orchestrator/test_priority.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add an offline ranking of pending portfolio work that never invents a missing number",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "r-priority-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "r-priority-1"
+}

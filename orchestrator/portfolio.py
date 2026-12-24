@@ -10,7 +10,8 @@ PORTFOLIO.json; `seen` are the alert ids of the previous run, and null is unknow
                    "incidents": [{"id": "i1", "type": "outage", "opened": "2026-02-20", "closed": null}],
                    "failed_charges": [{"id": "f1", "opened": "2026-02-20", "closed": null}],
                    "kpi": {"name": "reservas", "value": 5, "min": 3, "max": null, "sample": 40, "min_sample": 30}}],
-     "work": [{"id": "w1", "project": "demo", "impact": 4, "confidence": 3, "effort": 2, "rule": null}]}
+     "work": [{"id": "w1", "project": "demo", "text": "Llamar", "impact": 4, "confidence": 3, "effort": 2,
+               "rule": null}]}
 
 Missing data is a gap to fill, never an alarm. Work of a paused or frozen project is held, whatever its
 score: only the owner reactivates it. It recommends and changes nothing. Exit code: 0 accepted, 2 refused.
@@ -32,7 +33,7 @@ EARLY = ("discovery", "validation")
 _PORTFOLIO = {"kind", "as_of", "seen", "projects", "work"}
 _PROJECT = {"card", "previous", "last_activity", "exit_met", "incidents", "failed_charges", "kpi"}
 _KPI = {"name", "value", "min", "max", "sample", "min_sample"}
-_WORK = {"id", "project", "impact", "confidence", "effort", "rule"}
+_WORK = {"id", "project", "text", "impact", "confidence", "effort", "rule"}
 
 
 def _open(rows, today, code, types=None):
@@ -112,12 +113,12 @@ def _change(entry, name):
 def _focus(projects, work):
     """One main project and one being validated, each with a single next step; the rest waits."""
     ranking = priority.rank([{k: item[k] for k in priority.KEYS} for item in work])
-    owner_of = {item["id"]: item["project"] for item in work}
+    by_id = {item["id"]: item for item in work}
     chosen, later, held = {"main": None, "validation": None}, [], []
     for item in ranking["ranked"]:
-        name = owner_of[item["id"]]
+        name, text = (by_id[item["id"]][k] for k in ("project", "text"))
         entry = projects[name]
-        step = {"project": name, **item}
+        step = {"project": name, "text": text, **item}
         slot = "validation" if entry["card"]["phase"] in EARLY else "main"
         if entry["card"]["status"] != "active" or entry["exit_met"]:
             held.append(step)
@@ -126,7 +127,7 @@ def _focus(projects, work):
         else:
             later.append(step)
     return {**chosen, "later": later, "held": held,
-            "incomplete": [{"project": owner_of[i], "id": i} for i in ranking["incomplete"]]}
+            "incomplete": [{"project": by_id[i]["project"], "text": by_id[i]["text"], "id": i} for i in ranking["incomplete"]]}
 
 
 def review(portfolio):
@@ -166,6 +167,7 @@ def review(portfolio):
     for item in work:
         require(type(item) is dict and set(item) == _WORK, "work_keys")
         require(is_slug(item["id"]), "work_id")
+        require(is_text(item["text"]), "work_text")
         require(type(item["project"]) is str and item["project"] in projects, "work_project")
     try:
         focus = _focus(projects, work)

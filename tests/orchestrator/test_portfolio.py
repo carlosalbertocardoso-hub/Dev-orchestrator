@@ -22,7 +22,7 @@ def kpi(**changes):
 
 
 def work(name, project_name="demo", impact=3, confidence=3, effort=3, rule=None):
-    return {"id": name, "project": project_name, "impact": impact, "confidence": confidence, "effort": effort,
+    return {"id": name, "project": project_name, "text": f"Hacer {name}", "impact": impact, "confidence": confidence, "effort": effort,
             "rule": rule}
 
 
@@ -102,7 +102,7 @@ class FocusTest(unittest.TestCase):
                               work("c2", "c", effort=None)])["focus"]
         self.assertEqual((focus["main"]["id"], focus["validation"]["id"]), ("a1", "c1"))
         self.assertEqual([step["id"] for step in focus["later"]], ["a2", "b1"])
-        self.assertEqual(focus["incomplete"], [{"project": "c", "id": "c2"}])
+        self.assertEqual(focus["incomplete"], [{"project": "c", "text": "Hacer c2", "id": "c2"}])
 
     def test_no_score_or_rule_revives_a_stopped_project(self):
         items = [work("w1", "a", 5, 5, 1, "incident"), work("w2", "b", 5, 5, 1, "owner"), work("w3", "c", 5, 5, 1)]
@@ -130,7 +130,7 @@ class RefusalTest(unittest.TestCase):
 
     def test_work(self):
         for code, item in (("work_project", work("w1", "nobody")), ("work_item", work("w1", impact=6)),
-                           ("work_id", work("W 1")), ("work_keys", {})):
+                           ("work_id", work("W 1")), ("work_keys", {}), ("work_text", {**work("w1"), "text": " "})):
             with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
                 review(project(), items=[item])
 

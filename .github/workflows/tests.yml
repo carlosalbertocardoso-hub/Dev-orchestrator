@@ -54,7 +54,7 @@ jobs:
           code=0
           python3 -B -m orchestrator.pr_quality "$NUMBER" --markdown > "$RUNNER_TEMP/verdict.md" || code=$?
           test -s "$RUNNER_TEMP/verdict.md"  # refused: nothing to show
-          cat "$RUNNER_TEMP/verdict.md" >> "$GITHUB_STEP_SUMMARY"
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"; echo
           case $code in
             0) echo "::notice title=Calidad::Correcto" ;;
             1) echo "::error title=Calidad::Falla. Detalle en el resumen de esta ejecución" ;;

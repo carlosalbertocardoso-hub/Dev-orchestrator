@@ -35,7 +35,8 @@ class VerdictJobTest(unittest.TestCase):
                     "PATH": f"{folder}:{os.environ['PATH']}", "RUNNER_TEMP": folder, "NUMBER": "1",
                     "GITHUB_STEP_SUMMARY": str(summary)})
                 self.assertEqual(run.returncode, expected, run.stderr)
-                self.assertTrue(run.stdout.startswith(mark))
+                self.assertEqual([m for m in ("::notice", "::warning", "::error") if f"\n{m}" in run.stdout], [mark] if mark else [])
+                self.assertTrue(run.stdout.startswith(text))
                 self.assertEqual(summary.exists() and summary.read_text() == text, bool(text))
 
 

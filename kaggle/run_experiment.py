@@ -105,14 +105,14 @@ def state_of(ref, ask=ask):
     return None
 
 
-def launch(ref, text, experiment, ask=ask):
+def launch(ref, text, experiment, ask=ask, models=()):
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "experiment.py").write_text(text, encoding="utf-8")
         Path(folder, "kernel-metadata.json").write_text(json.dumps({
             "id": ref, "title": ref.split("/")[1], "code_file": "experiment.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
             "enable_internet": False, "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
-            "model_sources": []}))
+            "model_sources": list(models)}))
         code, reply = ask("kernels", "push", "-p", folder, "--timeout", str(experiment["max_seconds"] + 60))
     if code or "error" in reply.lower():
         limited = re.search(r"quota|limit|maximum", reply, re.I)
@@ -135,7 +135,7 @@ def wait(ref, experiment, ask=ask, sleep=time.sleep, clock=time.monotonic):
     raise KaggleFailed("still_unfinished_ask_again_later")
 
 
-def collect(ref, out, ask=ask):
+def collect(ref, out, ask=ask, keys=frozenset({"schema", "report", "models"})):
     with tempfile.TemporaryDirectory() as folder:
         code, _ = ask("kernels", "output", ref, "-p", folder, "--file-pattern", "experiment[.]json$")
         found = Path(folder, OUTPUT)
@@ -148,7 +148,7 @@ def collect(ref, out, ask=ask):
         result = read_json(raw.decode("utf-8"))
     except ValueError:
         raise ExperimentFailed("unreadable_result") from None
-    if type(result) is not dict or set(result) != {"schema", "report", "models"} or result["schema"] != 1:
+    if type(result) is not dict or set(result) != keys or result["schema"] != 1:
         raise ExperimentFailed("unreadable_result")
     (out / OUTPUT).write_bytes(raw)
     return result, sha256(raw).hexdigest()
@@ -190,21 +190,16 @@ def execute(experiment_id, out, ask=ask, sleep=time.sleep, clock=time.monotonic)
             "test": {n: r["test"] for n, r in remote["report"]["results"].items()}}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("experiment_id")
-    parser.add_argument("--dry-run", action="store_true", help="prepare and run here only; Kaggle is not used")
-    args = parser.parse_args(argv)
+def report(dry_run, execute):
+    """Print the summary and return the exit code. With `dry_run`, Kaggle is not used."""
     out = Path("results")
     try:
-        if args.dry_run:
-            _, text, name, local = prepare(args.experiment_id)
-            summary = {"experiment": args.experiment_id, "notebook": name, "bytes": len(text.encode()),
-                       "launched": False, "test": {n: r["test"] for n, r in local["report"]["results"].items()}}
+        if dry_run:
+            summary = dry_run()
         else:
             run_pilot.normalize_credentials()
             out.mkdir(exist_ok=True)
-            summary = execute(args.experiment_id, out)
+            summary = execute(out)
             (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
     except ExperimentFailed as error:
         print(f"experiment failed: {error}", file=sys.stderr)
@@ -217,6 +212,19 @@ def main(argv=None):
         return 2
     print(json.dumps(summary, indent=1))
     return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("experiment_id")
+    parser.add_argument("--dry-run", action="store_true", help="prepare and run here only; Kaggle is not used")
+    args = parser.parse_args(argv)
+
+    def dry_run():
+        _, text, name, local = prepare(args.experiment_id)
+        return {"experiment": args.experiment_id, "notebook": name, "bytes": len(text.encode()),
+                "launched": False, "test": {n: r["test"] for n, r in local["report"]["results"].items()}}
+    return report(dry_run if args.dry_run else None, lambda out: execute(args.experiment_id, out))
 
 
 if __name__ == "__main__":

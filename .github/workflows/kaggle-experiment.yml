@@ -1,12 +1,12 @@
-# Started by hand. One approved experiment over invented data: private notebook, CPU, no Internet, no cost.
+# Started by hand. One approved experiment over invented data or texts: private notebook, CPU, no Internet, no cost.
 name: Kaggle experiment
 on:
   workflow_dispatch:
     inputs:
       experiment:
-        description: Experiment of orchestrator/experiments
+        description: Experiment of orchestrator/experiments, or search-001 (docs/buscador.md)
         type: choice
-        options: [demand-001]
+        options: [demand-001, search-001]
 permissions:
   contents: read
 concurrency:
@@ -29,7 +29,12 @@ jobs:
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           EXPERIMENT: ${{ inputs.experiment }}
-        run: python kaggle/run_experiment.py "$EXPERIMENT"
+        run: |
+          if [ "$EXPERIMENT" = search-001 ]; then
+            python kaggle/run_search.py
+          else
+            python kaggle/run_experiment.py "$EXPERIMENT"
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

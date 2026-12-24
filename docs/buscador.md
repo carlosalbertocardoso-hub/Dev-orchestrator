@@ -55,3 +55,17 @@ Mejora, pero sigue siendo flojo cuando se pregunta con otras palabras: calla en 
 **Lo que sigue sin resolver.** No entiende sinónimos («parking», «rebaja», «a distancia») ni deduce («mi hijo de 15 años»). Eso es lo que probaría la búsqueda por significado. Un pasaje relacionado tampoco garantiza que contenga la respuesta.
 
 **Límites.** Son pocas preguntas, escritas por la misma sesión que mejora el buscador, y sobre documentos cortos. Sirven para comparar versiones, no para prometer un porcentaje con documentos reales.
+
+## Comparación con la búsqueda por significado: preparada, sin lanzar
+
+```bash
+python3 kaggle/run_search.py --dry-run     # prepara el cuaderno; no usa Kaggle
+```
+
+El cuaderno, privado, en CPU y sin Internet, solo convierte los textos inventados en vectores con un modelo abierto (E5 multilingüe, licencia MIT) que adjunta Kaggle. La decisión se toma aquí, con `orchestrator/knowledge_semantic.py`:
+
+- El umbral se ajusta con la batería de la tienda y se confirma con la de la escuela.
+- Se comparan dos opciones: solo significado, y palabras primero con significado cuando aquellas callan.
+- **Regla escrita antes de ver ningún vector:** se adopta solo si acierta al menos 4 preguntas más de las 30 y no da más respuestas falsas que la búsqueda por palabras.
+
+[Pruebas] El cuaderno funcionó de principio a fin en local con las bibliotecas reales y un modelo diminuto sin entrenar, que fue rechazado como debía. [Pendiente] No se ha comprobado que el modelo se pueda adjuntar con esta cuenta ni la versión de las bibliotecas de Kaggle. Carlos autorizó el 24/12/2026 un solo lanzamiento, con la opción `search-001` de `kaggle-experiment.yml`. Adoptarlo después sería otro trabajo: hoy el proyecto no tiene dónde ejecutar ese modelo.

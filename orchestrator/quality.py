@@ -4,7 +4,8 @@
 
 TARGET.json, with paths relative to it; only `project` and `profile` are compulsory:
 
-    {"project": "demo", "profile": "landing", "task": "t-1", "source": "commit or folder it came from", "site": "folder", "page": "index.html", "max_bytes": 500000,
+    {"project": "demo", "profile": "landing", "task": "t-1", "source": "commit or folder it came from",
+     "site": "folder", "page": "index.html", "max_bytes": 500000,
      "headers": "headers.json", "code": "pr-quality.json",
      "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
 
@@ -57,7 +58,7 @@ def _text(value):
 def validate(target):
     if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
         raise ValueError("target_keys")
-    if not all(_text(target[k]) for k in ("project", "profile", "task", "source", "site", "page", "headers", "code") if k in target):
+    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human"} if k in target):
         raise ValueError("target_texts")
     if target["profile"] not in PROFILES:
         raise ValueError("unknown_profile")
@@ -153,7 +154,9 @@ def markdown(report):
     def plain(text):  # project text and page positions must not become formatting
         return "".join(c if c.isalnum() or c in " .,:>()-_%/" else " " for c in str(text))
     lines = [f"# Calidad de {plain(report['project'])}: {_WORDS[report['result']['verdict']]}", "",
-             f"Perfil `{report['profile']}`. Origen: {plain(report['source'])}. Fecha: {report['timestamp'][:16]} UTC.", "", "| Comprobación | Resultado | Obligatoria | Detalle |", "|---|---|---|---|"]
+             f"Perfil `{report['profile']}`. Origen: {plain(report['source'])}. "
+             f"Fecha: {report['timestamp'][:16]} UTC.", "",
+             "| Comprobación | Resultado | Obligatoria | Detalle |", "|---|---|---|---|"]
     for check in sorted(report["checks"], key=lambda c: (not c["required"], ("fail", "unknown", "pass").index(c["status"]))):
         i = check["id"]
         note = "nadie lo ha comprobado" if i in report["not_evaluated"] else "; ".join(report["details"].get(i, [])[:3])

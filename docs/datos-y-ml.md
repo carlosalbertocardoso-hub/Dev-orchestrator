@@ -31,3 +31,16 @@ Lee la carpeta o el `.zip` que descarga Search Console, en español o inglés, s
 - Los datos reales se rechazan hasta que el propietario autorice `gsc-export` en `connectors.json`.
 
 **Límite.** Probado solo con exportaciones sintéticas escritas según el formato conocido, no con una real. Si Google cambia o traduce de otro modo una cabecera, se rechazará.
+
+## Contratos de Machine Learning y datos sintéticos
+
+```bash
+python3 -m orchestrator.ml_data CARPETA [--weeks 208] [--seed 42] [--shift-at 208 --shift-factor 0.6 --version 2]
+python3 -m orchestrator.ml_contract dataset CARPETA/card.json CARPETA/rows.json
+python3 -m orchestrator.ml_contract experiment orchestrator/experiments/demand-001.json
+```
+
+- **Datos.** Rechaza datos personales, licencia desconocida, columnas sin definición, semanas que faltan sin declararse y filas cuya huella no es la de la ficha.
+- **Experimento.** Todo se fija antes de ver resultados: datos, variables, división, modelos, métrica y límites de promoción. Coste 0 € y CPU.
+- **Sin fugas.** División solo por tiempo. Con previsión a cuatro semanas, una variable como `lag_3` se rechaza: ese dato aún no existiría al decidir.
+- **Primer caso.** 208 semanas inventadas: 130 para entrenar, 26 para ajustar y 52 apartadas. El diseño inicial apartaba 26, por debajo del mínimo propuesto de 30 observaciones; con 52 se evalúa además un año completo. No demuestra una demanda real.

@@ -25,3 +25,25 @@ Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
 `merge` es aparte: aplica el permiso del propietario del 24/12/2026. `ready` exige CI, secretos, diff leído, recibo si lo hay, ningún hallazgo abierto y que no haya conflictos. La falta de Codex se declara, no se oculta. `needs_owner` lista los archivos que sigue decidiendo él (permisos, seguridad, workflows, reglas, ejecutor y pruebas borradas) y `breaks_queue`, los encargos pendientes que el cambio invalidaría.
 
 **Límites.** Que el diff se haya leído es una declaración, no una prueba. La búsqueda de secretos reconoce formas habituales, no todas. Si `main` avanza después de la CI, esta no se repite sola.
+
+## Accesibilidad de una página local
+
+```bash
+python3 -m orchestrator.accessibility CARPETA [--page index.html]
+```
+
+Abre la página en Chrome sin ventana, como móvil (360 px) y como escritorio (1280 px), y pregunta al propio navegador. No instala nada: usa el Chrome que ya haya. Sin Chrome, todo queda `unknown`. Solo admite carpetas locales; cualquier otra dirección va a un proxy inexistente. Salida 0 con los resultados, 2 si rechaza la carpeta.
+
+| Comprobación | Falla cuando |
+|---|---|
+| `a11y.lang`, `a11y.title` | Falta el idioma o el título, tras ejecutar los scripts |
+| `a11y.images` | Una imagen no decorativa no tiene texto alternativo |
+| `a11y.labels` | Un campo no tiene etiqueta; el texto de ejemplo no cuenta |
+| `a11y.names` | Un botón o enlace no tiene nombre |
+| `a11y.contrast` | Menos de 4,5:1, o 3:1 en texto grande |
+| `a11y.focus` | Con el tabulador no se llega a un control, no se ve el foco o queda atrapado |
+| `ux.mobile_overflow` | La página es más ancha que la pantalla del móvil |
+
+Queda `unknown` lo que no se puede asegurar: texto sobre imágenes o degradados, transparencias, texto generado con CSS, marcos, y toda la página si le falta un recurso o carga algo de fuera. Pasar **no** equivale a cumplir WCAG: que un texto alternativo sea adecuado, el orden de lectura y el uso con lector de pantalla los juzga una persona. No ve los estados que aparecen tras pulsar algo.
+
+Los scripts de la página se ejecutan: usar páginas propias o sintéticas.

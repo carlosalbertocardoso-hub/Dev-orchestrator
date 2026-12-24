@@ -44,7 +44,10 @@ def parse(text):
     existing, total = check.get("existing_tests") or {}, check.get("all_tests") or {}
     return {
         "task_id": task, "run_id": run, "repository": None, "base_sha": event["base_sha"],
-        "digest": event["digest"], "comment_id": int(event["comment_id"]), "state": state, "pr": None,
+        "digest": event["digest"], "state": state, "pr": None,
+        # The private executor starts by hand: no comment, and its runs live in its own repository.
+        "comment_id": None if event.get("executor") else int(event["comment_id"]),
+        **({"executor": event["executor"]} if event.get("executor") else {}),
         "model_requested": event.get("model_requested"), "models_served": evidence.get("models_served"),
         "effort_requested": event.get("effort_requested"), "effort_effective": evidence.get("effort_effective"),
         "usage": {**{k: evidence.get(k) for k in SUMMED},
@@ -105,8 +108,9 @@ def next_action(record):
 
 def report(records):
     tasks = [{**r, "next_action": next_action(r),
-              "links": {"run": f"https://github.com/{REPOSITORY}/actions/runs/{r['run_id']}",
-                        "comment": f"https://github.com/{REPOSITORY}/issues/19#issuecomment-{r['comment_id']}",
+              "links": {"run": f"https://github.com/{r.get('executor') or REPOSITORY}/actions/runs/{r['run_id']}",
+                        "comment": f"https://github.com/{REPOSITORY}/issues/19#issuecomment-{r['comment_id']}"
+                        if r["comment_id"] else None,
                         "pr": r["pr"]}} for r in records]
     totals = {}
     for key in SUMMED:

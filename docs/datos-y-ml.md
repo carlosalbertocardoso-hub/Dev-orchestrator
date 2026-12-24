@@ -16,3 +16,18 @@ Salida: 0 aceptado, 2 rechazado con un código que no repite el contenido.
 **Conjunto de datos.** Origen, superficie, proyecto, periodo, zona horaria, fecha de recogida, clase (`real`, `estimated`, `synthetic`), límites conocidos y valores. Cada métrica tiene un único nombre, unidad y definición en `METRICS`. Un periodo sin terminar no puede declararse completo. `compare` no mezcla proyectos, fuentes, clases ni periodos de distinta duración.
 
 **Límite.** La detección de datos personales reconoce correos, teléfonos e identificadores españoles con formas habituales; no reconoce el nombre de una persona.
+
+## Search Console desde una exportación manual
+
+```bash
+python3 -m orchestrator.search_console META.json EXPORTACION.zip [--previous META2.json ANTERIOR.zip] [--datasets]
+```
+
+Lee la carpeta o el `.zip` que descarga Search Console, en español o inglés, sin extraer nada al disco. `META.json` indica proyecto, clase, periodo y fecha de recogida. El informe da totales, cambio frente al periodo anterior y consultas entre las posiciones 8 y 20 con al menos 100 impresiones (umbrales propuestos).
+
+- Los totales salen solo de la tabla diaria. Si falta un día, son desconocidos. Google omite las consultas poco frecuentes, así que sumar consultas daría de menos; el informe dice qué parte de los clics tiene consulta conocida.
+- Comprueba el CTR contra clics e impresiones. Un formato, número o cabecera inesperado se rechaza.
+- Elimina y cuenta las filas con datos de contacto; declara filtros, límite de 1000 filas y días aún provisionales.
+- Los datos reales se rechazan hasta que el propietario autorice `gsc-export` en `connectors.json`.
+
+**Límite.** Probado solo con exportaciones sintéticas escritas según el formato conocido, no con una real. Si Google cambia o traduce de otro modo una cabecera, se rechazará.

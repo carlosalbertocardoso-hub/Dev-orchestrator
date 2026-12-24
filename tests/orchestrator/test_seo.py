@@ -77,8 +77,12 @@ class JudgeTest(unittest.TestCase):
                 self.expect(expected, **arguments)
 
     def test_noindex_sent_by_the_server(self):
-        answers = {ROOT: {"status": 200, "headers": {}}, ROOT + "dos.html": {"status": 200, "headers": {"x-robots-tag": "noindex"}}}
-        self.assertEqual(judge(answers=answers)[0]["seo.indexable"], "fail")
+        cases = [("noindex", "fail"), ("googlebot: noindex, nofollow", "fail"), ("otherbot: noindex", "pass")]
+        for header, expected in cases:
+            answers = {ROOT: {"status": 200, "headers": {}},
+                       ROOT + "dos.html": {"status": 200, "headers": {"x-robots-tag": header}}}
+            with self.subTest(header=header):
+                self.assertEqual(judge(answers=answers)[0]["seo.indexable"], expected)
 
     def test_private_pages(self):
         only_home = {"/sitemap.xml": sitemap(ROOT)}

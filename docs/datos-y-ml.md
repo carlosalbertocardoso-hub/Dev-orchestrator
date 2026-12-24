@@ -116,4 +116,4 @@ Sin `--dry-run` necesita el token de Kaggle, que solo está en GitHub Actions. L
 - **No repite.** El nombre del notebook sale de su contenido exacto. Si ya existe, recoge el resultado; si no está claro, no lanza nada.
 - **Distingue errores.** 0 mismo resultado; 1 falló el experimento o salió distinto; 2 rechazado; 3 falló Kaggle.
 
-**Límite.** Probado con un cliente simulado que ejecuta de verdad el notebook generado, no con Kaggle. El primer lanzamiento real está pendiente: Actions, «Kaggle experiment», «Run workflow». Los notebooks no se borran: son el registro que evita repetir.
+**Probado en real** el 24/12/2026 con un lanzamiento ([run 51648129380](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51648129380)): notebook privado en CPU, resultado idéntico al local. Recoger un notebook ya existente y los fallos de Kaggle solo se han probado con un cliente simulado. Los notebooks no se borran: son el registro que evita repetir. Para lanzar otro: Actions, «Kaggle experiment», «Run workflow».

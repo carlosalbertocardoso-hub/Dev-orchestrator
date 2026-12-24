@@ -101,4 +101,4 @@ Un prompt no es un control de acceso.
 
 ## Fases 2B y 2C — archivo histórico
 
-El motor simulado, su SQLite y el puente Cloud inactivo se conservan en [archive/simulation](../archive/simulation/README.md), fuera del paquete y de las suites activas. No son una ruta operativa ni se reactivan. `model_policy.py`, TaskSpec, router, selección, planner, ledger y compilador siguen activos; el coordinador real usa GitHub y el dispatcher (suspendido hasta D1). El clasificador de tamaño de contexto conserva los mismos umbrales en `.github/pilot/prepare.py`.
+El motor simulado, su SQLite y el puente Cloud inactivo se conservan en [archive/simulation](../archive/simulation/README.md), fuera del paquete y de las suites activas. No son una ruta operativa ni se reactivan. `model_policy.py`, TaskSpec, router, selección, planner, ledger y compilador siguen activos; el coordinador real usa GitHub y el ejecutor D1 (el dispatcher antiguo sigue suspendido). El clasificador de tamaño de contexto conserva los mismos umbrales en `.github/pilot/prepare.py`.

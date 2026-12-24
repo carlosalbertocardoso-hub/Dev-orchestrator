@@ -1,6 +1,6 @@
 # Manual de uso (v1)
 
-**Mandato vigente (23/12/2026):** leer [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS antes de operar. El ciclo de despacho que se describe abajo es una referencia histórica, suspendida hasta resolver D1 y obtener autorización específica. Trabajo ordinario autorizado solo en Dev-orchestrator, mediante ramas y PR draft con CI y Codex; sin /dispatch, merge, despliegue, gasto, instalaciones ni cambios de secretos/permisos.
+**Mandato vigente (24/12/2026):** leer [AGENTS.md](../AGENTS.md) y CHECKPOINT DVS antes de operar. La ruta activa es la cola del ejecutor D1 ([d1-ejecutor.md](d1-ejecutor.md)). El ciclo por `/dispatch` que se describe en parte de este manual es una referencia histórica, suspendida. El propietario dio el 24/12 un permiso general para fusionar PR de desarrollo con CI verde, diff leído y sin fallos; permisos, seguridad, workflows, reglas y ejecutor se le siguen preguntando ([calidad.md](calidad.md)). Sin despliegue, gasto, instalaciones ni cambios de secretos o permisos sin su autorización.
 
 ## Quién hace qué
 

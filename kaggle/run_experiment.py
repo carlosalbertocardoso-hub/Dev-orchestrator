@@ -121,18 +121,19 @@ def launch(ref, text, experiment, ask=ask, models=()):
 
 def wait(ref, experiment, ask=ask, sleep=time.sleep, clock=time.monotonic):
     """Follow a notebook until it ends. A reading that fails is tried again; the launch is not."""
-    deadline = clock() + experiment["max_seconds"] + 60 + START_SECONDS
+    deadline, last = clock() + experiment["max_seconds"] + 60 + START_SECONDS, "never_seen"
     while clock() < deadline:
         try:
             state = state_of(ref, ask)
-        except KaggleFailed:
-            state = None
+            last = state.lower() if state else "not_found"
+        except KaggleFailed as error:
+            state, last = None, str(error)
         if state == "COMPLETE":
             return
         if state is not None and state not in ("QUEUED", "RUNNING", "NEW_SCRIPT"):
             raise ExperimentFailed(f"notebook_ended_as_{state.lower()}")
         sleep(POLL_SECONDS)
-    raise KaggleFailed("still_unfinished_ask_again_later")
+    raise KaggleFailed(f"still_unfinished_ask_again_later (last: {last})")
 
 
 def collect(ref, out, ask=ask, keys=frozenset({"schema", "report", "models"})):

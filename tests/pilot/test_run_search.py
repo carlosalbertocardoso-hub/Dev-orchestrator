@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "kaggle"))
 import run_search  # noqa: E402
@@ -52,7 +53,8 @@ def run(kaggle):
 class Search(unittest.TestCase):
     def test_it_launches_once_private_and_without_internet(self):
         kaggle = Kaggle([DENIED, COMPLETE], answer())
-        summary = run(kaggle)
+        with mock.patch.object(run_search, "LAUNCHED", frozenset()):
+            summary = run(kaggle)
         self.assertEqual((kaggle.calls.count("push"), summary["launched"]), (1, True))
         self.assertEqual((kaggle.meta["is_private"], kaggle.meta["enable_internet"], kaggle.meta["enable_gpu"]),
                          (True, False, False))
@@ -62,6 +64,13 @@ class Search(unittest.TestCase):
     def test_an_existing_notebook_is_only_collected(self):
         kaggle = Kaggle([COMPLETE, COMPLETE], answer())
         self.assertFalse(run(kaggle)["launched"])
+        self.assertNotIn("push", kaggle.calls)
+
+    def test_a_spent_launch_is_never_repeated(self):
+        self.assertIn(run_search.prepare()[3], run_search.LAUNCHED)
+        kaggle = Kaggle([DENIED], answer())
+        with self.assertRaisesRegex(base.KaggleFailed, "already_launched_and_not_found"):
+            run(kaggle)
         self.assertNotIn("push", kaggle.calls)
 
     def test_a_model_that_did_not_load_or_bad_vectors_give_no_comparison(self):

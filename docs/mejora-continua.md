@@ -35,7 +35,7 @@ Mide y propone. No edita el sistema, no encola, no ejecuta y no fusiona: cada ca
 |---|---|
 | Encargos de la cola bien a la primera | 11 de 11 (y uno hecho para fallar) |
 | Fusionados sin retoques | 11 de 11 |
-| Corrección automática | Sin terminar de probar: depende de `s-change-1` |
+| Corrección tras un fallo | 1 de 1, con el fallo provocado `s-change-1` |
 | Buscador | 16 de 30 preguntas, 1 respuesta falsa |
 | Modelo | Uno solo en uso: no hay con qué comparar |
 | Pruebas | Desconocido: nada lo mide de forma automática |

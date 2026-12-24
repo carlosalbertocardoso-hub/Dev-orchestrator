@@ -13,13 +13,16 @@ permissions:
 jobs:
   diagnose:
     if: ${{ !inputs.evaluate }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
       - name: Install CLI
         run: |
           python3 -m venv "$RUNNER_TEMP/cli"
-          "$RUNNER_TEMP/cli/bin/pip" install kaggle==2.2.5 six
+          "$RUNNER_TEMP/cli/bin/pip" install --require-hashes --only-binary=:all: -r kaggle/requirements.txt
           echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
       - name: Reconcile the existing notebook and both quotas without allocating GPU
         env:
@@ -79,7 +82,7 @@ jobs:
 
   evaluate:
     if: ${{ inputs.evaluate }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     concurrency:
       group: kaggle-evaluation
@@ -93,7 +96,7 @@ jobs:
       - name: Install CLI
         run: |
           python3 -m venv "$RUNNER_TEMP/cli"
-          "$RUNNER_TEMP/cli/bin/pip" install kaggle==2.2.5 six
+          "$RUNNER_TEMP/cli/bin/pip" install --require-hashes --only-binary=:all: -r kaggle/requirements.txt
           echo "$RUNNER_TEMP/cli/bin" >> "$GITHUB_PATH"
       - name: Evaluate once within the included quota
         env:

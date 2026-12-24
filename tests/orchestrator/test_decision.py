@@ -15,7 +15,7 @@ def facts(**changes):
     base = {
         "experiment": {"project": "demo", "kind": "synthetic", "verdict": "continue", "measures": "payment"},
         "funnel": {"contactos": 40, "respuestas": 10, "reuniones": 4, "propuestas": 3, "clientes": 2},
-        "money": {"project": "demo", "kind": "synthetic", "collected_eur": 900.0, "overdue_eur": 0.0,
+        "money": {"project": "demo", "kind": "synthetic", "collected_eur": 900.0, "net_cash_eur": 100.0, "overdue_eur": 0.0,
                   "overdue_share": 0.0, "monthly_churn": 0.05, "customer_months": 20, "gross_margin": 0.8,
                   "gross_margin_full": 0.6, "unit": dict(unit), "unit_full": dict(unit)},
         "channel": "works", "blocker": None,
@@ -75,8 +75,20 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(answer(**asked, funnel={"clientes": 0}), ("change", ["offer_not_accepted"], []))
         self.assertEqual(answer(**asked, funnel={"propuestas": 0}), ("change", ["clients_not_paying"], []))
 
+    def test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment(self):
+        asked = {"money": {"collected_eur": 0}, "experiment": {"measures": "interest", "verdict": "change"}}
+        self.assertEqual(answer(**asked, funnel=dict.fromkeys(("contactos", "respuestas", "reuniones", "propuestas",
+                                                               "clientes"), 0)),
+                         ("change", ["experiment_between_thresholds", "nobody_contacted"], []))
+
+    def test_it_may_not_grow_without_knowing_what_was_paid(self):
+        result = decision.decide(facts(money={"net_cash_eur": None}))
+        self.assertEqual((result["decision"], result["missing"], result["may_grow"]),
+                         ("continue", ["money.net_cash_eur"], False))
+
     def test_each_limit_and_its_edge(self):
         cases = (
+            ("money", "net_cash_eur", 0, -0.01, "spends_more_than_it_collects"),
             ("money", "overdue_share", 0.2, 0.21, "collects_late"),
             ("money", "gross_margin_full", 0.5, 0.49, "delivery_too_expensive"),
             ("money", "monthly_churn", 0.1, 0.11, "customers_leave"),

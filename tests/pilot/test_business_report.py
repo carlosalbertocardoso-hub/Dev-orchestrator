@@ -52,6 +52,32 @@ class ReportTest(unittest.TestCase):
         del self.portfolio["work"][1]
         self.assertIn("Recomiendo pausarlo.", self.section("4. Decisiones que te tocan"))
 
+    def test_it_does_not_send_work_to_a_case_that_should_stop(self):
+        self.assertIn("**taller-demo**. Medir", self.section("2. Dónde trabajar ahora"))
+        self.case["blocker"] = "legal"
+        self.assertIn("nada en **taller-demo** hasta que decidas", self.section("2. Dónde trabajar ahora"))
+        self.assertNotIn("Medir", self.section("2. Dónde trabajar ahora"))
+        self.assertIn("¿Paramos **taller-demo**?", self.section("4. Decisiones que te tocan"))
+
+    def test_good_figures_do_not_push_to_reactivate_a_project(self):
+        card = next(p["card"] for p in self.portfolio["projects"] if p["card"]["project"] == "taller-demo")
+        card["status"] = "frozen"
+        asked = self.section("4. Decisiones que te tocan")
+        self.assertIn("**taller-demo** está congelado. ¿Lo dejas así? Recomiendo que sí.", asked)
+        self.assertNotIn("¿Seguimos con **taller-demo**?", asked)
+
+    def test_more_spent_than_allowed_or_than_collected_is_said(self):
+        self.assertNotIn("máximo fijado", self.page())
+        self.case["result"]["cost_eur"] = 151
+        self.assertIn("Costó más del máximo fijado, 150 €.", self.page())
+        self.case["book"]["payments"].append({"date": "2026-02-20", "category": "other", "amount": 5000})
+        self.assertIn("**Cambiar antes de seguir.** Motivo: en el periodo ha salido más dinero", self.page())
+
+    def test_an_unknown_change_is_not_shown_as_no_change(self):
+        entry = next(p for p in self.portfolio["projects"] if p["card"]["project"] == "taller-demo")
+        entry["previous"]["cash_collected_eur"] = None
+        self.assertIn("| 720 € (cambio sin dato) |", self.page())
+
     def test_the_answer_of_the_case_reaches_the_page(self):
         self.assertIn("**Continuar.** Motivo: cobra y le queda margen", self.page())
         self.case["result"]["successes"] = 0
@@ -65,10 +91,10 @@ class ReportTest(unittest.TestCase):
     def test_every_answer_has_words(self):
         """Every combination of facts the rule can meet, not a list copied from it."""
         reasons, missing = set(), set()
-        good = {"collected_eur": 9, "overdue_eur": 0, "overdue_share": 0, "monthly_churn": .05, "customer_months": 20,
+        good = {"collected_eur": 9, "net_cash_eur": 1, "overdue_eur": 0, "overdue_share": 0, "monthly_churn": .05, "customer_months": 20,
                 "gross_margin": .8, "gross_margin_full": .8, "ltv_to_cac": 4, "payback_months": 5}
         bad = {"overdue_share": 1, "monthly_churn": .5, "gross_margin": .1, "gross_margin_full": .1, "ltv_to_cac": 1,
-               "payback_months": 50, "collected_eur": 0}
+               "payback_months": 50, "collected_eur": 0, "net_cash_eur": -1}
         moneys = [good, *({**good, k: v} for k, v in bad.items()), *({**good, k: None} for k in good),
                   {**good, "gross_margin": None, "gross_margin_full": None}]
         counts = [dict(zip(funnel.STAGES, (int(i < n) for i in range(5)))) for n in range(6)]
@@ -84,7 +110,7 @@ class ReportTest(unittest.TestCase):
             reasons.update(answer["reasons"])
             missing.update(answer["missing"])
         self.assertEqual(reasons, set(business_report._REASONS))
-        self.assertEqual({m for m in missing if not m.startswith("funnel.")}, set(business_report._MISSING))
+        self.assertEqual(missing, set(business_report._MISSING))
 
     def test_every_alert_has_words(self):
         entry = self.portfolio["projects"][1]

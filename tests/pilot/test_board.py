@@ -114,6 +114,7 @@ class States(Case):
                 ({"pulls": None}, "DESCONOCIDO"),
                 ({"checks": {HEAD: [check("failure")]}}, "EN_REVISION"),
                 ({"checks": {HEAD: [check(None, "in_progress")]}}, "EN_REVISION"),
+                ({"checks": {HEAD: [check("cancelled")]}}, "EN_REVISION"),
                 ({"checks": {HEAD: []}}, "EN_REVISION"),
                 ({"checks": {HEAD: None}}, "EN_REVISION"),
                 ({"comments": {9: None}}, "EN_REVISION")):
@@ -181,6 +182,10 @@ class Alerts(Case):
 
     def test_unread_ci_of_main_is_unknown_not_green(self):
         self.assertEqual("unknown", board.build(data(main_checks=None))["main_ci"])
+
+    def test_a_cancelled_run_is_neither_green_nor_a_broken_main(self):
+        self.assertEqual("unknown", board.build(data(main_checks=[check(), check("cancelled")]))["main_ci"])
+        self.assertEqual("red", board.build(data(main_checks=[check("failure"), check("cancelled")]))["main_ci"])
 
 
 class Contract(Case):

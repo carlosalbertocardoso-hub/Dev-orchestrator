@@ -56,6 +56,8 @@ _REASONS = {
     "replies_without_meeting": ("responden, pero no aceptan reunirse", "revisar la invitación"),
     "contacts_without_reply": ("nadie responde", "revisar a quién se escribe y el mensaje"),
     "nobody_contacted": ("todavía no se ha contactado con nadie", "no sacar conclusiones"),
+    "spends_more_than_it_collects": ("en el periodo ha salido más dinero del que ha entrado",
+                                     "recortar gastos o cobrar más antes de crecer"),
     "collects_late": ("una parte alta de lo facturado está vencida", "resolver los cobros antes de crecer"),
     "delivery_too_expensive": ("servir a cada cliente cuesta demasiado",
                                "automatizar o subir el precio antes de crecer"),
@@ -65,11 +67,15 @@ _REASONS = {
 _MISSING = {
     "experiment.result": "terminar la prueba con muestra suficiente",
     "money.collected_eur": "saber cuánto se ha cobrado",
+    "money.net_cash_eur": "saber cuánto se ha pagado",
     "money.overdue_share": "saber qué facturas están vencidas", "money.gross_margin": "saber cuánto cuesta servir",
     "money.monthly_churn": "más meses de clientes para saber si se quedan",
     "money.payback_months": "saber cuánto cuesta conseguir un cliente",
     "money.ltv_to_cac": "saber cuánto deja un cliente en total",
     "money.owner_time": "poner precio a tus horas",
+    "funnel.contactos": "saber cuántos contactos hubo", "funnel.respuestas": "saber cuántas respuestas hubo",
+    "funnel.reuniones": "saber cuántas reuniones hubo", "funnel.propuestas": "saber cuántas propuestas hubo",
+    "funnel.clientes": "saber cuántos clientes hubo",
 }
 
 
@@ -103,10 +109,6 @@ def _count(value):
     return "sin dato" if value is None else _number(value)
 
 
-def _missing(code):
-    return _MISSING.get(code) or f"cuántos {code.split('.')[1]} hubo"
-
-
 def _cut(lines, nothing):
     if not lines:
         return [nothing]
@@ -128,6 +130,8 @@ def _changes(review):
         def cell(name):
             change = item[f"{name}_change_eur"]
             total = item["cash_collected_eur" if name == "cash" else "cost_eur"]
+            if change is None and total is not None:
+                return _eur(total) + " (cambio sin dato)"
             return _eur(total) + (f" ({_eur(change, sign=True)})" if change else "")
         lines.append(f"| {item['project']} ({_PHASES[item['phase']]}, {_STATUS[item['status']]}) | {cell('cash')} "
                      f"| {cell('cost')} | {_eur(item['margin_eur'])} |")
@@ -139,11 +143,17 @@ def _changes(review):
         + ["", *_cut(risks, "Riesgos: ningún aviso abierto.")]
 
 
-def _where(focus):
+def _stopping(cases):
+    return {c["project"] for c in cases if c["decision"]["decision"] == "stop"}
+
+
+def _where(focus, cases):
     lines = []
     for slot, name in (("main", "Principal"), ("validation", "En validación")):
         step = focus[slot]
-        if step:
+        if step and step["project"] in _stopping(cases):
+            lines.append(f"- {name}: nada en **{step['project']}** hasta que decidas si se para (punto 4).")
+        elif step:
             why = _RULES[step["rule"]] if step["rule"] else f"{_number(step['score'], 1)} puntos"
             lines.append(f"- {name}: **{step['project']}**. {_plain(step['text'])} ({why}).")
     if focus["later"]:
@@ -167,8 +177,14 @@ def _stops(review, cases):
 def _questions(review, cases):
     asked = [f"¿Cierro **{a['project']}**? Recomiendo que sí: {_ALERTS[a['type']]}."
              for a in review["alerts"] if a["level"] == "stop"]
+    status = {p["project"]: p["status"] for p in review["projects"]}
     for case in cases:
         chosen = case["decision"]
+        if status[case["project"]] != "active" and chosen["decision"] != "stop":
+            # Only the owner reactivates it, so its figures must not read as a push to do so.
+            asked.append(f"**{case['project']}** está {_STATUS[status[case['project']]]}. ¿Lo dejas así? Recomiendo que "
+                         f"sí. Su caso, si lo reactivas: {_DECISIONS[chosen['decision']].lower()}.")
+            continue
         advice = {"continue": "¿Seguimos con **{}**? Recomiendo que sí" + (
                       "." if chosen["may_grow"] else ", pero sin ampliarlo todavía."),
                   "change": "¿Cambiamos **{}** antes de seguir? Recomiendo que sí.",
@@ -176,7 +192,7 @@ def _questions(review, cases):
                   "gather": "¿Esperamos a tener más datos de **{}**? Recomiendo que sí."}[chosen["decision"]]
         asked.append(advice.format(case["project"]))
     # Asking to pause what section 2 says to work on would contradict the page.
-    chosen = {s["project"] for s in (review["focus"]["main"], review["focus"]["validation"]) if s}
+    chosen = {s["project"] for s in (review["focus"]["main"], review["focus"]["validation"]) if s} - _stopping(cases)
     asked += [f"¿Continúa, se pausa o se cierra **{a['project']}**? {_ALERTS[a['type']].capitalize()}. Recomiendo "
               + ("dar solo el paso del punto 2 y volver a decidir." if a["project"] in chosen else "pausarlo.")
               for a in review["alerts"] if a["level"] == "question"]
@@ -193,7 +209,7 @@ def _gaps(review, cases):
             by_project.setdefault(alert["project"], []).append(_GAPS[name])
     for case in cases:
         if case["decision"]["missing"]:
-            by_project.setdefault(case["project"], []).extend(map(_missing, case["decision"]["missing"]))
+            by_project.setdefault(case["project"], []).extend((_MISSING[m] for m in case["decision"]["missing"]))
     return _cut([f"- **{name}**: {_join(items)}." for name, items in sorted(by_project.items())], "Ninguno.")
 
 
@@ -210,7 +226,7 @@ def _case(case):
         f"**{_DECISIONS[chosen['decision']]}.** " + (
             f"Motivo: {_join([w for w, _ in why])}. " if why else "")
         + (f"Qué hacer: {_join([a for _, a in why])}{cautious}. " if why else "")
-        + (f"Falta: {_join([_missing(m) for m in chosen['missing']])}." if chosen["missing"] else ""), "",
+        + (f"Falta: {_join([_MISSING[m] for m in chosen['missing']])}." if chosen["missing"] else ""), "",
         f"- **Problema:** {_plain(evidence['problem'])}. Solidez de la evidencia: {evidence['strength']} de 6. "
         + (f"En contra: {_plain(against[0])}." if against else "En contra: no se ha buscado."),
         f"- **Prueba:** {_plain(plan['offer'])}, {_eur(plan['price_eur'])}. "
@@ -219,7 +235,8 @@ def _case(case):
         + (f" ({_percent(tested['rate'])}; con tan pocos casos, entre {_percent(tested['interval_95'][0])} y "
            f"{_percent(tested['interval_95'][1])})" if tested["rate"] is not None else "")
         + f". Antes de empezar se fijó seguir desde el {_percent(plan['continue_from'])} y parar por debajo del "
-        f"{_percent(plan['stop_below'])}.",
+        f"{_percent(plan['stop_below'])}."
+        + (f" Costó más del máximo fijado, {_eur(plan['max_cost_eur'])}." if tested["over_budget"] else ""),
         f"- **Venta:** {_count(counts['contactos'])} contactos, {_count(counts['respuestas'])} respuestas, "
         f"{_count(counts['reuniones'])} reuniones, {_count(counts['propuestas'])} propuestas y "
         f"{_count(counts['clientes'])} clientes.",
@@ -262,7 +279,7 @@ def write(review, cases=()):
              f"**En breve:** decisiones tuyas, {len(questions)}; avisos urgentes, {urgent}; proyectos, "
              f"{len(review['projects'])}.", ""]
     for title, body in (("1. Qué ha cambiado", _changes(review)),
-                        ("2. Dónde trabajar ahora", _where(review["focus"])),
+                        ("2. Dónde trabajar ahora", _where(review["focus"], cases)),
                         ("3. Qué parar", _stops(review, cases)),
                         ("4. Decisiones que te tocan", _cut(questions, "Ninguna.")),
                         ("5. Datos que faltan", _gaps(review, cases))):

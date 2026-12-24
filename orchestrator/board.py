@@ -78,11 +78,13 @@ def slots(after):
 
 
 def ci(checks):
-    """'green', 'red', 'running', or 'unknown' when nothing was read or nothing ran."""
+    """'green', 'red', 'running', or 'unknown' when nothing was read, nothing ran or a run was cancelled."""
     if not checks:
         return "unknown"
-    if any(c["status"] == "completed" and c["conclusion"] not in GREEN for c in checks):
+    if any(c["status"] == "completed" and c["conclusion"] not in GREEN + ("cancelled",) for c in checks):
         return "red"
+    if any(c["conclusion"] == "cancelled" for c in checks):
+        return "unknown"  # another push replaced it: it says nothing about the code
     return "green" if all(c["status"] == "completed" for c in checks) else "running"
 
 

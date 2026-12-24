@@ -27,7 +27,7 @@ BLOCKERS = ("legal", "safety")
 _LIMITS = {"min_gross_margin", "max_monthly_churn", "min_customer_months", "min_ltv_to_cac", "max_payback_months",
            "max_overdue_share"}
 _FACTS = {"experiment", "funnel", "money", "channel", "blocker"}
-_MONEY = ("collected_eur", "overdue_eur", "overdue_share", "monthly_churn", "customer_months", "gross_margin",
+_MONEY = ("collected_eur", "net_cash_eur", "overdue_eur", "overdue_share", "monthly_churn", "customer_months", "gross_margin",
           "gross_margin_full")
 _UNIT = ("ltv_to_cac", "payback_months")
 # The furthest stage anyone reached, from the end: where the sale gets stuck.
@@ -98,6 +98,8 @@ def _with_sales(money, limits):
         elif wrong(value):
             reasons.append(reason)
 
+    # A good margin does not pay the bills when more goes out than comes in.
+    judge(money["net_cash_eur"], lambda v: v < 0, "spends_more_than_it_collects", "money.net_cash_eur")
     judge(money["overdue_share"], lambda v: v > limits["max_overdue_share"], "collects_late", "money.overdue_share")
     judge(margin, lambda v: v < limits["min_gross_margin"], "delivery_too_expensive", "money.gross_margin")
     enough = (money["customer_months"] or 0) >= limits["min_customer_months"]

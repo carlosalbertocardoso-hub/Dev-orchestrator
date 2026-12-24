@@ -118,6 +118,59 @@ class FiguresTest(unittest.TestCase):
         payments = [{"date": "2026-01-05", "category": "other", "amount": 0.1}] * 3
         self.assertEqual(cashflow.compute(book(payments=payments))["paid_eur"], 0.3)
 
+    def test_the_first_and_the_last_day_of_the_period_count(self):
+        figures = cashflow.compute(book(
+            customers=[customer("c1", "2026-01-01"), customer("c2", "2026-02-28"), customer("c3", until="2026-03-01")],
+            invoices=[{"id": "f1", "customer": "c1", "date": "2026-01-01", "due": "2026-01-01", "amount": 100},
+                      {"id": "f2", "customer": "c2", "date": "2026-02-28", "due": "2026-02-28", "amount": 40}],
+            receipts=[{"invoice": "f1", "date": "2026-01-01", "type": "collection", "amount": 60},
+                      {"invoice": "f1", "date": "2026-02-28", "type": "collection", "amount": 40}],
+            payments=[{"date": "2026-01-01", "category": "fixed", "amount": 10},
+                      {"date": "2026-02-28", "category": "fixed", "amount": 20}]))
+        self.assertEqual((figures["invoiced_eur"], figures["collected_eur"], figures["paid_eur"], figures["overdue_eur"]),
+                         (140, 100, 30, 40))
+        self.assertEqual((figures["new_customers"], figures["active_customers"]), (2, 3))
+        # c1 was there on the first day of both months, and so was c3, who left after the last one.
+        self.assertEqual((figures["customer_months"], figures["monthly_churn"]), (4, 0.25))
+
+    def test_a_period_across_two_years(self):
+        figures = cashflow.compute(book(period_start="2025-11-01", customers=[customer("c1", "2025-11-01")],
+                                        invoices=[], receipts=[], payments=[]))
+        self.assertEqual((figures["months"], figures["customer_months"]), (4, 4))
+
+    def test_no_income_has_no_margin(self):
+        data = book()
+        data["receipts"][2]["amount"] = 600  # everything collected was given back
+        figures = cashflow.compute(data)
+        self.assertEqual((figures["collected_eur"], figures["gross_margin"], figures["break_even_possible"]), (0, None, None))
+
+    def test_each_cost_without_its_payments_is_unknown(self):
+        figures = cashflow.compute(book(payments=None))
+        for name in ("paid_eur", "cac_eur", "cac_full_eur", "gross_margin", "gross_margin_full", "monthly_fixed_eur",
+                     "break_even_customers", "net_cash_eur", "runway_months"):
+            self.assertIsNone(figures[name], name)
+
+    def test_only_a_missing_list_of_customers_is_unknown(self):
+        unknown = cashflow.compute(book(customers=None))
+        for name in ("active_customers", "new_customers", "mrr_eur", "monthly_churn", "cac_eur", "customer_months"):
+            self.assertIsNone(unknown[name], name)
+        self.assertEqual(unknown["collected_eur"], 500)
+        fee = book()
+        fee["customers"][0]["monthly_eur"] = None
+        figures = cashflow.compute(fee)
+        self.assertEqual((figures["mrr_eur"], figures["active_customers"], figures["break_even_customers"]), (None, 5, None))
+
+    def test_an_unknown_refund_leaves_the_income_unknown(self):
+        data = book()
+        data["receipts"][2]["amount"] = None
+        figures = cashflow.compute(data)
+        self.assertEqual((figures["collected_eur"], figures["overdue_eur"]), (None, None))
+
+    def test_selling_at_cost_never_breaks_even(self):
+        data = book()
+        data["payments"][1]["amount"] = 500
+        self.assertIs(cashflow.compute(data)["break_even_possible"], False)
+
     def test_runway_only_when_money_is_being_lost(self):
         self.assertIsNone(cashflow.compute(book(payments=[]))["runway_months"])
         self.assertEqual(cashflow.compute(book(opening_cash=-50))["runway_months"], 0)
@@ -137,6 +190,13 @@ class RefusalTest(unittest.TestCase):
         for code, change in cases.items():
             with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
                 cashflow.compute(book(**change))
+        with self.assertRaisesRegex(ValueError, "^opening_cash$"):
+            cashflow.compute(book(opening_cash=10 ** 13))
+
+    def test_periods_that_are_not_whole_months(self):
+        for start, end in (("2026-01-01", "2026-02-27"), ("2026-02-01", "2026-01-31"), ("2026-01-15", "2026-01-31")):
+            with self.subTest(end=end), self.assertRaisesRegex(ValueError, "^book_not_whole_months$"):
+                cashflow.compute(book(period_start=start, period_end=end))
 
     def test_rows(self):
         cases = [

@@ -146,6 +146,60 @@ class ReportTest(unittest.TestCase):
             with self.subTest(code), self.assertRaisesRegex(ValueError, f"^{code}$"):
                 self.page()
 
+    def test_it_only_says_to_grow_when_the_rule_does(self):
+        asked = "¿Seguimos con **taller-demo**? Recomiendo que sí"
+        self.assertIn(asked + ", pero sin ampliarlo todavía.", self.page())
+        self.assertIn(", sin ampliarlo todavía", self.page())
+        case = business_case.run(self.case)
+        case["decision"]["may_grow"] = True
+        page = business_report.write(portfolio.review(self.portfolio), [case])
+        self.assertIn(asked + ".", page)
+        self.assertNotIn("sin ampliarlo todavía", page)
+
+    def test_it_says_whether_the_limits_were_approved(self):
+        self.assertIn("propuestos, sin aprobar", self.page())
+        self.criteria.update(status="approved", approved_at="2026-02-01")
+        page = business_report.write(portfolio.review(self.portfolio), [business_case.run(self.case, self.criteria)])
+        self.assertIn("aprobados", page)
+        self.assertNotIn("sin aprobar", page)
+
+    def test_the_margin_says_whether_it_counts_the_owner_time(self):
+        self.assertRegex(self.page(), r"\b60 % contando tus horas\.")
+        self.assertIn(" contando tus horas. Conseguir un cliente cuesta 100 €.", self.page())
+        self.case["book"]["owner"]["hour_eur"] = None
+        self.assertRegex(self.page(), r"\b93,3 % sin contar tus horas\.")
+        self.assertIn(" sin contar tus horas. Conseguir un cliente cuesta 20 €.", self.page())
+
+    def test_bad_news_is_not_left_out(self):
+        page = self.page()
+        self.assertIn("En contra: Algunos talleres ya avisan gratis", page)
+        self.assertNotIn("Vende por debajo", page)
+        self.case["opportunity"]["counterevidence"] = []
+        self.case["book"]["payments"].append({"date": "2026-02-20", "category": "delivery", "amount": 5000})
+        page = self.page()
+        self.assertIn("En contra: no se ha buscado.", page)
+        self.assertIn("Vende por debajo de lo que cuesta.", page)
+
+    def test_a_project_that_should_stop_is_still_asked_about_while_frozen(self):
+        card = next(p["card"] for p in self.portfolio["projects"] if p["card"]["project"] == "taller-demo")
+        card["status"] = "frozen"
+        self.case["blocker"] = "legal"
+        self.assertIn("¿Paramos **taller-demo**?", self.section("4. Decisiones que te tocan"))
+
+    def test_changes_carry_their_sign(self):
+        self.assertEqual([business_report._eur(v, sign=True) for v in (5, 0, -5)], ["+5 €", "0 €", "−5 €"])
+
+    def test_the_same_case_twice_is_refused(self):
+        case = business_case.run(self.case)
+        with self.assertRaisesRegex(ValueError, "^case_repeated$"):
+            business_report.write(portfolio.review(self.portfolio), [case, case])
+
+    def test_urgent_alerts_are_counted(self):
+        self.assertIn("avisos urgentes, 0;", self.page())
+        self.portfolio["projects"][0]["incidents"] = [
+            {"id": "i1", "type": "outage", "opened": "2026-02-20", "closed": None}]
+        self.assertIn("avisos urgentes, 1;", self.page())
+
     def test_numbers_in_spanish(self):
         self.assertEqual([business_report._eur(v) for v in (None, 0, 1234.5, -1234567)],
                          ["sin dato", "0 €", "1.234,50 €", "−1.234.567 €"])

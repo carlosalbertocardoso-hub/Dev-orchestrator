@@ -85,9 +85,14 @@ class AssessTest(unittest.TestCase):
             with self.subTest(changed=changed):
                 self.assertEqual(status(q.assess(facts(files=[changed])), "code.secrets"), expected)
 
+    def test_a_moved_file_that_also_changes_needs_its_patch(self):
+        moved = file(patch=None, status="renamed", previous="orchestrator/old.py", changes=3)
+        self.assertEqual(status(q.assess(facts(files=[moved])), "code.secrets"), "unknown")
+
     def test_incomplete_file_list_is_never_ready(self):
         report = q.assess(facts(changed_files=2))
         self.assertEqual(status(report, "code.secrets"), "unknown")
+        self.assertIn("files_not_listed", report["merge"]["missing"])
         self.assertFalse(report["merge"]["ready"])
 
     def test_receipt_is_bound_to_task_manifest_and_blobs(self):
@@ -101,6 +106,11 @@ class AssessTest(unittest.TestCase):
                 report = q.assess(task_facts(**changes))
                 self.assertEqual(status(report, "code.receipt"), expected)
                 self.assertFalse(report["merge"]["ready"])
+
+    def test_a_run_without_verification_is_unknown_and_other_lines_do_not_matter(self):
+        event = receipt().splitlines()[0]
+        self.assertEqual(status(q.assess(task_facts(receipt=event)), "code.receipt"), "unknown")
+        self.assertEqual(status(q.assess(task_facts(receipt="a line of the log\n" + receipt())), "code.receipt"), "pass")
 
     def test_vacuous_new_tests_fail(self):
         report = q.assess(task_facts(receipt=receipt(needs=False)))
@@ -134,7 +144,8 @@ class AssessTest(unittest.TestCase):
 
     def test_sensitive_files_are_left_to_the_owner(self):
         for path in (".github/workflows/tests.yml", ".github/pilot/executor.py", "executor/execute.yml", "AGENTS.md",
-                     "CLAUDE.md", "orchestrator/redaction.py", "docs/auth.md"):
+                     "CLAUDE.md", "orchestrator/redaction.py", "docs/auth.md", "orchestrator/pr_quality.py",
+                     "orchestrator/quality_gate.py", "orchestrator/loop.py", "kaggle/run_pilot.py"):
             with self.subTest(path=path):
                 report = q.assess(facts(files=[file(path)]))
                 self.assertEqual(report["merge"]["needs_owner"], [path])
@@ -147,6 +158,32 @@ class AssessTest(unittest.TestCase):
                         file("plain.py", "renamed", previous="AGENTS.md")):
             with self.subTest(changed=changed):
                 self.assertTrue(q.assess(facts(files=[changed]))["merge"]["needs_owner"])
+
+    def test_a_lost_or_skipped_test_is_left_to_the_owner(self):
+        path = "tests/orchestrator/test_x.py"
+
+        def owner(patch, status="modified", others=()):
+            return q.assess(facts(files=[file(path, status, patch), *others],
+                                  changed_files=1 + len(others)))["merge"]["needs_owner"]
+        gone = "-    def test_a(self):\n-        self.assertEqual(f(), 1)"
+        for patch in (gone, gone + "\n+    def test_b(self):", "+    @unittest.skip('later')",
+                      "+        self.skipTest('later')", "+    @unittest.expectedFailure"):
+            with self.subTest(patch=patch):
+                self.assertEqual(owner(patch), [path])
+        for patch in ("+    def test_b(self):", gone + "\n+    def test_a(self):", "-    @unittest.skip('later')",
+                      "-        self.assertEqual(f(), 1)\n+        self.assertEqual(f(), 2)"):
+            with self.subTest(patch=patch):
+                self.assertEqual(owner(patch), [])
+        self.assertEqual(owner("+@unittest.skipUnless(browser, 'no browser')", "added"), [])
+        moved = file("tests/pilot/test_y.py", patch="+    def test_a(self):")
+        self.assertEqual(owner(gone, others=[moved]), [])
+
+    def test_only_test_files_can_lose_tests(self):
+        gone = "-    def test_a(self):"
+        for changed in (file("orchestrator/x.py", "modified", gone), file("tests/data.bin", "modified", None),
+                        file("docs/new.md", "renamed", previous="docs/old.md")):
+            with self.subTest(changed=changed):
+                self.assertEqual(q.assess(facts(files=[changed]))["merge"]["needs_owner"], [])
 
     def test_queued_tasks_are_protected(self):
         pending = {"b": ["orchestrator/x.py"], "a": ["orchestrator/old.py"], "c": ["other.py"]}
@@ -166,9 +203,9 @@ class AssessTest(unittest.TestCase):
 class GitHub:
     """A small copy of the replies that `collect` reads, and the writes it receives."""
 
-    def __init__(self, comments=(), moved=False, thinking=0):
+    def __init__(self, comments=(), moved=False, thinking=0, reviews=("CHANGES_REQUESTED", "APPROVED"), state="open"):
         self.comments, self.moved, self.pulls, self.writes = list(comments), moved, 0, []
-        self.thinking = thinking
+        self.thinking, self.reviews, self.state = thinking, reviews, state
 
     def __call__(self, path, body=None, method="GET"):
         if method != "GET":
@@ -178,7 +215,7 @@ class GitHub:
         if path == "pulls/1":
             self.pulls += 1
             head = OTHER if self.moved and self.pulls > 1 else HEAD
-            return {"state": "open", "head": {"sha": head, "ref": "orch/t-1"}, "base": {"ref": "main"},
+            return {"state": self.state, "head": {"sha": head, "ref": "orch/t-1"}, "base": {"ref": "main"},
                     "mergeable": None if self.pulls <= self.thinking else True, "changed_files": 1}
         if path.startswith("contents/"):
             text = {"contents/results/t-1.txt": receipt(), "contents/tasks/t-1.json": MANIFEST,
@@ -186,7 +223,7 @@ class GitHub:
             return {"content": base64.b64encode(text.encode()).decode()}
         return {
             "issues/1/comments": self.comments,
-            "pulls/1/reviews": [{"state": s, "user": {"login": "p"}} for s in ("CHANGES_REQUESTED", "APPROVED")],
+            "pulls/1/reviews": [{"state": s, "user": {"login": "p"}} for s in self.reviews],
             "pulls/1/files": [{"filename": "orchestrator/x.py", "status": "added", "sha": "c" * 40,
                                "changes": 1, "patch": "+x = 1"}],
             f"commits/{HEAD}/check-runs": {"check_runs": [{"name": "unit", "app": {"slug": "github-actions"},
@@ -229,6 +266,19 @@ class CommandTest(unittest.TestCase):
                 self.assertEqual(sleep.call_count, waits)
                 self.assertEqual("mergeable_unknown" in json.loads(out)["merge"]["missing"], missing)
 
+    def test_a_closed_request_is_not_waited_for(self):
+        with mock.patch.object(q.time, "sleep") as sleep:
+            out = self.run_main(GitHub(thinking=99, state="closed"))[1]
+        self.assertEqual(sleep.call_count, 0)
+        self.assertIn("not_open", json.loads(out)["merge"]["missing"])
+
+    def test_a_later_comment_does_not_withdraw_a_request_for_changes(self):
+        for reviews, expected in ((("CHANGES_REQUESTED", "COMMENTED"), "fail"), (("CHANGES_REQUESTED", "DISMISSED"), "unknown"),
+                                  (("APPROVED", "CHANGES_REQUESTED"), "fail")):
+            with self.subTest(reviews=reviews):
+                report = json.loads(self.run_main(GitHub(reviews=reviews))[1])
+                self.assertEqual(status(report, "code.review"), expected)
+
     def test_one_comment_is_created_and_then_edited(self):
         github = GitHub()
         self.assertEqual(self.run_main(github, "--diff-read", HEAD)[0], 0)
@@ -250,6 +300,8 @@ class CommandTest(unittest.TestCase):
         for login, expected in ((q.CODEX, "pass"), ("stranger", "unknown")):
             report = json.loads(self.run_main(GitHub([comment(body, login)]))[1])
             self.assertEqual(status(report, "code.review"), expected)
+        started = comment('<!-- codex-review-state:v1 {"code_review": null} -->', q.CODEX)
+        self.assertEqual(status(json.loads(self.run_main(GitHub([started]))[1]), "code.review"), "unknown")
 
     def test_refusals_write_nothing(self):
         for github, arguments in ((GitHub(), ("--diff-read", OTHER)), (GitHub(), ("--diff-read", "x")),
@@ -257,6 +309,36 @@ class CommandTest(unittest.TestCase):
             code, out, err = self.run_main(github, *arguments)
             self.assertEqual((code, out, github.writes), (2, "", []))
             self.assertIn("pr quality refused", err)
+
+    def test_every_page_of_a_list_is_read(self):
+        for total in (0, 99, 100, 250):
+            asked = []
+
+            def read(path):
+                asked.append(path)
+                page = int(path.rpartition("=")[2])
+                return {"items": list(range(total))[(page - 1) * 100:page * 100]}
+            with self.subTest(total=total):
+                self.assertEqual(q._pages(read, "x?a=1", "items"), list(range(total)))
+                self.assertEqual(len(asked), total // 100 + 1)
+                self.assertTrue(asked[0].startswith("x?a=1&per_page=100"))
+
+    def test_the_call_to_github(self):
+        done = mock.Mock(returncode=0, stdout='{"a": 1}')
+        with mock.patch.object(q.subprocess, "run", return_value=done) as run:
+            self.assertEqual(q.gh("x"), {"a": 1})
+            self.assertEqual((run.call_args.args[0], run.call_args.kwargs["input"]), (["gh", "api", "-X", "GET", "x"], None))
+            q.gh("x", {"body": "b"}, "POST")
+            self.assertEqual((run.call_args.args[0][-2:], run.call_args.kwargs["input"]), (["--input", "-"], '{"body": "b"}'))
+            done.returncode = 1  # an error page can be valid JSON
+            with self.assertRaisesRegex(ValueError, "^github_unreadable: x$"):
+                q.gh("x?secret=1")
+
+    def test_comment_says_what_is_compulsory_and_which_tasks_it_would_break(self):
+        text = q.render(q.assess(facts(pending={"t-9": ["orchestrator/x.py"]})), HEAD)
+        self.assertIn("invalidaría encargos en cola: `t-9`", text)
+        self.assertIn("| Pruebas automáticas en este commit | ✅ correcto | obligatoria |", text)
+        self.assertIn("| Al día con `main` | ✅ correcto | aviso |", text)
 
     def test_comment_says_who_decides(self):
         text = q.render(q.assess(facts(files=[file("AGENTS.md")], codex=[])), None)

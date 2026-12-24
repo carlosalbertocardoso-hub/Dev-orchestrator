@@ -1,4 +1,4 @@
-# The orchestrator's own checks on every pull request. No secrets, read-only token.
+# The orchestrator's own checks on every pull request, and then its verdict. No secrets, read-only tokens.
 name: Tests
 on:
   pull_request:
@@ -30,3 +30,34 @@ jobs:
             echo "Not verified, or verified more than 30 days ago:"
             python3 -B -m orchestrator.capabilities --stale-days 30
           } | tee -a "$GITHUB_STEP_SUMMARY"
+  # Read only: the verdict goes to the summary of the run, never to a comment. It runs the code of main,
+  # not the one under judgement, and it informs: a red mark is only for a verdict that could not be given.
+  verdict:
+    needs: unit
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Quality verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          code=0
+          python3 -B -m orchestrator.pr_quality "$NUMBER" --markdown > "$RUNNER_TEMP/verdict.md" || code=$?
+          test -s "$RUNNER_TEMP/verdict.md"  # refused: nothing to show
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"; echo
+          case $code in
+            0) echo "::notice title=Calidad::Correcto" ;;
+            1) echo "::error title=Calidad::Falla. Detalle en el resumen de esta ejecución" ;;
+            3) echo "::warning title=Calidad::Falta algo por comprobar. Detalle en el resumen de esta ejecución" ;;
+            *) exit "$code" ;;
+          esac

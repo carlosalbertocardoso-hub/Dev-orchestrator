@@ -67,6 +67,30 @@ class Causes(unittest.TestCase):
                                           new_tests=[{"exit_code": 1, "ran": 5}]), MANIFEST)
         self.assertEqual(["old_tests_changed", "new_test_failed", "vacuous_tests"], found["causes"])
 
+    def test_a_session_is_too_large_only_at_its_own_limit(self):
+        cut = {"num_turns": 12}
+        self.assertEqual("too_large", failures.classify(session("turns_unconfirmed", **cut), MANIFEST)["cause"])
+        for names, turns, manifest in ((["turns_unconfirmed"], 11, MANIFEST), (["claude_step_failed"], 13, MANIFEST),
+                                       (["turns_unconfirmed"], 13, None)):
+            with self.subTest(names=names, turns=turns, manifest=manifest):
+                found = failures.classify(session(*names, num_turns=turns), manifest)
+                self.assertNotEqual("too_large", found["cause"])
+
+    def test_the_number_of_tests_asked_for_is_enough(self):
+        for ran, cause in ((3, "unknown"), (2, "too_few_tests"), (None, "too_few_tests")):
+            with self.subTest(ran=ran):
+                found = failures.classify(receipt(new_tests=[{"exit_code": 0, "ran": ran}]), MANIFEST)
+                self.assertEqual(cause, found["cause"])
+
+    def test_only_a_failed_verification_is_diagnosed(self):
+        self.assertEqual(["unknown"], failures.classify(
+            receipt(status="something_else", new_tests_need_module=False), MANIFEST)["causes"])
+
+    def test_empty_parts_of_a_receipt_do_not_hide_the_cause(self):
+        found = failures.classify(receipt({"failures": None}, new_tests=None, cli=None, new_tests_need_module=False),
+                                  MANIFEST)
+        self.assertEqual(["vacuous_tests"], found["causes"])
+
     def test_without_the_task_a_bad_count_is_not_guessed(self):
         self.assertEqual("unknown", failures.classify(
             receipt(base_tests={**BASE, "ran": 4}, existing_tests={**BASE, "ran": 4}))["cause"])
@@ -103,6 +127,14 @@ class Facts(unittest.TestCase):
         self.assertEqual({"num_turns": 3, "base_tests": 2, "tests_run": 5, "exit_code": 1,
                           "failed_cli_cases": [{"name": "nan", "expected_exit": 2, "exit_code": 0}],
                           "missing_test_ids": ["test_a.T.test_two"]}, found["facts"])
+
+    def test_the_facts_are_those_of_what_failed(self):
+        found = failures.classify(receipt(
+            new_tests=[{"exit_code": 0, "ran": 5}, {"exit_code": 1, "ran": 7}],
+            cli=[{"name": "good", "expected": 0, "exit_code": 0, "ok": True},
+                 {"name": "bad", "expected": 0, "exit_code": 2, "ok": False}]), MANIFEST)
+        self.assertEqual((7, 1), (found["facts"]["tests_run"], found["facts"]["exit_code"]))
+        self.assertEqual(["bad"], [c["name"] for c in found["facts"]["failed_cli_cases"]])
 
     def test_the_lists_are_bounded(self):
         ids = [f"test_a.T.test_{n}" for n in range(50)]

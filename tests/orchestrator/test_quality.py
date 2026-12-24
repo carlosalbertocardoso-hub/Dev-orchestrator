@@ -135,6 +135,30 @@ class QualityTest(unittest.TestCase):
         self.write("code.json", {**code(), "checks": [{"id": "perf.lcp", "required": True, "status": "pass"}]})
         self.assertEqual(self.run_main(self.landing())[0], 2)
 
+    def test_a_code_check_of_the_report_cannot_be_dropped(self):
+        for required, expected in ((True, 1), (False, 0)):
+            report = code()
+            report["checks"].append({"id": "code.receipt", "required": required, "status": "fail"})
+            self.write("code.json", report)
+            with self.subTest(required=required):
+                self.assertEqual(self.run_main({"project": "d", "profile": "module", "code": "code.json"})[0], expected)
+
+    def test_saved_responses_with_another_shape_are_refused(self):
+        good = {"status": 200, "headers": {"location": "/"}}
+        self.assertEqual(quality._responses({"/": good}), {"/": good})
+        for bad in ([], {"/": []}, {"/": {"status": 200}}, {"/": {**good, "status": "200"}},
+                    {"/": {**good, "headers": []}}, {"/": {**good, "headers": {"a": 1}}}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "^responses$"):
+                quality._responses(bad)
+
+    def test_without_a_browser_only_what_was_asked_is_unknown(self):
+        site, missing = {"/index.html": b"x"}, quality.browser.Unavailable("no_browser")
+        with mock.patch.object(quality.browser, "Browser", side_effect=missing):
+            self.assertEqual(len(quality._web(site, "/index.html", None)), 2)
+            for options, ids in (({"search": ("https://a.test/", None, [])}, seo.IDS), ({"form": FORM}, conversion.IDS)):
+                *_, last = quality._web(site, "/index.html", None, **options)
+                self.assertEqual([(c["id"], c["status"]) for c in last["checks"]], [(i, "unknown") for i in ids])
+
     def test_a_missing_page_is_refused(self):
         with self.assertRaises(ValueError):
             quality._web({}, "/index.html", None)
@@ -146,6 +170,11 @@ class QualityTest(unittest.TestCase):
         self.assertNotIn("<script>", text)
         self.assertIn("declarado por Ana, 2026-12-24", text)
         self.assertIn("no equivale a cumplir WCAG", text)
+        self.assertIn("en laboratorio, no con visitantes reales", text)
+        module = self.run_main({"project": "d", "profile": "landing", "code": "code.json"}, "--markdown")[1]
+        self.assertIn("nadie lo ha comprobado", module)
+        for claim in ("WCAG", "laboratorio"):
+            self.assertNotIn(claim, module)
 
 
 if __name__ == "__main__":

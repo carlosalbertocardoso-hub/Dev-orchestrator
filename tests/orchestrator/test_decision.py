@@ -120,6 +120,14 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(answer(money={"monthly_churn": 0}, unit={"ltv_to_cac": None}),
                          ("continue", ["collects_with_margin"], []))
 
+    def test_unknown_customer_months_are_not_enough_to_judge_losses(self):
+        self.assertEqual(answer(money={"customer_months": None, "monthly_churn": 0.5}),
+                         ("continue", ["collects_with_margin"], ["money.monthly_churn"]))
+
+    def test_a_stuck_sale_is_the_reason_even_between_thresholds(self):
+        self.assertEqual(answer(money={"collected_eur": 0}, experiment={"verdict": "change"}),
+                         ("change", ["clients_not_paying"], []))
+
     def test_criteria_are_the_owners_to_change(self):
         criteria = copy.deepcopy(decision.load_criteria())
         criteria.update(status="approved", approved_at="2026-12-25")
@@ -141,6 +149,32 @@ class RefusalTest(unittest.TestCase):
                 decision.decide(facts(**change))
         with self.assertRaisesRegex(ValueError, "facts_keys"):
             decision.decide({})
+
+    def test_facts_that_lack_a_figure_are_not_judged(self):
+        for part, name, code in (("experiment", "measures", "facts_experiment"), ("experiment", "kind", "facts_experiment"),
+                                 ("money", "net_cash_eur", "facts_money"), ("money", "unit_full", "facts_money")):
+            broken = facts()
+            del broken[part][name]
+            with self.subTest(name), self.assertRaisesRegex(ValueError, f"^{code}$"):
+                decision.decide(broken)
+        broken = facts()
+        del broken["money"]["unit"]["payback_months"]
+        with self.assertRaisesRegex(ValueError, "^facts_money$"):
+            decision.decide(broken)
+        for change in ({"measures": "likes"}, {"kind": "guess"}):
+            with self.subTest(change), self.assertRaisesRegex(ValueError, "^facts_experiment$"):
+                decision.decide(facts(experiment=change))
+
+    def test_limits_that_would_switch_the_rule_off(self):
+        good = decision.load_criteria()
+        for name, value in (("max_payback_months", -1), ("min_ltv_to_cac", None), ("min_customer_months", True),
+                            ("max_overdue_share", 1.1)):
+            with self.subTest(name), self.assertRaisesRegex(ValueError, "^criteria_values$"):
+                decision.check_criteria({**good, "values": {**good["values"], name: value}})
+        edge = {**good, "values": {**good["values"], "min_gross_margin": 1, "min_customer_months": 0}}
+        self.assertEqual(decision.check_criteria(edge), edge)
+        with self.assertRaisesRegex(ValueError, "^criteria_approved_at$"):
+            decision.check_criteria({**good, "status": "approved", "approved_at": "yesterday"})
 
     def test_criteria(self):
         good = decision.load_criteria()

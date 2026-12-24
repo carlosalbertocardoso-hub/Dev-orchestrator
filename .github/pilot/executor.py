@@ -24,12 +24,13 @@ EXECUTOR = "carlosalbertocardoso-hub/dvs-executor"
 MAX_PACKAGE_BYTES = 256_000
 QUEUE = "dvs-queue"  # branch of the control repository: tasks/ID.json in, results/ID.txt out
 MAX_QUEUE = 500
+CHAIN_SENDER = 41898282  # github-actions[bot]: the executor starting its own next task
 DAILY_FAILURES = 2  # no daily cap on tasks: the owner removed it on 2026-12-24
 OUTPUTS = {"PILOT_EVENT": "event", "PILOT_EVIDENCE": "evidence", "PILOT_VERIFICATION": "verification"}
 
 
 def check_start(event, env):
-    """The owner by hand, or the owner's schedule. Returns (task, digest), or None for the queue."""
+    """The owner by hand, his schedule, or the chain after a success. Returns (task, digest), or None for the queue."""
     name = env.get("GITHUB_EVENT_NAME")
     require(name in ("workflow_dispatch", "schedule"), "event")
     require(env.get("GITHUB_REF") == "refs/heads/main", "ref")
@@ -40,11 +41,15 @@ def check_start(event, env):
         return None
     require(core.mapping(event.get("repository")).get("full_name") == EXECUTOR, "repository")
     require(core.mapping(event.get("repository")).get("private") is True, "executor_not_private")
-    require(core.mapping(event.get("sender")).get("id") == core.OWNER_ID, "sender")
+    sender = core.mapping(event.get("sender")).get("id")
+    require(sender in (core.OWNER_ID, CHAIN_SENDER), "sender")
     inputs = core.mapping(event.get("inputs"))
     require({"quota_checked"} <= set(inputs) <= {"task_id", "digest", "quota_checked"}, "inputs")
     require(inputs["quota_checked"] in (True, "true"), "quota_unknown")
     task_id, digest = inputs.get("task_id") or "", inputs.get("digest") or ""
+    if sender == CHAIN_SENDER:  # under the same switch as the schedule, and only for the queue
+        require(env.get("AUTO_ENABLED") == "true", "auto_disabled")
+        require(not task_id and not digest, "chain_takes_the_queue")
     if not task_id and not digest:
         return None
     require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", str(task_id)), "task_id")

@@ -41,7 +41,9 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.run_attempt == 1 &&
       ((github.event_name == 'schedule' && vars.AUTO_ENABLED == 'true') ||
-      (github.event_name == 'workflow_dispatch' && github.actor_id == '266440676' && inputs.quota_checked))
+      (github.event_name == 'workflow_dispatch' && github.actor_id == '266440676' && inputs.quota_checked) ||
+      (github.event_name == 'workflow_dispatch' && github.actor_id == '41898282' && vars.AUTO_ENABLED == 'true' &&
+      inputs.quota_checked && inputs.task_id == '' && inputs.digest == ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -369,6 +371,25 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.write.outputs.token }}
         run: gh api -X DELETE installation/token
+
+  # After a success, ask for the next queued task instead of waiting for the schedule. No secret,
+  # no third-party code. A failure ends the chain; an empty queue starts nothing, so it ends too.
+  chain:
+    needs: [prepare, reserve, verify, deliver]
+    if: >-
+      always() && vars.AUTO_ENABLED == 'true' && needs.reserve.result == 'success' &&
+      needs.verify.result == 'success' && needs.deliver.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      actions: write  # only to dispatch this same workflow
+    steps:
+      - name: Start the next queued task
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/execute.yml/dispatches" \
+            -f ref=main -f 'inputs[quota_checked]=true' --silent
 
   # Two failures in one day pause the queue until the next day.
   halt:

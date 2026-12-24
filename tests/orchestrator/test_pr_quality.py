@@ -67,7 +67,9 @@ class AssessTest(unittest.TestCase):
                  ([ci(name="other")], "unknown"), ([ci(app="someone")], "unknown"),
                  ([ci(), ci("failure", name="other")], "fail"),
                  ([ci(), ci(None, "queued", name="other")], "unknown"),
-                 ([ci(), ci("skipped", name="other")], "pass")]
+                 ([ci(), ci("skipped", name="other")], "pass"),
+                 ([ci(), ci(None, "in_progress", name=q.REPORT)], "pass"), ([ci(None, "in_progress", name=q.REPORT)], "unknown"),
+                 ([ci("failure"), ci(name=q.REPORT)], "fail"), ([ci(), ci("failure", name=q.REPORT, app="x")], "fail")]
         for runs, expected in cases:
             with self.subTest(runs=runs):
                 report = q.assess(facts(ci=runs))
@@ -164,8 +166,9 @@ class AssessTest(unittest.TestCase):
 class GitHub:
     """A small copy of the replies that `collect` reads, and the writes it receives."""
 
-    def __init__(self, comments=(), moved=False):
+    def __init__(self, comments=(), moved=False, thinking=0):
         self.comments, self.moved, self.pulls, self.writes = list(comments), moved, 0, []
+        self.thinking = thinking
 
     def __call__(self, path, body=None, method="GET"):
         if method != "GET":
@@ -176,7 +179,7 @@ class GitHub:
             self.pulls += 1
             head = OTHER if self.moved and self.pulls > 1 else HEAD
             return {"state": "open", "head": {"sha": head, "ref": "orch/t-1"}, "base": {"ref": "main"},
-                    "mergeable": True, "changed_files": 1}
+                    "mergeable": None if self.pulls <= self.thinking else True, "changed_files": 1}
         if path.startswith("contents/"):
             text = {"contents/results/t-1.txt": receipt(), "contents/tasks/t-1.json": MANIFEST,
                     "contents/tasks/t-2.json": MANIFEST}[path]
@@ -211,6 +214,20 @@ class CommandTest(unittest.TestCase):
         self.assertEqual((code, github.writes), (3, []))
         self.assertEqual(json.loads(out)["merge"], {"ready": False, "missing": ["code.diff_read"], "needs_owner": [],
                                                     "breaks_queue": ["t-2"], "independent_review": False})
+
+    def test_text_for_a_person(self):
+        github = GitHub()
+        code, out, _ = self.run_main(github, "--markdown")
+        self.assertEqual((code, github.writes), (3, []))
+        self.assertTrue(out.startswith(q.MARK))
+        self.assertIn("falta `code.diff_read`", out)
+
+    def test_waits_for_github_to_look_for_conflicts(self):
+        for thinking, waits, missing in ((0, 0, False), (2, 2, False), (99, 5, True)):
+            with self.subTest(thinking=thinking), mock.patch.object(q.time, "sleep") as sleep:
+                out = self.run_main(GitHub(thinking=thinking))[1]
+                self.assertEqual(sleep.call_count, waits)
+                self.assertEqual("mergeable_unknown" in json.loads(out)["merge"]["missing"], missing)
 
     def test_one_comment_is_created_and_then_edited(self):
         github = GitHub()

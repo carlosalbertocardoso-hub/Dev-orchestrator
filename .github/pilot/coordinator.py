@@ -17,8 +17,10 @@ in the ledger; `materialize` commits the verified files locally and only with
 import argparse
 import datetime
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from hashlib import sha256
 from pathlib import Path
 
@@ -147,8 +149,8 @@ def published(repository, task_id, read=gh):
 
 # --- materialize ------------------------------------------------------------
 
-def git(checkout, *arguments):
-    reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True)
+def git(checkout, *arguments, env=None):
+    reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True, env=env)
     require(reply.returncode == 0, f"git_failed: {arguments[0]}")
     return reply.stdout.strip()
 
@@ -364,27 +366,31 @@ def recover_failed(records, rows, directory):
 
 # --- queue ------------------------------------------------------------------
 
-def enqueue(path, records, now=None, send=None, clone=ROOT):
-    """Check what the executor will check (fetch origin/main first), then add one file to the queue."""
-    import base64
+def enqueue(path, records, now=None, clone=ROOT):
+    """Check what the executor will check, then add one new file to the queue branch with git."""
     import executor
-    now, path = now or datetime.datetime.now(datetime.timezone.utc), Path(path)
+    now, path, queue = now or datetime.datetime.now(datetime.timezone.utc), Path(path), executor.QUEUE
     raw = path.read_bytes()
     _, spec, manifest = executor.check_task(path.stem, sha256(raw).hexdigest(), str(path.parent), str(ROOT),
                                             now, records)
     executor.check_automatic(spec)
+    git(clone, "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
+        f"+refs/heads/{queue}:refs/remotes/origin/{queue}")
     executor.check_sources(manifest, str(clone))
-    body = json.dumps({"message": f"Queue {spec.task_id}", "branch": executor.QUEUE,
-                       "content": base64.b64encode(raw).decode()})
-    command = ["gh", "api", "-X", "PUT", f"repos/{ledger.REPOSITORY}/contents/tasks/{spec.task_id}.json",
-               "--input", "-", "--silent"]
-    if send is None:
-        reply = subprocess.run(command, input=body, capture_output=True, text=True)
-        require(reply.returncode == 0, f"not_queued: {reply.stderr.strip()[:200]}")
-    else:
-        send(command, body)
+    parent, name = git(clone, "rev-parse", f"refs/remotes/origin/{queue}"), f"tasks/{spec.task_id}.json"
+    used = git(clone, "ls-tree", "-r", "--name-only", parent).splitlines()
+    require(name not in used and f"results/{spec.task_id}.txt" not in used, "task_id_already_queued")
+    # Built beside the working tree: neither its files nor its index change. The push is never forced.
+    with tempfile.TemporaryDirectory() as directory:
+        index = {**os.environ, "GIT_INDEX_FILE": str(Path(directory, "index"))}
+        blob = git(clone, "hash-object", "-w", "--no-filters", str(path.resolve()))
+        git(clone, "read-tree", parent, env=index)
+        git(clone, "update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", env=index)
+        tree = git(clone, "write-tree", env=index)
+    commit = git(clone, "commit-tree", tree, "-p", parent, "-m", f"Queue {spec.task_id}")
+    git(clone, "push", "--quiet", "origin", f"{commit}:refs/heads/{queue}")
     return {"task_id": spec.task_id, "digest": sha256(raw).hexdigest(), "files": manifest["output_files"],
-            "next": f"result in {executor.QUEUE}:results/{spec.task_id}.txt; verified files in a draft PR"}
+            "next": f"result in {queue}:results/{spec.task_id}.txt; verified files in a draft PR"}
 
 
 # --- command line -----------------------------------------------------------

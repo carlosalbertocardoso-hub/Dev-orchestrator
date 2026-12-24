@@ -173,19 +173,6 @@ class GateTests(unittest.TestCase):
         self.assertIsNone(self.queue(refs("halt", "2026-12-24", 2))[0])
         self.assertEqual(self.queue(refs("day", "2026-12-23", 3) + refs("halt", "2026-12-23", 2))[0], TASK)
 
-    def test_enqueue_applies_the_same_rules_before_writing(self):
-        sent = []
-        path = self.tasks / f"{TASK}.json"
-        with patch.object(executor, "check_sources") as sources:
-            coordinator.enqueue(path, [], NOW, lambda command, body: sent.append((command, json.loads(body))))
-        sources.assert_called_once()
-        command, body = sent[0]
-        self.assertTrue(command[4].endswith(f"/contents/tasks/{TASK}.json"))
-        self.assertEqual((body["branch"], base64.b64decode(body["content"])), ("dvs-queue", path.read_bytes()))
-        with self.assertRaisesRegex(dispatch.Refused, "auto_other_repository"):
-            coordinator.enqueue(ROOT / ".github/pilot/tasks/ibf-lead-lines-1.json", [], NOW, sent.append)
-        self.assertEqual(len(sent), 1)
-
 
 FAKE_GH = '''#!/usr/bin/env python3
 """Enough of GitHub for one delivery: contents, pulls and comments kept in a folder."""
@@ -429,6 +416,29 @@ class JourneyTests(unittest.TestCase):
         subprocess.run(["git", "-C", str(clone), "fetch", "-q"], check=True)
         refs, store = self.deliver(code=1)
         self.assertEqual((list(refs), (store / "pull.json").exists()), (["refs/heads/main"], False))
+
+    def test_enqueue_adds_one_valid_file_and_nothing_else(self):
+        remote, clone = self.dir / "remote.git", self.dir / "clone"
+        self.deliver_setup(remote, clone)
+        for command in (["branch", "dvs-queue", "main"], ["config", "user.name", "t"], ["config", "user.email", "t@example.invalid"]):
+            subprocess.run(["git", "-C", str(remote), *command], check=True)
+            subprocess.run(["git", "-C", str(clone), *command], check=True)
+
+        def queued():
+            return subprocess.check_output(["git", "-C", str(remote), "ls-tree", "-r", "--name-only", "dvs-queue"],
+                                           text=True).split()
+
+        before, path = queued(), self.tasks / f"{TASK}.json"
+        coordinator.enqueue(path, [], clone=clone)
+        self.assertEqual(sorted(queued()), sorted(before + [f"tasks/{TASK}.json"]))
+        self.assertEqual(subprocess.check_output(["git", "-C", str(remote), "show", f"dvs-queue:tasks/{TASK}.json"]),
+                         path.read_bytes())
+        self.assertEqual(subprocess.check_output(["git", "-C", str(clone), "status", "--porcelain"]), b"")
+        with self.assertRaisesRegex(coordinator.Stop, "task_id_already_queued"):
+            coordinator.enqueue(path, [], clone=clone)
+        frozen = ROOT / ".github/pilot/tasks/ibf-lead-lines-1.json"
+        with self.assertRaisesRegex(dispatch.Refused, "auto_other_repository"):
+            coordinator.enqueue(frozen, [], NOW, clone=clone)
 
     def test_an_empty_queue_ends_quietly(self):
         (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\n")

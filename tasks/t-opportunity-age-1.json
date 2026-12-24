@@ -1,0 +1,207 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2020-01-01\", \"kind\": \"payment\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "old",
+        "stdout": [
+          "{\"id\": \"opp-1\", \"missing\": [], \"strength\": 5}"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2020-01-01\", \"kind\": \"payment\", \"claim\": \"c\"}, {\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"paid_alternative\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "stale",
+        "stdout": [
+          "{\"id\": \"opp-1\", \"missing\": [], \"stale\": 1, \"strength\": 3}"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2025-12-31\", \"kind\": \"commitment\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "edge",
+        "stdout": [
+          "\"stale\": 0, \"strength\": 4"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2025-12-30\", \"kind\": \"commitment\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "over",
+        "stdout": [
+          "\"stale\": 1, \"strength\": 0"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2026-12-01\", \"kind\": \"complaint\", \"claim\": \"c\"}, {\"url\": \"https://b.example/y\", \"date\": \"2024-01-01\", \"kind\": \"complaint\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "hosts",
+        "stdout": [
+          "\"stale\": 1, \"strength\": 1"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 2,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [{\"url\": \"https://a.example/x\", \"date\": \"2027-01-01\", \"kind\": \"payment\", \"claim\": \"c\"}], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "future",
+        "stdout": []
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-02-30"
+        ],
+        "exit": 2,
+        "input": "{\"id\": \"opp-1\", \"segment\": \"s\", \"problem\": \"p\", \"evidence\": [], \"counterevidence\": [\"x\"], \"decision\": \"pending\"}",
+        "name": "baddate",
+        "stdout": []
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "notjson",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.opportunity",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f",
+    "orchestrator/opportunity.py": "1b8c5487dd1a328b7ced4537d1e2778e86aa7b99c8b49713b867bbf06a6dc84d"
+  },
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 435,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/opportunity.py",
+    "tests/orchestrator/test_opportunity_age.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "opportunity.assess(card, as_of=None) behaves exactly as before when as_of is None",
+      "Otherwise as_of must be a real date written YYYY-MM-DD, and any evidence item dated after as_of raises ValueError; an invalid as_of raises ValueError",
+      "An item more than 365 days older than as_of is stale: it is still validated but raises no strength and its host does not count for complaints; an item exactly 365 days old is not stale",
+      "With as_of the result also has the key stale, the number of stale items; without it there is no such key",
+      "python3 -m orchestrator.opportunity [--as-of DATE] FILE reads JSON and exits 0 on success; for invalid JSON, an unreadable file or refused input it exits 2 with 'opportunity refused' on stderr. It passes the date to assess; a refused date exits 2 with 'opportunity refused' on stderr; without --as-of the command behaves as before, including exit code 2 and that message for a wrong number of arguments",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.opportunity, and cover the new behaviour, rejected inputs and the unchanged behaviour"
+    ],
+    "allowed_paths": [
+      "orchestrator/opportunity.py",
+      "tests/orchestrator/test_opportunity_age.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "branch": "orch/t-opportunity-age-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Growth phase. orchestrator.business_case calls assess(card) with one argument and must keep working unchanged.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/opportunity.py, tests/orchestrator/test_opportunity_age.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Stop evidence older than one year from raising the strength of an opportunity",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "t-opportunity-age-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "t-opportunity-age-1",
+  "update_files": {
+    "orchestrator/opportunity.py": "1b8c5487dd1a328b7ced4537d1e2778e86aa7b99c8b49713b867bbf06a6dc84d"
+  }
+}

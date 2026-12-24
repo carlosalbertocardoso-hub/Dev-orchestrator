@@ -24,6 +24,7 @@ from pathlib import Path
 from . import board, failures, ledger
 
 import coordinator  # noqa: E402  (board adds its directory to the path)
+import dispatch  # noqa: E402
 import executor  # noqa: E402
 import prepare  # noqa: E402
 
@@ -36,6 +37,7 @@ ADVICE = {
     "no_verdict": "leer la ejecución en dvs-executor antes de repetir nada",
     "unknown": "leer el recibo a mano y añadir su causa al diagnóstico",
     "too_large": "dividir el encargo en dos",
+    "contradictory": "leer en el recibo qué ve contradictorio y reescribir el encargo con otro nombre",
     "base_broken": "arreglar main y preparar el encargo de nuevo",
     "miscounted": "preparar el encargo de nuevo sobre la main actual",
     "external_case_failed": "probar el caso con una implementación de referencia: quizá sobra el criterio",
@@ -75,7 +77,7 @@ def decide(data):
         cause, allowed, following, reason = row["reason"], row["diagnosis"]["action"], None, None
         action = ESCALATE
         before = failed.get(lineage(name)[-2]) if done else None
-        if allowed not in (failures.REPAIR, failures.RECOUNT):
+        if allowed not in (failures.REPAIR, failures.RECOUNT) or dispatch.measured(name):
             reason = "cause_not_repairable"
         elif (data["tasks"].get(name) or {}).get("manifest") is None:
             reason = "task_unreadable"

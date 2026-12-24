@@ -193,6 +193,7 @@ def materialize(task_id, checkout, log, base_ref, tasks=TASKS, resume_remote=Fal
     require(path.is_file(), "unknown_task")
     raw = path.read_bytes()
     manifest, digest = json.loads(raw), sha256(raw).hexdigest()
+    require(dispatch.MEASURE_KEY not in manifest, "a_measurement_is_never_published")
     base, branch = manifest["spec"]["base_sha"], f"orch/{task_id}"
     proposal = dispatch.passed_patch(log, manifest, digest)  # refuse before touching the checkout
     git(checkout, "rev-parse", "--verify", base_ref + "^{commit}")
@@ -313,6 +314,7 @@ def repair(task_id, records, tasks=TASKS, now=None, projects=None):
     path = Path(tasks) / f"{task_id}.json"
     require(path.is_file(), "unknown_task")
     manifest = json.loads(path.read_bytes())
+    require(dispatch.MEASURE_KEY not in manifest, "a_measurement_is_never_repaired")
     mine = [r for r in records if r["task_id"] == task_id]
     require(mine and all(r["state"] == "failed" for r in mine), "only a recorded, failed task can be repaired")
     stem, _, round_ = task_id.rpartition("-r")

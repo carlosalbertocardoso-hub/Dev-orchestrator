@@ -4,6 +4,7 @@
     python3 -m orchestrator.pr_quality NUMBER --markdown         # read only, as text for a person
     python3 -m orchestrator.pr_quality NUMBER --publish          # also write it in one comment
     python3 -m orchestrator.pr_quality NUMBER --diff-read SHA    # record that this diff was read, and publish
+            --covers all | none | 1,2,5 [--extra "..."]          # and, for a queued task, compare it with its request
 
 `assess` is pure; `collect` reads GitHub with `gh`. It never merges. `verdict` is about quality;
 `merge` applies the owner's standing permission of 2026-12-24, which leaves sensitive files to him.
@@ -30,6 +31,7 @@ REPORT = "verdict"  # the job of tests.yml that runs this file: it cannot wait f
 CODEX = "chatgpt-codex-connector[bot]"
 MARK = "<!-- dvs-quality -->"
 _READ = re.compile(r"<!-- dvs-diff-read:([0-9a-f]{40}) -->")
+_REQUEST = re.compile(r"<!-- dvs-request:(\{.*?\}) -->")
 _CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->")
 _SHA = re.compile(r"[0-9a-f]{40}")
 _TASK = re.compile(r"orch/([a-z0-9][a-z0-9-]{0,39})")
@@ -44,7 +46,7 @@ _SENSITIVE = re.compile(
 _TEST = re.compile(r"([+-])\s*(?:async\s+)?def (test\w*)\(")
 _SKIP = re.compile(r"\+.*(\bskip(Test|If|Unless)?\(|SkipTest|expectedFailure)")
 # What must pass before a merge without asking; the independent review is reported apart.
-_FOR_MERGE = ("code.tests", "code.secrets", "code.diff_read", "code.receipt")
+_FOR_MERGE = ("code.tests", "code.secrets", "code.diff_read", "code.receipt", "code.request")
 
 
 def _tests(runs):
@@ -91,6 +93,39 @@ def _receipt(receipt, manifest, task, files):
     published = {f["path"]: (f["blob"], f["status"]) for f in files}
     return ("pass" if published == verified else "fail",
             {True: "pass", False: "fail"}.get(needs, "unknown"))
+
+
+def _criteria(manifest):
+    try:
+        return list(json.loads(manifest)["spec"]["acceptance_criteria"])
+    except (ValueError, KeyError, TypeError):
+        return []
+
+
+def _request(noted, manifest, head):
+    """({missing, extra} by whoever read this diff against each criterion, status). Not noted is unknown."""
+    criteria = _criteria(manifest)
+    if not criteria or not noted or noted.get("head") != head:
+        return None, "unknown"
+    missing = [f"{n}. {text}" for n, text in enumerate(criteria, 1) if n not in noted["covers"]]
+    # Something extra is shown and does not block: the published files must stay as they were verified.
+    return {"missing": missing, "extra": noted["extra"]}, "fail" if missing else "pass"
+
+
+def note_request(covers, extra, manifest, head):
+    """What the reader answered, checked: one answer for the whole list of criteria, never a default."""
+    total = len(_criteria(manifest))
+    if not total or covers is None:
+        raise ValueError("no_request_to_compare" if not total else "covers_needed")
+    known = {"all": range(1, total + 1), "none": ()}
+    if covers not in known and not re.fullmatch(r"\d{1,3}(,\d{1,3})*", covers):
+        raise ValueError("covers")
+    numbers = sorted(set(known[covers] if covers in known else map(int, covers.split(","))))
+    if any(not 1 <= n <= total for n in numbers):
+        raise ValueError("no_such_criterion")
+    if any(not e.strip() or len(e) > 200 or not e.isprintable() or re.search("[<>]|--", e) or has_secret(e) for e in extra):
+        raise ValueError("extra")
+    return {"head": head, "covers": numbers, "extra": list(extra)}
 
 
 def _review(states, requested_changes, head):
@@ -143,7 +178,7 @@ def assess(facts):
     head, files = facts["head"], facts["files"]
     listed = len(files) == facts["changed_files"]
     match = _TASK.fullmatch(facts["branch"])
-    risk = None
+    risk = compared = None
     statuses = {
         "code.tests": (True, _tests(facts["ci"])),
         "code.secrets": (True, _secrets(files) if listed else "unknown"),
@@ -153,6 +188,8 @@ def assess(facts):
         receipt, new_tests = _receipt(facts["receipt"], facts["manifest"], match.group(1), files)
         statuses["code.receipt"] = (True, receipt if listed else "unknown")
         statuses["code.new_tests_fail_without_change"] = (True, new_tests)
+        compared, status = _request(facts["request"], facts["manifest"], head)
+        statuses["code.request"] = (True, status)
         if receipt == "pass":
             risk = json.loads(facts["manifest"])["spec"].get("risk")
     else:
@@ -176,7 +213,7 @@ def assess(facts):
     if facts["base"] != "main":
         missing.append("base_is_not_main")
     owner, broken = _sensitive(files), _breaks(files, facts["pending"])
-    return {"pr": facts["pr"], "head": head, "checks": checks, "result": result,
+    return {"pr": facts["pr"], "head": head, "checks": checks, "result": result, "request": compared,
             "merge": {"ready": not (missing or owner or broken), "missing": missing, "needs_owner": owner,
                       "breaks_queue": broken, "independent_review": review == "pass"}}
 
@@ -234,11 +271,14 @@ def collect(number, read=gh):
         task = name[len("tasks/"):-len(".json")]
         if f"results/{task}.txt" not in names:
             manifest = json.loads(_text(read, name))
+            if "measure" in manifest:
+                continue  # it reads an old commit and publishes nothing, so no change can break it
             pending[task] = sorted({*manifest["context_files"], *manifest["output_files"]})
     match = _TASK.fullmatch(branch)
     receipt, manifest = (f"results/{match.group(1)}.txt", f"tasks/{match.group(1)}.json") if match else ("", "")
     comment = ours(comments)
-    recorded = _READ.search(comment["body"]) if comment else None
+    recorded, noted = ((_READ.search(comment["body"]), _REQUEST.search(comment["body"])) if comment
+                       else (None, None))
     facts = {
         "pr": number, "state": pull["state"], "head": head, "branch": branch, "base": pull["base"]["ref"],
         "mergeable": pull["mergeable"], "changed_files": pull["changed_files"],
@@ -250,6 +290,7 @@ def collect(number, read=gh):
         "behind": read(f"{root}/compare/{pull['base']['ref']}...{head}")["behind_by"],
         "codex": states, "changes_requested": "CHANGES_REQUESTED" in latest.values(),
         "diff_read": recorded.group(1) if recorded else None,
+        "request": json.loads(noted.group(1)) if noted else None,
         "receipt": _text(read, receipt) if receipt in names else None,
         "manifest": _text(read, manifest) if manifest in names else None,
         "pending": pending,
@@ -266,12 +307,18 @@ _WORDS = {"pass": "✅ correcto", "fail": "❌ falla", "unknown": "❔ sin compr
 _NAMES = {
     "code.tests": "Pruebas automáticas en este commit", "code.secrets": "Sin claves a la vista en lo añadido",
     "code.diff_read": "Cambios leídos por Claude", "code.receipt": "Coincide con lo que verificó el ejecutor",
+    "code.request": "Hace todo lo que pedía el encargo",
     "code.new_tests_fail_without_change": "Las pruebas nuevas detectan el cambio",
     "code.review": "Revisión independiente (Codex)", "code.up_to_date": "Al día con `main`",
 }
 
 
-def render(report, diff_read):
+def _plain(text):
+    """Text of the task or of the reader inside our comment: no markup, no mention, no hidden mark."""
+    return "`" + text.replace("`", "'").replace("<!--", "").replace("\n", " ") + "`"
+
+
+def render(report, diff_read, request=None):
     merge = report["merge"]
     if merge["ready"]:
         action = "se puede fusionar" + ("" if merge["independent_review"] else ", **sin revisión independiente**")
@@ -286,9 +333,16 @@ def render(report, diff_read):
              "| Comprobación | Resultado | |", "|---|---|---|"]
     lines += [f"| {_NAMES[c['id']]} | {_WORDS[c['status']]} | {'obligatoria' if c['required'] else 'aviso'} |"
               for c in report["checks"]]
+    if compared := report["request"]:
+        lines += ["", "**Falta de lo pedido:** " + ("nada" if not compared["missing"] else "")]
+        lines += [f"- {_plain(text)}" for text in compared["missing"]]
+        lines += ["", "**Sobra (no se pidió):** " + ("nada" if not compared["extra"] else "")]
+        lines += [f"- {_plain(text)}" for text in compared["extra"]]
     lines += ["", f"Commit `{report['head']}`. Un commit nuevo invalida este resultado."]
     if diff_read == report["head"]:
         lines.append(f"<!-- dvs-diff-read:{diff_read} -->")
+    if request and request["head"] == report["head"]:
+        lines.append(f"<!-- dvs-request:{json.dumps(request)} -->")
     return "\n".join(lines + ["", "---", "_Generated by [Claude Code](https://claude.ai/code)_"])
 
 
@@ -299,6 +353,8 @@ def main(argv=None):
     parser.add_argument("--markdown", action="store_true")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--diff-read", metavar="SHA")
+    parser.add_argument("--covers", help="criteria of the request that the diff meets: all, none or their numbers")
+    parser.add_argument("--extra", action="append", default=[], help="something in the diff that nobody asked for")
     args = parser.parse_args(argv)
     try:
         facts, comment = collect(args.number)
@@ -306,9 +362,13 @@ def main(argv=None):
             if not _SHA.fullmatch(args.diff_read) or args.diff_read != facts["head"]:
                 raise ValueError("diff_read_is_not_the_head")
             facts["diff_read"] = args.diff_read
+        if args.covers or args.extra:
+            if not args.diff_read:
+                raise ValueError("covers_needs_diff_read")
+            facts["request"] = note_request(args.covers, args.extra, facts["manifest"], facts["head"])
         report = assess(facts)
         if args.publish or args.diff_read:
-            body = {"body": render(report, facts["diff_read"])}
+            body = {"body": render(report, facts["diff_read"], facts["request"])}
             issues = f"repos/{REPOSITORY}/issues"
             if comment:
                 gh(f"{issues}/comments/{comment}", body, "PATCH")
@@ -318,7 +378,7 @@ def main(argv=None):
         reason = str(error) if type(error) is ValueError else type(error).__name__
         print(f"pr quality refused: {reason}", file=sys.stderr)
         return 2
-    print(render(report, facts["diff_read"]) if args.markdown else json.dumps(report, indent=2))
+    print(render(report, facts["diff_read"], facts["request"]) if args.markdown else json.dumps(report, indent=2))
     return {"pass": 0, "fail": 1, "unknown": 3}[report["result"]["verdict"]]
 
 

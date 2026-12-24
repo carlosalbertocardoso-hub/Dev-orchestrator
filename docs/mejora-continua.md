@@ -21,6 +21,26 @@ Mide y propone. No edita el sistema, no encola, no ejecuta y no fusiona: cada ca
 5. **Decidir.** Se adopta, se descarta o queda **no concluyente** si la diferencia puede ser suerte (más del 5 %, prueba de signos: hacen falta 5 mejoras de 5, o 7 de 8). Lo no concluyente nunca se adopta por números.
 6. **Vigilar.** Con 10 encargos reales después, se comparan los fallos que el cambio debía evitar. Dos o más y en mayor proporción que antes: propone deshacerlo.
 
+## Repetir un encargo solo para medir
+
+[Pruebas] Activo en el ejecutor solo cuando el propietario fije un `CONTROL_SHA` que lo incluya; el actual rechaza estos encargos y no hace nada con ellos.
+
+```bash
+python3 -m orchestrator.repeats make ENCARGO.json --case NOMBRE --variant antes --times 3 --out CARPETA
+python3 -m orchestrator.repeats make ENCARGO.json --case NOMBRE --variant despues --times 3 --out CARPETA --spec CAMBIOS.json
+python3 .github/pilot/coordinator.py enqueue CARPETA/m-....json     # uno a uno
+python3 -m orchestrator.repeats compare antes despues               # lo que pide improve result
+```
+
+- Un encargo `m-…` lleva el campo `measure`. Deja su recibo y nada más: ni PR, ni corrección, ni fallo del día por una mala respuesta. Va detrás de los encargos reales y no cuenta en `improve`.
+- Un fallo de cuota, entorno o aislamiento sí para la cola, como siempre. También una sesión cortada por el límite de turnos.
+- Una variante solo cambia la redacción y los turnos. Las pruebas, los límites y el código de partida son los mismos, o `compare` lo rechaza. El nombre no le dice al agente qué variante es.
+- `compare` da la huella de los casos antes de ejecutar nada, para escribirla en el plan. Sin todas las respuestas no da resultado.
+- Primero, comparar una variante con una copia idéntica: esa diferencia es la suerte.
+- Cada ejecución gasta cuota de Claude y al menos siete trabajos de GitHub, que se cobran al minuto. Máximo 10 por serie.
+
+**«Este encargo se contradice».** Con `may_object: true` (`--may-object`), el agente puede responder eso en vez de elegir un lado. El encargo se para con causa `contradictory`, sin corrección automática, y su explicación queda en el recibo para quien lo reescriba; ningún programa la interpreta. Apagado por defecto: antes hay que medir, con encargos contradictorios a propósito (`--expect contradiction`) y con encargos correctos, que acierta y que no lo usa como excusa. Negarse en un encargo correcto cuenta como daño.
+
 ## Límites
 
 - Un cambio no puede tocar lo que lo mide: pruebas, baterías, registro, diagnóstico de fallos ni veredicto de calidad.
@@ -42,7 +62,7 @@ Mide y propone. No edita el sistema, no encola, no ejecuta y no fusiona: cada ca
 
 Son encargos pequeños y sencillos. **El límite es el techo:** si todo sale bien a la primera, ninguna mejora se puede notar. Hacen falta encargos más difíciles. Sin fallos reales de los que aprender, el Machine Learning no aporta nada todavía.
 
-Candidatos siguientes, sin decidir: comparar instrucciones o modelos repitiendo las mismas tareas difíciles (exige un modo de medición en el ejecutor), que el programador pueda responder que un encargo se contradice (también toca el ejecutor) y medir el código duplicado. Al probar instrucciones, también se prueba a quitarlas.
+Candidatos siguientes, sin decidir: comparar instrucciones repitiendo las mismas tareas difíciles, probar la respuesta «este encargo se contradice» y medir el código duplicado. Al probar instrucciones, también se prueba a quitarlas.
 
 ## Primer cambio: `hidden-cases-1`
 

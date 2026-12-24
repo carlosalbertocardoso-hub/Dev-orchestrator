@@ -37,7 +37,7 @@ AREAS = {"preparation": "Preparar encargos", "instructions": "Instrucciones y re
          "correction": "Corrección", "review": "Revisión y entrega", "search": "Buscador interno",
          "model": "Elección de modelo", "tests": "Pruebas"}
 # Who has to improve when a run fails for each cause; every cause of `failures` is in one of them.
-BLAME = {"preparation": ("miscounted", "too_large", "base_broken", "external_case_failed"),
+BLAME = {"preparation": ("miscounted", "too_large", "base_broken", "external_case_failed", "contradictory"),
          "instructions": ("proposal_invalid", "old_tests_changed", "new_test_failed", "too_few_tests", "vacuous_tests"),
          "execution": ("quota", "environment", "infrastructure", "no_verdict", "unknown")}
 MIN_CASES = 10  # fewer decide nothing
@@ -48,7 +48,7 @@ REPEATED = 2  # one failure is an anecdote
 ML_MIN_FAILURES = 30
 STATUSES = ("planned", "adopted", "rejected", "inconclusive", "rolled_back")
 # The judge: whoever proposes a change cannot edit it in the same change.
-JUDGE = re.compile(r"^(\./)?(tests/|orchestrator/(improve|failures|knowledge_eval|pr_quality|quality_gate)\.py$"
+JUDGE = re.compile(r"^(\./)?(tests/|orchestrator/(improve|failures|knowledge_eval|pr_quality|quality_gate|repeats)\.py$"
                    r"|orchestrator/improvements\.json$|.*battery[^/]*$)")
 _PLAN = {"id", "area", "problem", "change", "files", "causes", "cases_sha256", "cases", "min_gain", "max_harm",
          "registered_at"}
@@ -206,6 +206,8 @@ def runs_of(data, register, clone=board.ROOT):
     rows = {r["task_id"]: r for r in board.build(data)["tasks"]}
     runs = []
     for name, receipt in data["results"].items():
+        if board.dispatch.measured(name):
+            continue  # a repeated task says nothing about real work; orchestrator.repeats reads it
         row, pull = rows[name], board.pull_of(data["pulls"] or [], name)
         if row["state"] == "DESCONOCIDO" and "run_id" not in row:
             state, usage, model = "unreadable", {}, None

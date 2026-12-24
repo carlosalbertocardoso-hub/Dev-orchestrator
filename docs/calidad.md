@@ -9,6 +9,7 @@ python3 -m orchestrator.pr_quality 54                  # solo lee
 python3 -m orchestrator.pr_quality 54 --markdown       # solo lee, en texto para una persona
 python3 -m orchestrator.pr_quality 54 --publish        # lo escribe en un único comentario de la PR
 python3 -m orchestrator.pr_quality 54 --diff-read SHA  # anota que se leyó ese diff y publica
+python3 -m orchestrator.pr_quality 54 --diff-read SHA --covers all --extra "función que nadie pidió"  # en ramas orch/
 ```
 
 Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
@@ -21,11 +22,14 @@ Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
 | `code.secrets` | Líneas añadidas, con `redaction` | Sí |
 | `code.diff_read` | Anotación del propietario o de Claude con su cuenta, ligada al commit | Sí |
 | `code.receipt` | Recibo de la cola: encargo, digest y archivos idénticos | En ramas `orch/` |
+| `code.request` | Quien leyó el diff, criterio por criterio, ligado al commit | En ramas `orch/` |
 | `code.new_tests_fail_without_change` | El mismo recibo | En ramas `orch/`; en las demás, aviso |
 | `code.review` | Codex, terminado en ese commit | Salvo encargos de riesgo bajo |
 | `code.up_to_date` | Comparación con `main` | Aviso |
 
 `merge` es aparte: aplica el permiso del propietario del 24/12/2026. `ready` exige CI, secretos, diff leído, recibo si lo hay, ningún hallazgo abierto y que no haya conflictos. La falta de Codex se declara, no se oculta. `needs_owner` lista los archivos que sigue decidiendo él (permisos, seguridad, workflows, reglas, ejecutor, este mismo control, los límites del bucle de corrección, el código que usa la clave de Kaggle y las pruebas quitadas o que pasan a poder omitirse) y `breaks_queue`, los encargos pendientes que el cambio invalidaría.
+
+**Comparar con el encargo.** En ramas `orch/`, quien lee el diff dice qué criterios cumple: `--covers all`, `none` o sus números (`1,2,5`). Lo que falta bloquea la fusión y sale en el comentario. Lo que sobra (`--extra`, repetible) se muestra y no bloquea: retocarlo rompería la igualdad con lo verificado. Sin anotarlo queda «sin comprobar». Es el juicio de quien lee, no una prueba.
 
 **Límites.** Una prueba que se cambia de nombre cuenta como quitada; una comprobación debilitada dentro de una prueba no se detecta: eso lo ve quien lee el diff. Que el diff se haya leído es una declaración, no una prueba. La búsqueda de secretos reconoce formas habituales, no todas. Si `main` avanza después de la CI, esta no se repite sola.
 

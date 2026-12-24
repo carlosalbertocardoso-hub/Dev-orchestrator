@@ -10,7 +10,7 @@ from unittest import mock
 from orchestrator import pr_quality as q
 
 HEAD, OTHER = "a" * 40, "b" * 40
-MANIFEST = json.dumps({"spec": {"risk": "low"}, "context_files": {}, "output_files": ["orchestrator/x.py"]})
+MANIFEST = json.dumps({"spec": {"risk": "low", "acceptance_criteria": ["Adds x", "Refuses `y`"]}, "context_files": {}, "output_files": ["orchestrator/x.py"]})
 
 
 def file(path="orchestrator/x.py", status="added", patch="+x = 1", **extra):
@@ -37,12 +37,14 @@ def ci(conclusion="success", status="completed", name="unit", app="github-action
 def facts(**changes):
     base = {"pr": 1, "state": "open", "head": HEAD, "branch": "claude/work", "base": "main", "mergeable": True,
             "changed_files": 1, "files": [file()], "ci": [ci()], "behind": 0, "codex": codex(),
-            "changes_requested": False, "diff_read": HEAD, "receipt": None, "manifest": None, "pending": {}}
+            "changes_requested": False, "diff_read": HEAD, "receipt": None, "manifest": None, "request": None,
+            "pending": {}}
     return {**base, **changes}
 
 
 def task_facts(**changes):
-    return facts(**{"branch": "orch/t-1", "receipt": receipt(), "manifest": MANIFEST, **changes})
+    return facts(**{"branch": "orch/t-1", "receipt": receipt(), "manifest": MANIFEST,
+                    "request": q.note_request("all", [], MANIFEST, HEAD), **changes})
 
 
 def status(report, check_id):
@@ -116,6 +118,29 @@ class AssessTest(unittest.TestCase):
         report = q.assess(task_facts(receipt=receipt(needs=False)))
         self.assertEqual(report["result"]["verdict"], "fail")
         self.assertFalse(report["merge"]["ready"])
+
+    def test_a_task_is_compared_with_what_it_asked(self):
+        def noted(covers, extra=(), head=HEAD):
+            return q.assess(task_facts(request=q.note_request(covers, extra, MANIFEST, head)))
+        whole = noted("1,2", ["A helper"])
+        self.assertEqual((status(whole, "code.request"), whole["merge"]["ready"]), ("pass", True))
+        self.assertEqual(whole["request"], {"missing": [], "extra": ["A helper"]})
+        for covers, missing in (("1", ["2. Refuses `y`"]), ("none", ["1. Adds x", "2. Refuses `y`"])):
+            report = noted(covers)
+            self.assertEqual((status(report, "code.request"), report["request"]["missing"]), ("fail", missing))
+            self.assertEqual((report["merge"]["ready"], report["merge"]["missing"]), (False, ["code.request"]))
+        for report in (noted("all", head=OTHER), q.assess(task_facts(request=None))):
+            self.assertEqual((status(report, "code.request"), report["request"]), ("unknown", None))
+            self.assertEqual(report["merge"]["missing"], ["code.request"])
+        self.assertNotIn("code.request", [c["id"] for c in q.assess(facts())["checks"]])
+
+    def test_the_answer_of_the_reader_is_checked(self):
+        for covers, extra, manifest in ((None, [], MANIFEST), ("3", [], MANIFEST), ("0", [], MANIFEST), ("most", [], MANIFEST),
+                                        ("1,", [], MANIFEST), ("all", [" "], MANIFEST), ("all", ["x -->"], MANIFEST),
+                                        ("all", ["a" * 201], MANIFEST), ("all", ["gh" + "p_" + "A" * 24], MANIFEST),
+                                        ("all", [], None), ("all", [], "{}")):
+            with self.subTest(covers=covers, extra=extra), self.assertRaises(ValueError):
+                q.note_request(covers, extra, manifest, HEAD)
 
     def test_review_counts_only_on_this_commit(self):
         cases = [([], "unknown"), (codex(commit_sha=OTHER), "unknown"), (codex(status="failed"), "unknown"),
@@ -203,6 +228,8 @@ class AssessTest(unittest.TestCase):
 class GitHub:
     """A small copy of the replies that `collect` reads, and the writes it receives."""
 
+    measuring = False
+
     def __init__(self, comments=(), moved=False, thinking=0, reviews=("CHANGES_REQUESTED", "APPROVED"), state="open"):
         self.comments, self.moved, self.pulls, self.writes = list(comments), moved, 0, []
         self.thinking, self.reviews, self.state = thinking, reviews, state
@@ -219,7 +246,8 @@ class GitHub:
                     "mergeable": None if self.pulls <= self.thinking else True, "changed_files": 1}
         if path.startswith("contents/"):
             text = {"contents/results/t-1.txt": receipt(), "contents/tasks/t-1.json": MANIFEST,
-                    "contents/tasks/t-2.json": MANIFEST}[path]
+                    "contents/tasks/t-2.json": json.dumps(
+                        {**json.loads(MANIFEST), **({"measure": {}} if self.measuring else {})})}[path]
             return {"content": base64.b64encode(text.encode()).decode()}
         return {
             "issues/1/comments": self.comments,
@@ -249,8 +277,14 @@ class CommandTest(unittest.TestCase):
         github = GitHub()
         code, out, _ = self.run_main(github)
         self.assertEqual((code, github.writes), (3, []))
-        self.assertEqual(json.loads(out)["merge"], {"ready": False, "missing": ["code.diff_read"], "needs_owner": [],
+        self.assertEqual(json.loads(out)["merge"], {"ready": False, "missing": ["code.diff_read", "code.request"],
+                                                    "needs_owner": [],
                                                     "breaks_queue": ["t-2"], "independent_review": False})
+
+    def test_a_queued_measurement_never_blocks_a_change(self):
+        github = GitHub()
+        github.measuring = True
+        self.assertEqual(json.loads(self.run_main(github)[1])["merge"]["breaks_queue"], [])
 
     def test_text_for_a_person(self):
         github = GitHub()
@@ -281,12 +315,22 @@ class CommandTest(unittest.TestCase):
 
     def test_one_comment_is_created_and_then_edited(self):
         github = GitHub()
-        self.assertEqual(self.run_main(github, "--diff-read", HEAD)[0], 0)
+        self.assertEqual(self.run_main(github, "--diff-read", HEAD, "--covers", "all", "--extra", "A } helper")[0], 0)
         (method, path, body), = github.writes
+        self.assertIn("nada", body)
+        self.assertIn("- `A } helper`", body)
         self.assertEqual((method, path), ("POST", f"repos/{q.REPOSITORY}/issues/1/comments"))
         again = GitHub([comment(body)])
         self.assertEqual(self.run_main(again, "--publish")[0], 0)
         self.assertEqual(again.writes, [("PATCH", f"repos/{q.REPOSITORY}/issues/comments/5", body)])
+
+    def test_what_is_missing_is_shown_as_plain_text(self):
+        github = GitHub()
+        self.assertEqual(self.run_main(github, "--diff-read", HEAD, "--covers", "1")[0], 1)
+        self.assertIn("- `2. Refuses 'y'`", github.writes[0][2])
+
+    def test_reading_without_comparing_leaves_it_open(self):
+        self.assertEqual(self.run_main(GitHub(), "--diff-read", HEAD)[0], 3)
 
     def test_another_account_cannot_say_that_the_diff_was_read(self):
         body = f"{q.MARK}\n<!-- dvs-diff-read:{HEAD} -->"
@@ -305,6 +349,9 @@ class CommandTest(unittest.TestCase):
 
     def test_refusals_write_nothing(self):
         for github, arguments in ((GitHub(), ("--diff-read", OTHER)), (GitHub(), ("--diff-read", "x")),
+                                  (GitHub(), ("--publish", "--covers", "all")),
+                                  (GitHub(), ("--diff-read", HEAD, "--covers", "9")),
+                                  (GitHub(), ("--diff-read", HEAD, "--extra", "A helper")),
                                   (GitHub(moved=True), ("--publish",))):
             code, out, err = self.run_main(github, *arguments)
             self.assertEqual((code, out, github.writes), (2, "", []))

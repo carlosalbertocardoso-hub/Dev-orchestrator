@@ -67,7 +67,7 @@ python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # lo deja en la 
 3. Verifica como siempre y guarda el recibo en `dvs-queue:results/ID.txt`, también si falla.
 4. Si está verificado, sube `orch/ID`, abre la PR en borrador y pide la revisión de Codex. No fusiona.
 
-Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orchestrator.ledger ingest -`.
+Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orchestrator.ledger ingest -`. Al registrarlo, copiar también su encargo de `dvs-queue:tasks/` a `.github/pilot/tasks/`.
 
 **Interruptor:** variable `AUTO_ENABLED` de `dvs-executor`. Solo con el valor `true` funciona la programación; borrarla lo detiene. Ponerla es la declaración permanente del propietario de que no puede haber cargos extra. Con «Run workflow» y los campos vacíos se ejecuta el siguiente de la cola.
 

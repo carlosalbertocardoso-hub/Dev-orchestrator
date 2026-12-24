@@ -1,0 +1,62 @@
+{
+  "advice": [],
+  "approval": {
+    "command": "dvs-executor > Actions > Execute one approved task (docs/d1-ejecutor.md)",
+    "human": "owner reviews the digest, checks quota and starts dvs-executor by hand",
+    "requires": []
+  },
+  "approved": false,
+  "base_branch": "main",
+  "base_sha": "030a793c1ba4b0360da57842410d74083d85fe8b",
+  "blockers": [],
+  "compute": null,
+  "dispatched": false,
+  "manifest_sha256": "ba2c9cf9ef8275032640b26bc949eb55d8e59861eac94f739b569e027cd2433f",
+  "metrics": {
+    "duration_s": null,
+    "quota_after": null,
+    "quota_before": null,
+    "tokens": null,
+    "turns": null
+  },
+  "project": "dev-orchestrator",
+  "prompt_fingerprint": "39204a67caf045a1d02fa6ed94d855a2ea8490ef25d57a80a0e77b307178e284",
+  "publication": {
+    "base_branch": "main",
+    "base_sha": "030a793c1ba4b0360da57842410d74083d85fe8b",
+    "branch": "orch/d1-funnel-1",
+    "draft": true,
+    "files": [
+      "orchestrator/funnel.py",
+      "tests/orchestrator/test_funnel.py"
+    ],
+    "merge": "human",
+    "review": "@codex review on the exact head SHA",
+    "updates": []
+  },
+  "rejected": [],
+  "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+  "selection": {
+    "agent": "claude-code",
+    "availability": "verified",
+    "context": "small",
+    "effective": {
+      "effort": null,
+      "model": null
+    },
+    "evidence": "PR #21: dispatch run 51255798935 delivered verified code.",
+    "evidence_run": 51255798935,
+    "fallback_from": null,
+    "incremental_cost_eur": 0,
+    "quota": "unknown",
+    "reason": "ordinary development",
+    "requested": {
+      "effort": "medium",
+      "model": "claude-sonnet-5-6"
+    },
+    "route_id": "claude-code-balanced",
+    "surface": "github-actions"
+  },
+  "status": "awaiting_human_approval",
+  "task_id": "d1-funnel-1"
+}

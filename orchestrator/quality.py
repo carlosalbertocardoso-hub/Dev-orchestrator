@@ -1,0 +1,175 @@
+"""One quality report per target: every available evaluator, judged against the profile of the project.
+
+    python3 -m orchestrator.quality TARGET.json [--markdown]
+
+TARGET.json, with paths relative to it; only `project` and `profile` are compulsory:
+
+    {"project": "demo", "profile": "landing", "site": "folder", "page": "index.html", "max_bytes": 500000,
+     "headers": "headers.json", "code": "pr-quality.json",
+     "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
+
+`code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
+checked is `unknown`, so it never passes in silence. A failure is never offset by anything else.
+Exit code: 0 pass, 1 fail, 3 unknown, 2 refused.
+"""
+
+import argparse
+import datetime
+import json
+import sys
+from pathlib import Path
+
+from . import accessibility, browser, http_headers, page_speed, quality_gate
+
+_CODE = ("code.tests", "code.secrets", "code.diff_read", "code.review")
+_WEB = (*_CODE, *accessibility.IDS, "headers.hsts", "headers.nosniff", "headers.csp", "perf.lcp", "perf.cls",
+        "seo.indexable", "cro.form_works", "privacy.notice")
+_APP = (*_WEB, "a11y.keyboard", "sec.auth", "ops.backups", "ops.errors")
+# The least that must pass. What has no evaluator yet stays here: hiding the gap would be a false pass.
+PROFILES = {
+    "module": _CODE,
+    "landing": _WEB,
+    "app": _APP,
+    "health_landing": (*_WEB, "content.professional_review"),
+    "health_app": (*_APP, "content.professional_review"),
+}
+# Only these accept a person's word. An automatic result can never be replaced by one.
+HUMAN = ("a11y.keyboard", "ux.task", "brand.identity", "content.sources", "content.professional_review",
+         "cro.form_works", "privacy.notice", "privacy.consent", "seo.indexable", "sec.auth", "ops.backups", "ops.errors")
+_KEYS = {"project", "profile", "site", "page", "max_bytes", "headers", "code", "human"}
+
+
+def _no_repeats(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("repeated_key")
+    return result
+
+
+def _json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=_no_repeats)
+
+
+def _text(value):
+    return type(value) is str and bool(value.strip())
+
+
+def validate(target):
+    if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
+        raise ValueError("target_keys")
+    if not all(_text(target[k]) for k in ("project", "profile", "site", "page", "headers", "code") if k in target):
+        raise ValueError("target_texts")
+    if target["profile"] not in PROFILES:
+        raise ValueError("unknown_profile")
+    if "site" not in target and ("page" in target or "max_bytes" in target):
+        raise ValueError("page_without_site")
+    size = target.get("max_bytes")
+    if "max_bytes" in target and (type(size) is not int or size <= 0):
+        raise ValueError("max_bytes")
+    human = target.get("human", {})
+    if type(human) is not dict:
+        raise ValueError("human")
+    for check, entry in human.items():
+        if check not in HUMAN:
+            raise ValueError("not_a_human_check")
+        if type(entry) is not dict or set(entry) != {"status", "by", "date"} or not _text(entry["by"]) \
+                or entry["status"] not in ("pass", "fail"):
+            raise ValueError("human_entry")
+        datetime.date.fromisoformat(entry["date"])
+
+
+def _web(site, page, max_bytes):
+    """Both browser evaluators over one browser."""
+    if page not in site:
+        raise ValueError("page_not_in_site")
+    try:
+        with browser.Browser(site) as chrome:
+            return accessibility.examine(chrome, page), page_speed.measure(chrome, page, max_bytes)
+    except browser.Unavailable as error:
+        return accessibility.unavailable(error), page_speed.unavailable(error, max_bytes)
+
+
+def gather(target, folder):
+    """Run what the target allows: (checks as each evaluator gave them, extra information)."""
+    checks, extra = [], {"details": {}}
+    if "code" in target:
+        code = _json(folder / target["code"])
+        quality_gate.verdict(code["checks"])  # refuses a malformed report
+        if any(not c["id"].startswith("code.") for c in code["checks"]):
+            raise ValueError("code_report")
+        checks += code["checks"]
+        extra["code"] = {"pr": code["pr"], "head": code["head"]}
+    if "headers" in target:
+        checks += http_headers.check(_json(folder / target["headers"]))
+    if "site" in target:
+        a11y, speed = _web(browser.read_site(folder / target["site"]),
+                           "/" + target.get("page", "index.html").lstrip("/"), target.get("max_bytes"))
+        for result in (a11y, speed):
+            checks += result["checks"]
+            extra["details"].update(result["details"])
+        extra["speed"] = {"loads": speed["loads"], "conditions": speed["conditions"]}
+    if target.get("human"):
+        checks += [{"id": i, "required": False, "status": e["status"]} for i, e in target["human"].items()]
+        extra["human"] = {i: {"by": e["by"], "date": e["date"]} for i, e in target["human"].items()}
+    return checks, extra
+
+
+def judge(target, checks, extra):
+    """The profile decides what is compulsory; only the review may be waived, by the risk of the change."""
+    wanted = PROFILES[target["profile"]]
+    final = [{**c, "required": c["required"] if c["id"] == "code.review" else
+              c["id"] in wanted or (c["required"] and c["id"].startswith("code."))} for c in checks]
+    present = {c["id"] for c in final}
+    absent = [i for i in wanted if i not in present]
+    final += [{"id": i, "required": True, "status": "unknown"} for i in absent]
+    final.sort(key=lambda c: c["id"])
+    return {"project": target["project"], "profile": target["profile"], "checks": final,
+            "result": quality_gate.verdict(final), "not_evaluated": sorted(absent), **extra}
+
+
+def evaluate(path):
+    target = _json(path)
+    validate(target)
+    return judge(target, *gather(target, Path(path).resolve().parent))
+
+
+_WORDS = {"pass": "✅ correcto", "fail": "❌ falla", "unknown": "❔ sin comprobar"}
+
+
+def markdown(report):
+    def plain(text):  # project text and page positions must not become formatting
+        return "".join(c if c.isalnum() or c in " .,:>()-_%/" else " " for c in str(text))
+    lines = [f"# Calidad de {plain(report['project'])}: {_WORDS[report['result']['verdict']]}", "",
+             f"Perfil `{report['profile']}`.", "", "| Comprobación | Resultado | Obligatoria | Detalle |", "|---|---|---|---|"]
+    for check in sorted(report["checks"], key=lambda c: (not c["required"], ("fail", "unknown", "pass").index(c["status"]))):
+        i = check["id"]
+        note = "nadie lo ha comprobado" if i in report["not_evaluated"] else "; ".join(report["details"].get(i, [])[:3])
+        if i in report.get("human", {}):
+            note = f"declarado por {report['human'][i]['by']}, {report['human'][i]['date']}"
+        lines.append(f"| `{i}` | {_WORDS[check['status']]} | {'sí' if check['required'] else 'aviso'} | {plain(note)} |")
+    if "speed" in report:
+        lines += ["", "Velocidad medida en laboratorio, no con visitantes reales."]
+    if any(c["id"].startswith("a11y.") and c["status"] != "unknown" for c in report["checks"]):
+        lines += ["", "Pasar los controles automáticos de accesibilidad no equivale a cumplir WCAG."]
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python3 -m orchestrator.quality", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("target")
+    parser.add_argument("--markdown", action="store_true", help="a report to read instead of JSON")
+    args = parser.parse_args(argv)
+    try:
+        report = evaluate(args.target)
+        text = markdown(report) if args.markdown else json.dumps(report, sort_keys=True) + "\n"
+    except (ValueError, KeyError, TypeError, OSError, RecursionError):
+        # The input may hold private text: name nothing from it.
+        print("quality refused", file=sys.stderr)
+        return 2
+    print(text, end="")
+    return {"pass": 0, "fail": 1, "unknown": 3}[report["result"]["verdict"]]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

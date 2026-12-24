@@ -69,7 +69,7 @@ def measure(chrome, page, max_bytes=None, runs=RUNS):
     try:
         loads = [_load(chrome, page) for _ in range(runs)]
     except browser.Unavailable as error:
-        return _report([], max_bytes, str(error))
+        return unavailable(error, max_bytes)
     return _report(loads, max_bytes)
 
 
@@ -91,6 +91,10 @@ def _report(loads, max_bytes, problem=None):
                            "limits": {"lcp_ms": LCP_MS, "cls": CLS, "bytes": max_bytes}, **SLOW}}
 
 
+def unavailable(error, max_bytes=None):
+    return _report([], max_bytes, str(error))
+
+
 def audit(site, page="/index.html", max_bytes=None, runs=RUNS):
     if page not in site:
         raise ValueError("page_not_in_site")
@@ -102,7 +106,7 @@ def audit(site, page="/index.html", max_bytes=None, runs=RUNS):
         with browser.Browser(site) as chrome:
             return measure(chrome, page, max_bytes, runs)
     except browser.Unavailable as error:
-        return _report([], max_bytes, str(error))
+        return unavailable(error, max_bytes)
 
 
 def main(argv=None):

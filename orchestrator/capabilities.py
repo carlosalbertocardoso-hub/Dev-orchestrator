@@ -35,6 +35,8 @@ def load(path=REGISTRY):
 
 def stale(entries, today, days):
     """What to recheck on demand: never verified, or verified too long ago."""
+    if days < 0:
+        raise ValueError("days must not be negative")
     limit = today - datetime.timedelta(days=days)
     return sorted(name for name, e in entries.items()
                   if e["last_verified"] is None or datetime.date.fromisoformat(e["last_verified"]) < limit)
@@ -44,6 +46,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m orchestrator.capabilities", description=__doc__)
     parser.add_argument("--stale-days", type=int, help="list only entries to recheck")
     args = parser.parse_args(argv)
+    if args.stale_days is not None and args.stale_days < 0:
+        parser.error("--stale-days must not be negative")
     entries = load()
     if args.stale_days is None:
         result = {status: sorted(n for n, e in entries.items() if e["status"] == status) for status in STATUSES}

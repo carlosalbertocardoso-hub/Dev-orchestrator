@@ -61,10 +61,19 @@ class Judge(unittest.TestCase):
 class Result(unittest.TestCase):
     def test_the_search_does_not_get_worse(self):
         """Recorded result. Raise it with an improvement; lowering it needs an explanation."""
-        for split, right in (("tune", 13), ("test", 12)):
+        for split, right in (("tune", 21), ("test", 18)):
             summary, _ = ev.evaluate(BATTERY, split)
             self.assertGreaterEqual(summary["right"], right, split)
             self.assertEqual(summary["false_answers"], 0, split)
+
+    def test_the_confirmation_battery(self):
+        """Measured once, with the search finished. It is for comparing searches, not for adjusting one."""
+        battery = ev.load(ev.BATTERY.with_name("knowledge_battery_2.json"))
+        self.assertEqual(Counter(q["kind"] for q in battery["questions"]),
+                         {"answerable": 16, "unanswerable": 9, "ambiguous": 2, "contradictory": 2, "outdated": 1})
+        summary, _ = ev.evaluate(battery)
+        self.assertGreaterEqual(summary["right"], 16)
+        self.assertLessEqual(summary["false_answers"], 1)
 
     def test_cli(self):
         out, err = io.StringIO(), io.StringIO()

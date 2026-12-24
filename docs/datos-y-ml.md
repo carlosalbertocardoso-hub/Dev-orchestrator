@@ -64,3 +64,23 @@ Resultado con la serie inventada (error medio, en solicitudes por semana):
 La ganancia es grande porque la serie se inventó con una tendencia que la regla sencilla no ve; en datos reales será otra.
 
 `predict` usa el modelo guardado, da un rango orientativo (el 80 % de los errores de validación) y, si falta un dato, recurre a la misma semana del año pasado y lo dice. Rechaza datos posteriores al momento de decidir.
+
+## Registro de modelos: proponer, rechazar y volver atrás
+
+```bash
+python3 -m orchestrator.ml_registry REGISTRO.json register EXPERIMENTO.json card.json rows.json
+python3 -m orchestrator.ml_registry REGISTRO.json promote 2 [--approval "…"]
+python3 -m orchestrator.ml_registry REGISTRO.json rollback --reason "…"
+python3 -m orchestrator.ml_registry REGISTRO.json show
+```
+
+El primer modelo en uso es siempre la regla sencilla. `register` repite la comparación contra el modelo en uso y guarda todos los intentos, también los malos.
+
+| Resultado | Decisión |
+|---|---|
+| Gana al menos un 5 %, la ganancia no puede ser ruido y ningún tramo empeora más de un 10 % | `propose` |
+| Gana poco o puede ser ruido | `keep`: sigue el actual |
+| Peor que el actual, que la regla sencilla o en un tramo | `reject` |
+| Menos de 30 semanas de prueba | `unknown` |
+
+Nada se sustituye solo. `promote` comprueba antes que el modelo anterior sigue funcionando, para poder volver. Si los datos no son inventados exige la aprobación del propietario; el texto deja constancia, pero no prueba quién la dio. Se cuenta cuántas veces se ha mirado la misma prueba: muchas miradas acaban eligiendo por suerte. Los umbrales son propuestas pendientes de que las confirme el propietario.

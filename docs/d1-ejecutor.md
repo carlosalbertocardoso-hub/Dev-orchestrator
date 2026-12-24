@@ -1,6 +1,6 @@
-# D1 — ejecutor privado (código preparado, sin instalar)
+# D1 — ejecutor privado (instalado según el propietario, sin ejecutar)
 
-**Estado 2026-12-24:** el propietario ha creado `dvs-executor` (privado) y ha autorizado preparar el código. Existe la plantilla y sus pruebas sintéticas; **no está instalada, no tiene credenciales y nunca se ha ejecutado**. El despacho sigue suspendido. Instalación: [al final](#instalación-solo-el-propietario).
+**Estado 2026-12-24:** el propietario ha creado `dvs-executor` (privado) y ha autorizado preparar el código. El propietario declara haberlo instalado con sus credenciales, fijado en `030a793c1ba4b0360da57842410d74083d85fe8b`; ningún agente puede comprobarlo. **Nunca se ha ejecutado.** Prueba sintética preparada: `d1-funnel-1`, pendiente de autorización. El despacho por la issue #19 sigue suspendido. Instalación: [al final](#instalación-solo-el-propietario).
 
 Fecha del diseño: 2026-12-24. Base: 71631c95f2a0a8906901c4027e2b387ed7dcdb23. No autoriza instalar ni reactivar dispatch. La ruta histórica de [dispatch](dispatch.md) queda suspendida. Reutilizar TaskSpec, manifest, preflight, ledger, dispatcher, verificador y materialize; no construir otro motor.
 
@@ -80,7 +80,7 @@ Diferencias con el diseño anterior, para revisar:
 
 **No empezar hasta fusionar la PR y completar la comprobación de accesos.** Repetir esa comprobación tras cualquier cambio de permisos.
 
-1. Accesos: ninguna app ni token de agente alcanza `dvs-executor`. Comprobado el 2026-12-24: no figura en la lista de Claude, y la App de OpenAI (única, también la de Codex) está limitada a tres repositorios y recibió 404. Pendiente: tokens personales y demás apps. No acredita denegación de escritura.
+1. Accesos: ninguna app ni token de agente alcanza `dvs-executor`. Comprobado el 2026-12-24: no figura en la lista de Claude, y la App de OpenAI (única, también la de Codex) está limitada a tres repositorios y recibió 404. El propietario confirma además que ningún agente usa tokens personales y que ha limitado las demás apps. No acredita denegación de escritura.
 2. GitHub App de solo lectura (`Contents: Read-only`), instalada solo en `Dev-orchestrator` y en los repositorios destino autorizados.
 3. En `dvs-executor`, crear `.github/workflows/execute.yml` con la plantilla y sustituir `CONTROL_SHA` por el commit completo y revisado de `main`.
 4. En `dvs-executor` → Settings → Secrets and variables → Actions: variable `ORCH_APP_CLIENT_ID`, secretos `ORCH_APP_PRIVATE_KEY` y `CLAUDE_CODE_OAUTH_TOKEN`. Nunca en `Dev-orchestrator` ni en un chat.

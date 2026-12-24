@@ -1,0 +1,166 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"contactos\": 40, \"respuestas\": 10, \"reuniones\": 5, \"propuestas\": 3, \"clientes\": 1}",
+        "name": "valid",
+        "stdout": [
+          "\"respuestas_por_contacto\": 0.25",
+          "\"reuniones_por_respuesta\": 0.5",
+          "\"propuestas_por_reunion\": 0.6",
+          "\"clientes_por_propuesta\": 0.3333"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"contactos\": 20, \"respuestas\": null, \"reuniones\": 0, \"propuestas\": 0, \"clientes\": 0}",
+        "name": "unknown-and-zero",
+        "stdout": [
+          "\"respuestas_por_contacto\": null",
+          "\"reuniones_por_respuesta\": null",
+          "\"propuestas_por_reunion\": null"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "{\"contactos\": 4, \"respuestas\": 3, \"reuniones\": 2, \"propuestas\": 1, \"clientes\": 1, \"nota\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra-key",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "{\"contactos\": 4, \"respuestas\": -3, \"reuniones\": 2, \"propuestas\": 1, \"clientes\": 1}",
+        "name": "negative",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "{\"contactos\": 4, \"respuestas\": true, \"reuniones\": 2, \"propuestas\": 1, \"clientes\": 1}",
+        "name": "boolean",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.funnel",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "docs/medicion-comercial.md": "12c3d05a2dc6266db7b4e37a6f639b3efcd7694a133b8fa7a1814f966382386d"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 91,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/funnel.py",
+    "tests/orchestrator/test_funnel.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "funnel.rates(counts) takes a dict with exactly the keys contactos, respuestas, reuniones, propuestas, clientes, in any order; each value is a non-negative int or None for unknown",
+      "It returns a dict with exactly four keys: respuestas_por_contacto, reuniones_por_respuesta, propuestas_por_reunion, clientes_por_propuesta; each value is the later stage divided by the earlier one, rounded to 4 decimals",
+      "A rate is None when either count is None or the earlier count is 0; unknown is never treated as zero, and a rate above 1 is returned as it is",
+      "rates raises ValueError when counts is not a dict, a key is missing or extra, or a value is a bool, float, string or negative",
+      "python3 -m orchestrator.funnel FILE reads one JSON object from FILE, prints json.dumps(result, sort_keys=True) on one line and exits 0; for unreadable or invalid input it prints 'funnel refused' to stderr, without the input or a traceback, and exits 1",
+      "The module uses only the standard library, writes no file and runs nothing on import",
+      "The new tests use unittest, import orchestrator.funnel, and cover the rates, None, zero, and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/funnel.py",
+      "tests/orchestrator/test_funnel.py",
+      "docs/medicion-comercial.md"
+    ],
+    "artifact_references": [],
+    "base_sha": "030a793c1ba4b0360da57842410d74083d85fe8b",
+    "branch": "orch/d1-funnel-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "The names and order of the stages come from docs/medicion-comercial.md. All figures in tests are invented; never use real or personal data.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/funnel.py, tests/orchestrator/test_funnel.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Add a small offline module that turns five aggregate funnel counts into the conversion rate of each step",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "d1-funnel-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "d1-funnel-1"
+}

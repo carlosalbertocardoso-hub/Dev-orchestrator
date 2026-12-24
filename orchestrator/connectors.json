@@ -1,0 +1,61 @@
+{
+ "connectors": [
+  {
+   "id": "gsc-openseo",
+   "capability": "analytics-gsc",
+   "surface": "chatgpt",
+   "mode": "read",
+   "account_ref": "openseo-gsc",
+   "scopes": ["search_analytics"],
+   "cost": {"known": false, "limit_eur": 0},
+   "rate_limit": null,
+   "data_classes": ["internal"],
+   "personal_data": false,
+   "retention_days": 90,
+   "authorization": "Lectura manual ya autorizada; ver analytics-gsc en capabilities.json",
+   "verified_at": "2026-12-23",
+   "evidence": "Lectura registrada en agencia-clinicas, issue 37",
+   "status": "verified",
+   "read_test": "Clics e impresiones de 28 días de una propiedad",
+   "disconnect": "El propietario lo retira en los conectores de su cuenta de ChatGPT"
+  },
+  {
+   "id": "gsc-export",
+   "capability": "analytics-gsc",
+   "surface": "file",
+   "mode": "read",
+   "account_ref": "exportacion-manual",
+   "scopes": ["search_analytics"],
+   "cost": {"known": true, "limit_eur": 0},
+   "rate_limit": "Hasta 1000 filas por tabla exportada",
+   "data_classes": ["internal"],
+   "personal_data": false,
+   "retention_days": 90,
+   "authorization": null,
+   "verified_at": null,
+   "evidence": null,
+   "status": "pending",
+   "read_test": null,
+   "disconnect": "Borrar el archivo exportado"
+  },
+  {
+   "id": "ga4",
+   "capability": "analytics-ga4",
+   "surface": "chatgpt",
+   "mode": "read",
+   "account_ref": "ga4-sin-conectar",
+   "scopes": ["sessions", "key_events"],
+   "cost": {"known": false, "limit_eur": 0},
+   "rate_limit": null,
+   "data_classes": ["internal"],
+   "personal_data": false,
+   "retention_days": 90,
+   "authorization": null,
+   "verified_at": null,
+   "evidence": null,
+   "status": "blocked",
+   "read_test": null,
+   "disconnect": "No hay nada conectado"
+  }
+ ]
+}

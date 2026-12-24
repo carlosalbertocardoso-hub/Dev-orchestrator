@@ -53,6 +53,6 @@ El agente ve los criterios de un encargo, pero no los casos externos con los que
 | Encargos defectuosos detectados, de 13 | 0 | 6 |
 | Avisos falsos en encargos correctos, de 6 | 0 | 0 |
 
-Ha pasado su regla (al menos 5 más y ningún aviso falso). **No está en uso:** conectarlo toca `critic.py` y `prepare.py`, y eso lo decide el propietario.
+Ha pasado su regla (al menos 5 más y ningún aviso falso). El propietario aprobó conectarlo el 24/12/2026: `prepare` lo muestra en `advice` y no bloquea nada. El ciclo vigila los siguientes 10 encargos reales. Para quitarlo, se revierte su PR y se anota con `rollback`.
 
 **Qué no demuestra.** Los 13 defectos se crearon a mano quitando una frase a encargos reales, y los escribió la misma sesión que hizo la comprobación, aunque antes de hacerla. El único que falló de verdad se hizo para fallar. Compara palabras y no significado: no ve una fecha imposible, y se le escapan 7 de 13.

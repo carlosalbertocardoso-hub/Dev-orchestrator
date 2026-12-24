@@ -6,6 +6,8 @@ versioned, so Codex reads it in the pull request that adds it.
 
 import re
 
+from . import hidden_cases
+
 # Words that promise quality without saying how to check it.
 VAGUE = re.compile(
     r"\b(correctamente|adecuad[oa]s?|mejorar|optimizar|robust[oa]|bien|etc"
@@ -31,3 +33,9 @@ def review(spec, outputs=()):
     if len(outputs or ()) and not spec.stop_conditions:
         advice.append("no stop condition")
     return blocking, advice
+
+
+def review_cases(criteria, cases):
+    """Advice on external cases that check something no criterion says. It never blocks."""
+    return [f"case {found['case']} may check something no criterion names: {', '.join(found['needs'])}"
+            for found in hidden_cases.review(criteria, cases)]

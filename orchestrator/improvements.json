@@ -1,0 +1,33 @@
+{
+ "schema": 1,
+ "provoked": {
+  "s-change-1": "A8: encargo hecho para fallar"
+ },
+ "changes": [
+  {
+   "plan": {
+    "id": "hidden-cases-1",
+    "area": "preparation",
+    "problem": "Un encargo puede exigir en sus casos externos algo que sus criterios no dicen: el modelo no puede acertarlo y se gasta una corrección. Lo mostró s-change-1, un fallo provocado.",
+    "change": "Avisar al preparar el encargo de los casos que rechazan algo que ningún criterio menciona.",
+    "files": [
+     "orchestrator/critic.py",
+     ".github/pilot/prepare.py"
+    ],
+    "causes": [
+     "external_case_failed"
+    ],
+    "cases_sha256": "a410f7934e3bbbb5b4d27a31a953849610493b4457713608ca23d0722a6cab8a",
+    "cases": 19,
+    "min_gain": 5,
+    "max_harm": 0,
+    "registered_at": "2026-12-24"
+   },
+   "result": null,
+   "status": "planned",
+   "approval": null,
+   "adopted_at": null,
+   "note": null
+  }
+ ]
+}

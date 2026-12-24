@@ -73,7 +73,9 @@ def blocked(robots, path, agent="googlebot"):
 
 
 def _hidden(directives):
-    return any(word.strip().lower() in ("noindex", "none") for text in directives for word in text.split(","))
+    # A header may name its robot first: "googlebot: noindex".
+    return any(word.strip().lower().removeprefix("googlebot:").strip() in ("noindex", "none")
+               for text in directives for word in text.split(","))
 
 
 def _structured(text):

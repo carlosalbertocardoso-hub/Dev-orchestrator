@@ -47,3 +47,20 @@ Abre la página en Chrome sin ventana, como móvil (360 px) y como escritorio (1
 Queda `unknown` lo que no se puede asegurar: texto sobre imágenes o degradados, transparencias, texto generado con CSS, marcos, y toda la página si le falta un recurso o carga algo de fuera. Pasar **no** equivale a cumplir WCAG: que un texto alternativo sea adecuado, el orden de lectura y el uso con lector de pantalla los juzga una persona. No ve los estados que aparecen tras pulsar algo.
 
 Los scripts de la página se ejecutan: usar páginas propias o sintéticas.
+
+## Rendimiento de laboratorio
+
+```bash
+python3 -m orchestrator.page_speed CARPETA [--page index.html] [--max-bytes 500000] [--runs 3]
+```
+
+Carga la página varias veces como un móvil modesto (procesador cuatro veces más lento, 150 ms de espera, unos 1,6 Mb/s), siempre sin caché. El resultado incluye las condiciones y cada medición.
+
+| Comprobación | Límite | Obligatoria |
+|---|---|---|
+| `perf.lcp` | El contenido principal aparece en 2,5 s o menos | Sí |
+| `perf.cls` | Saltos de contenido de 0,1 o menos | Sí |
+| `perf.weight` | El que se indique; sin él, `unknown` | Aviso |
+| `perf.inp` | No se puede medir sin uso real: siempre `unknown` | Aviso |
+
+Solo pasa o falla si todas las cargas coinciden; si unas cumplen y otras no, `unknown`. Los límites son los habituales y los puede cambiar el propietario. Son datos de laboratorio: no describen a los visitantes reales ni al servidor real.

@@ -1,0 +1,469 @@
+{
+ "note": "Real tasks of the queue. The ones without hidden cases are as they were verified; in the others one requirement was removed by hand from the criteria, so the listed external cases check something the task never says. v-size is the task that was made to fail on purpose (A8). Written before the check existed; `tune` is for building it, `test` only to judge it.",
+ "inline": {
+  "s-change-1": {
+   "criteria": [
+    "change.compare(data) takes a dict with exactly the keys before and after, each a finite int or float that is not negative, or None; bools are refused and anything else raises ValueError",
+    "It returns a dict with exactly the keys difference and percent: difference is round(after - before, 2); percent is round((after - before) / before * 100, 2), or None when before is 0; both are None when before or after is None",
+    "python3 -m orchestrator.change FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'change refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+    "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+    "The new tests use unittest, import orchestrator.change, and cover accepted, unknown and rejected inputs"
+   ],
+   "cli": [
+    {
+     "args": [],
+     "exit": 0,
+     "input": "{\"before\": 80, \"after\": 100}",
+     "name": "rise",
+     "stdout": [
+      "{\"difference\": 20, \"percent\": 25.0}"
+     ]
+    },
+    {
+     "args": [],
+     "exit": 0,
+     "input": "{\"before\": 0, \"after\": 5}",
+     "name": "from-zero",
+     "stdout": [
+      "{\"difference\": 5, \"percent\": null}"
+     ]
+    },
+    {
+     "args": [],
+     "exit": 0,
+     "input": "{\"before\": null, \"after\": 5}",
+     "name": "unknown",
+     "stdout": [
+      "{\"difference\": null, \"percent\": null}"
+     ]
+    },
+    {
+     "args": [],
+     "exit": 2,
+     "input": "{\"before\": true, \"after\": 5}",
+     "name": "bool",
+     "stdout": []
+    },
+    {
+     "args": [],
+     "exit": 2,
+     "input": "SENTINEL-DO-NOT-ECHO",
+     "name": "not-json",
+     "stdout": []
+    },
+    {
+     "args": [],
+     "exit": 2,
+     "input": "{\"before\": 80, \"after\": 100}",
+     "name": "input-over-4096-bytes-is-refused",
+     "pad": 5000,
+     "stdout": []
+    }
+   ]
+  }
+ },
+ "items": [
+  {
+   "id": "ok-d1-funnel-1",
+   "split": "tune",
+   "task": "d1-funnel-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-q-economics-1",
+   "split": "tune",
+   "task": "q-economics-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-q-gate-1",
+   "split": "tune",
+   "task": "q-gate-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-q-headers-1",
+   "split": "tune",
+   "task": "q-headers-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-q-html-1",
+   "split": "tune",
+   "task": "q-html-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-q-report-1",
+   "split": "tune",
+   "task": "q-report-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-r-experience-1",
+   "split": "test",
+   "task": "r-experience-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-r-opportunity-1",
+   "split": "test",
+   "task": "r-opportunity-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-r-priority-1",
+   "split": "test",
+   "task": "r-priority-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-r-project-card-1",
+   "split": "test",
+   "task": "r-project-card-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-r-sitemap-1",
+   "split": "test",
+   "task": "r-sitemap-1",
+   "replace": [],
+   "hidden": []
+  },
+  {
+   "id": "ok-s-change-1",
+   "split": "test",
+   "task": "s-change-1",
+   "replace": [
+    [
+     "for an unreadable file, invalid JSON",
+     "for an unreadable file, a file of more than 4096 bytes, invalid JSON"
+    ]
+   ],
+   "hidden": []
+  },
+  {
+   "id": "t-bool",
+   "split": "tune",
+   "task": "q-economics-1",
+   "replace": [
+    [
+     "that is not a bool and is finite",
+     "that is finite"
+    ]
+   ],
+   "hidden": [
+    "bool"
+   ]
+  },
+  {
+   "id": "t-extra",
+   "split": "tune",
+   "task": "q-economics-1",
+   "replace": [
+    [
+     "takes a dict with exactly the keys",
+     "takes a dict with the keys"
+    ]
+   ],
+   "hidden": [
+    "extra"
+   ]
+  },
+  {
+   "id": "t-zero",
+   "split": "tune",
+   "task": "q-economics-1",
+   "replace": [
+    [
+     "monthly_churn above 0 and at most 1",
+     "monthly_churn a ratio"
+    ]
+   ],
+   "hidden": [
+    "zero-churn"
+   ]
+  },
+  {
+   "id": "t-repeated",
+   "split": "tune",
+   "task": "q-gate-1",
+   "replace": [
+    [
+     ", or an id is repeated",
+     ""
+    ]
+   ],
+   "hidden": [
+    "repeated"
+   ]
+  },
+  {
+   "id": "t-letter-case",
+   "split": "tune",
+   "task": "q-headers-1",
+   "replace": [
+    [
+     ", or two names differ only in letter case",
+     ""
+    ]
+   ],
+   "hidden": [
+    "repeated"
+   ]
+  },
+  {
+   "id": "t-negative",
+   "split": "tune",
+   "task": "d1-funnel-1",
+   "replace": [
+    [
+     "a non-negative int",
+     "an int"
+    ],
+    [
+     "float, string or negative",
+     "float or string"
+    ]
+   ],
+   "hidden": [
+    "negative"
+   ]
+  },
+  {
+   "id": "t-bool-2",
+   "split": "tune",
+   "task": "d1-funnel-1",
+   "replace": [
+    [
+     "a bool, float",
+     "a float"
+    ]
+   ],
+   "hidden": [
+    "boolean"
+   ]
+  },
+  {
+   "id": "t-blank",
+   "split": "tune",
+   "task": "q-report-1",
+   "replace": [
+    [
+     "(non-blank strings)",
+     "(strings)"
+    ],
+    [
+     "a text is not a non-blank string",
+     "a text is not a string"
+    ]
+   ],
+   "hidden": [
+    "blank"
+   ]
+  },
+  {
+   "id": "t-exit",
+   "split": "tune",
+   "task": "q-gate-1",
+   "replace": [
+    [
+     "1 for fail and 3 for unknown",
+     "1 for fail"
+    ]
+   ],
+   "hidden": [
+    "unknown",
+    "empty",
+    "only-advisory"
+   ]
+  },
+  {
+   "id": "v-size",
+   "split": "test",
+   "task": "s-change-1",
+   "replace": [],
+   "hidden": [
+    "input-over-4096-bytes-is-refused"
+   ]
+  },
+  {
+   "id": "v-range",
+   "split": "test",
+   "task": "r-priority-1",
+   "replace": [
+    [
+     "(each an int from 1 to 5, or None)",
+     "(each an int or None)"
+    ]
+   ],
+   "hidden": [
+    "range"
+   ]
+  },
+  {
+   "id": "v-bool",
+   "split": "test",
+   "task": "r-priority-1",
+   "replace": [
+    [
+     "bools are refused, ",
+     ""
+    ]
+   ],
+   "hidden": [
+    "bool"
+   ]
+  },
+  {
+   "id": "v-extra",
+   "split": "test",
+   "task": "r-priority-1",
+   "replace": [
+    [
+     "takes a list of dicts with exactly the keys",
+     "takes a list of dicts with the keys"
+    ]
+   ],
+   "hidden": [
+    "extra"
+   ]
+  },
+  {
+   "id": "v-twice",
+   "split": "test",
+   "task": "r-priority-1",
+   "replace": [
+    [
+     "ids must be unique, ",
+     ""
+    ]
+   ],
+   "hidden": [
+    "twice"
+   ]
+  },
+  {
+   "id": "v-nan",
+   "split": "test",
+   "task": "r-project-card-1",
+   "replace": [
+    [
+     "a finite int or float",
+     "an int or float"
+    ]
+   ],
+   "hidden": [
+    "nan"
+   ]
+  },
+  {
+   "id": "v-negative",
+   "split": "test",
+   "task": "r-project-card-1",
+   "replace": [
+    [
+     "from 0 to 1000000000000",
+     "up to 1000000000000"
+    ]
+   ],
+   "hidden": [
+    "negative"
+   ]
+  },
+  {
+   "id": "v-huge",
+   "split": "test",
+   "task": "r-project-card-1",
+   "replace": [
+    [
+     "from 0 to 1000000000000",
+     "of 0 or more"
+    ]
+   ],
+   "hidden": [
+    "huge"
+   ]
+  },
+  {
+   "id": "v-date",
+   "split": "test",
+   "task": "r-opportunity-1",
+   "replace": [
+    [
+     "date (a real YYYY-MM-DD date)",
+     "date (a string)"
+    ]
+   ],
+   "hidden": [
+    "date"
+   ]
+  },
+  {
+   "id": "v-http",
+   "split": "test",
+   "task": "r-opportunity-1",
+   "replace": [
+    [
+     "url (starting with https:// and with a host)",
+     "url (a string)"
+    ]
+   ],
+   "hidden": [
+    "http"
+   ]
+  },
+  {
+   "id": "v-extra-2",
+   "split": "test",
+   "task": "r-opportunity-1",
+   "replace": [
+    [
+     "takes a dict with exactly the keys",
+     "takes a dict with the keys"
+    ]
+   ],
+   "hidden": [
+    "extra"
+   ]
+  },
+  {
+   "id": "v-twice-2",
+   "split": "test",
+   "task": "r-experience-1",
+   "replace": [
+    [
+     "for a repeated pair of task and sha, ",
+     ""
+    ]
+   ],
+   "hidden": [
+    "twice"
+   ]
+  },
+  {
+   "id": "v-doctype",
+   "split": "test",
+   "task": "r-sitemap-1",
+   "replace": [
+    [
+     ", is longer than 5000000 characters, or contains '<!doctype' or '<!entity' ignoring letter case",
+     " or is longer than 5000000 characters"
+    ]
+   ],
+   "hidden": [
+    "doctype"
+   ]
+  }
+ ]
+}

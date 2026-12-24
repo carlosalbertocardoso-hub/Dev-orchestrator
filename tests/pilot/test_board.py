@@ -16,17 +16,18 @@ NOW = board.moment("2026-12-24T09:00:00Z")
 at = board.moment
 
 
-def receipt(task="t-1", status="passed", overage=False, digest="d"):
+def receipt(task="t-1", status="passed", overage=False, digest="d", evidence=()):
     event = {"pilot_id": task, "digest": digest, "run_id": 7, "base_sha": HEAD, "executor": "x/y",
              "control_sha": OTHER}
-    lines = [("PILOT_EVENT", event), ("PILOT_EVIDENCE", {"digest": digest, "run_id": "7", "using_overage": overage})]
+    lines = [("PILOT_EVENT", event), ("PILOT_EVIDENCE", {"digest": digest, "run_id": "7", "result": "passed",
+                                                         "using_overage": overage, **dict(evidence)})]
     if status:
         lines.append(("PILOT_VERIFICATION", {"digest": digest, "run_id": "7", "status": status}))
     return "".join(f"2026-12-24T07:00:00.0Z {name} {json.dumps(data)}\n" for name, data in lines)
 
 
 def task(problem=None, queued="2026-12-24T07:30:00Z", expires="2027-01-06T00:00:00Z"):
-    return {"digest": "d", "queued_at": at(queued), "expires_at": expires, "problem": problem}
+    return {"digest": "d", "manifest": None, "queued_at": at(queued), "expires_at": expires, "problem": problem}
 
 
 def result(stored="2026-12-24T07:40:00Z", **changes):
@@ -83,11 +84,14 @@ class States(Case):
                          [r.get("expected_at") for r in rows])
 
     def test_failed_and_unfinished_receipts(self):
-        for status, reason in (("failed", "failed"), ("blocked_no_isolation", "blocked_no_isolation"),
-                               (None, "no_verdict")):
-            with self.subTest(status=status):
-                row = self.row(data(tasks={"t-1": task()}, results={"t-1": result(status=status)}))
-                self.assertEqual(("FALLIDA", reason), (row["state"], row["reason"]))
+        for evidence, status, reason, owner in (
+                ({}, "blocked_no_isolation", "infrastructure", "claude"), ({}, "failed", "unknown", "claude"),
+                ({}, None, "no_verdict", "claude"),
+                ({"failures": ["proposal_invalid"]}, None, "proposal_invalid", "claude"),
+                ({"failures": ["quota_unconfirmed"]}, None, "quota", "carlos")):
+            with self.subTest(reason=reason):
+                row = self.row(data(tasks={"t-1": task()}, results={"t-1": result(status=status, evidence=evidence)}))
+                self.assertEqual(("FALLIDA", reason, owner), (row["state"], row["reason"], row["owner"]))
 
     def test_a_receipt_that_cannot_be_trusted_is_unknown(self):
         for bad in ({"text": "nothing", "stored_at": NOW}, result(digest="other"), result(task="t-2")):

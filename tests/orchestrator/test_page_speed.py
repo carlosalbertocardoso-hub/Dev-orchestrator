@@ -17,7 +17,9 @@ SITE = {
     "/quick.html": HEAD + "<p>Texto</p>",
     "/heavy.html": HEAD + '<link rel="stylesheet" href="big.css"><p>Texto</p>',
     "/shift.html": HEAD + '<div id="a"></div><p style="height:400px">Texto</p>'
-                          '<script>setTimeout(() => a.style.height = "300px", 50)</script>',
+                          # Only after the first paint: a jump that nobody has seen yet does not count.
+                          "<script>new PerformanceObserver(() => setTimeout(() => a.style.height = '300px', 50))"
+                          ".observe({type: 'paint', buffered: true})</script>",
     "/empty.html": HEAD,
     "/outside.html": HEAD + '<p>Texto</p><img src="http://example.invalid/a.png">',
     "/big.css": "/*" + "x" * 700_000 + "*/",

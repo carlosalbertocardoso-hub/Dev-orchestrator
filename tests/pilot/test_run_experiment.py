@@ -89,7 +89,7 @@ class Launcher(unittest.TestCase):
         with self.assertRaisesRegex(launcher.ExperimentFailed, "notebook_ended_as_error"):
             self.run_with(Kaggle([has("ERROR")]))
         ticks = iter(range(0, 10 ** 6, 500))
-        with self.assertRaisesRegex(launcher.KaggleFailed, "still_unfinished"):
+        with self.assertRaisesRegex(launcher.KaggleFailed, "still_unfinished.*last: running"):
             self.run_with(Kaggle([has("RUNNING")]), clock=lambda: next(ticks))
 
     def test_a_different_or_broken_result_is_not_accepted(self):

@@ -44,9 +44,9 @@
      "harm": []
     }
    },
-   "status": "planned",
-   "approval": null,
-   "adopted_at": null,
+   "status": "adopted",
+   "approval": "Carlos eligió «Sí, conectarlo» el 24/12/2026",
+   "adopted_at": "2026-12-24T21:42:51+00:00",
    "note": null,
    "plan_sha256": "d0e32accb0d114b3e9b02cc5b4580ac68bc49789904a459da01ae66dc401ffc1"
   }

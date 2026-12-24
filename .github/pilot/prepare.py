@@ -291,6 +291,7 @@ def prepare(request, checkout, *, now, catalog=None, projects=None, records=None
 
     try:  # everything the dispatcher will consume, before anything is offered for approval
         dispatch.check_contract(manifest)
+        plan["advice"] += critic.review_cases(spec.acceptance_criteria, manifest["acceptance"].get("cli", []))
         for path in changed:  # what the dispatcher would refuse after approval
             original = git(checkout, "show", f"{spec.base_sha}:{path}")
             require(len(original) <= manifest["limits"]["max_file_bytes"], "update_too_large")

@@ -85,6 +85,20 @@ class PrepareTests(unittest.TestCase):
             with self.assertRaises(prepare.Refused):
                 prepare.write(out, plan, raw + b" ")
 
+    def test_a_case_that_no_criterion_explains_is_pointed_at_and_blocks_nothing(self):
+        def case(name, text, code, stdout=()):
+            return {"name": name, "args": [], "exit": code, "input": text, "stdout": list(stdout)}
+        acceptance = {**self.request()["acceptance"],
+                      "cli": [case("good", '{"n": 5}', 0, ["ok"]), case("minus", '{"n": -5}', 2)]}
+        for rule, warned in (("n is any number", True), ("n is not negative", False)):
+            with self.subTest(rule=rule):
+                plan, raw = self.prepare(self.request(
+                    spec={"acceptance_criteria": ["It exits 0, or 2 for refused input", rule]}, acceptance=acceptance))
+                self.assertEqual("awaiting_human_approval", plan["status"])
+                self.assertIsNotNone(raw)
+                self.assertEqual(["case minus may check something no criterion names: negative"] if warned else [],
+                                 plan["advice"])
+
     def test_only_accredited_profiles_are_selected(self):
         mechanical = {"traits": ["mechanical"], "complexity": "low", "risk": "low"}
         plan, _ = self.prepare(self.request(spec=mechanical))

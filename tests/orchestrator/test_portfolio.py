@@ -22,8 +22,8 @@ def kpi(**changes):
 
 
 def work(name, project_name="demo", impact=3, confidence=3, effort=3, rule=None):
-    return {"id": name, "project": project_name, "text": f"Hacer {name}", "impact": impact, "confidence": confidence, "effort": effort,
-            "rule": rule}
+    return {"id": name, "project": project_name, "text": f"Hacer {name}", "impact": impact,
+            "confidence": confidence, "effort": effort, "rule": rule}
 
 
 def review(*projects, seen=(), items=()):

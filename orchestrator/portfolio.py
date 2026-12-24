@@ -127,7 +127,8 @@ def _focus(projects, work):
         else:
             later.append(step)
     return {**chosen, "later": later, "held": held,
-            "incomplete": [{"project": by_id[i]["project"], "text": by_id[i]["text"], "id": i} for i in ranking["incomplete"]]}
+            "incomplete": [{"project": by_id[i]["project"], "text": by_id[i]["text"], "id": i}
+                           for i in ranking["incomplete"]]}
 
 
 def review(portfolio):

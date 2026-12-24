@@ -30,6 +30,7 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 - `PLAN.json`: `{"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", "actions", "category", "surface"}]}`. Tipos en `orchestrator/planner.py`. El plan devuelve modelo, esfuerzo, skills (máx. 2) y, para ML, CPU o GPU.
 - `ENCARGO.json`: ejemplos en `orchestrator/prepared/`.
 - `board` (con `--json` para otros programas) reúne cola, recibos, registro, PR y CI, y no escribe nada fuera del clon. Si un encargo no puede ejecutarse, muestra el código con el que el ejecutor lo saltaría. No ve `dvs-executor`: avisa cuando pasan dos horarios sin recibo, con dos horas de margen por los retrasos de GitHub. Una PR cuenta como revisada si Codex terminó sin hallazgos en ese commit o si la cuenta del propietario anotó `dvs-diff-read` para ese commit; esta segunda no es una revisión independiente.
+- `python3 -m orchestrator.failures RECIBO --manifest ENCARGO` dice la causa de un fallo y si admite reparación. Lo que no reconoce es `unknown` y no se reintenta. No copia texto de la salida.
 - `status` escribe `orchestrator/ledger.json`; confirma el cambio con git. Los logs de Actions caducan.
 
 ## Ciclo de un encargo

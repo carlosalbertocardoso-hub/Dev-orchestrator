@@ -53,7 +53,7 @@ def codex(sha=HEAD, **changes):
 
 
 def data(**changes):
-    return {"now": NOW, "main": HEAD, "tasks": {}, "results": {}, "records": [], "pulls": [], "checks": {},
+    return {"now": NOW, "main": HEAD, "tasks": {}, "results": {}, "decisions": {}, "records": [], "pulls": [], "checks": {},
             "comments": {}, "main_checks": [check()], "control_sha": OTHER, "stale_capabilities": [],
             "unknown": [], **changes}
 
@@ -92,6 +92,11 @@ class States(Case):
             with self.subTest(reason=reason):
                 row = self.row(data(tasks={"t-1": task()}, results={"t-1": result(status=status, evidence=evidence)}))
                 self.assertEqual(("FALLIDA", reason, owner), (row["state"], row["reason"], row["owner"]))
+
+    def test_a_decision_says_where_a_failure_continues(self):
+        failed = data(tasks={"t-1": task()}, results={"t-1": result(status="failed")})
+        row = self.row({**failed, "decisions": {"t-1": {"next_task": "t-1-r1"}}})
+        self.assertEqual(("FALLIDA", "continues in t-1-r1", None), (row["state"], row["next_action"], row["owner"]))
 
     def test_a_receipt_that_cannot_be_trusted_is_unknown(self):
         for bad in ({"text": "nothing", "stored_at": NOW}, result(digest="other"), result(task="t-2")):
@@ -159,7 +164,7 @@ class Alerts(Case):
 
     def test_the_other_alerts(self):
         for name, snapshot in (
-                ("extra_usage:t-1", verified(results={"t-1": result(overage=True)})),
+                ("quota:t-1", data(tasks={"t-1": task()}, results={"t-1": result(status=None, overage=True)})),
                 ("main_ci_red", data(main_checks=[check("failure")])),
                 ("expires_soon:t-1", data(tasks={"t-1": task(expires="2026-12-26T00:00:00Z")})),
                 ("ready_waiting:t-1", verified(now=at("2026-12-25T08:01:00Z"))),

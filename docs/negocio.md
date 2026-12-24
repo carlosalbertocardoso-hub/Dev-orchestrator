@@ -78,3 +78,13 @@ Revisa todos los proyectos y da avisos ordenados por urgencia, los cambios de co
 | `gap` | Falta un dato; no es una alarma |
 
 Cada aviso tiene un identificador por episodio: con los anteriores en `seen`, solo los nuevos llevan `new`. Un proyecto en pausa o congelado no genera avisos de rutina, pero sí de daños, y su trabajo queda en `held` tenga la puntuación que tenga: solo el propietario lo reactiva. Propone un proyecto principal y otro en validación, con un único paso cada uno; ese reparto y los 14 días son una propuesta sin aprobar.
+
+## Caso completo
+
+```bash
+python3 -m orchestrator.business_case docs/ejemplos/negocio/caso.json
+```
+
+Recorre un negocio ficticio entero: evidencia y contraevidencia, experimento, embudo semanal, cobros con un impago, economía, decisión y lección. Solo admite datos sintéticos: un caso real necesita antes el permiso del propietario.
+
+Rechaza el caso si sus piezas se contradicen: más pagos de prueba que clientes que pagaron, clientes que no cuadran con el libro, semanas que faltan o un criterio cambiado después. La lección guarda de qué plan sale y caduca a los 180 días (propuesta). Solo se recuperan las vigentes, del mismo proyecto y de la misma clase de datos. No usa `experience`, que exige el commit de un encargo de desarrollo.

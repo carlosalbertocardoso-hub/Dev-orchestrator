@@ -42,7 +42,14 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 5. `materialize --publish`: sube la rama nueva, abre la PR en borrador y pide la revisión de Codex. Sin `--publish` solo confirma en local. Corregir solo hallazgos fundados.
 6. **Propietario:** fusiona.
 
-Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
+**Encargos de la cola D1:** `python3 -m orchestrator.loop` muestra qué haría con cada fallo sin tratar; con `--apply` encola la corrección y guarda la decisión en `dvs-queue:decisions/ID.json`, en el mismo commit.
+
+- Repara solo causas reparables, con el diagnóstico en el encargo nuevo: `ID-r1` y `ID-r2` como máximo. Si la causa se repite, para antes. Una cuenta de pruebas mal hecha se corrige una vez (`ID-n1`) y no gasta ronda.
+- Cuota, entorno, aislamiento, falta de veredicto o causa desconocida no se reintentan: deja un informe de diez líneas como máximo.
+- Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. No detiene el ejecutor: eso lo hace él con `AUTO_ENABLED`.
+- Con dos fallos en el día (UTC) espera al siguiente. Se lanza a mano o desde una sesión; no hay otra automatización.
+
+**Ruta antigua.** Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
 
 ## Qué tipos de cambio admite
 

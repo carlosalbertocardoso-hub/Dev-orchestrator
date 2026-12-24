@@ -137,7 +137,7 @@ def build(data):
     """The board of one snapshot; see `gather` for its fields."""
     now, tasks, results = data["now"], data["tasks"], data["results"]
     recorded = {(r["task_id"], r["run_id"]) for r in data["records"]}
-    rows, alerts, valid, failed_at, overage = [], [], [], [], []
+    rows, alerts, valid, failed_at, quota = [], [], [], [], []
 
     def alert(name, severity, owner, action, subject=None, since=None):
         alerts.append({"id": f"{name}:{subject}" if subject else name, "severity": severity, "owner": owner,
@@ -165,13 +165,14 @@ def build(data):
                 row["run_id"] = record["run_id"]
                 if (task_id, record["run_id"]) not in recorded:
                     row["flags"].append("SIN_ANOTAR")
-                if record["usage"]["using_overage"] is True:
-                    overage.append(task_id)
                 if record["state"] == "verified":
                     row["state"], row["reason"] = delivered(row, data)
                 else:  # the receipt is written at the end: without a verdict the run is over too
                     found = failures.classify(receipt["text"], task and task["manifest"])
-                    row.update(state="FALLIDA", reason=found["cause"], diagnosis=found)
+                    row.update(state="FALLIDA", reason=found["cause"], diagnosis=found,
+                               decision=data["decisions"].get(task_id))
+                    if found["cause"] == "quota" and not (row["decision"] or {}).get("cleared"):
+                        quota.append(task_id)
                     failed_at.append(receipt["stored_at"])
         rows.append(row)
 
@@ -205,14 +206,17 @@ def build(data):
     if paused(now):
         alert("executor_paused", "high", "claude", "diagnose today's failures; the queue resumes tomorrow (UTC)",
               since=sorted(f for f in failed_at if f.date() == now.date())[executor.DAILY_FAILURES - 1])
-    for task_id in overage:
-        alert("extra_usage", "critical", "carlos", "stop the queue: a run reported paid extra usage", task_id)
+    for task_id in quota:
+        alert("quota", "critical", "carlos", "stop the queue: a run had extra usage or an unconfirmed quota", task_id)
     main_ci = ci(data["main_checks"])
     if main_ci == "red":
         alert("main_ci_red", "critical", "claude", "repair main before anything else")
     for row in rows:
         row["next_action"], row["owner"] = (AFTER_FAILURE[row["diagnosis"]["action"]] if row["state"] == "FALLIDA"
                                             else NEXT[row["state"]])
+        following = (row.get("decision") or {}).get("next_task")
+        if following:
+            row["next_action"], row["owner"] = f"continues in {following}", None
         if row["next_action"] is None and "SIN_ANOTAR" in row["flags"]:
             row["next_action"], row["owner"] = "record the receipt in the ledger", "claude"
         since = row.get("ready_since")
@@ -315,7 +319,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
         git(clone, "fetch", "--quiet", "--no-tags", *(["--unshallow"] if shallow else []), "origin",
             f"+refs/heads/main:{main}", f"+refs/heads/{executor.QUEUE}:{queue}")
     head, times = git(clone, "rev-parse", main).decode().strip(), added(clone, queue)
-    tasks, results, unknown = {}, {}, []
+    tasks, results, decisions, unknown = {}, {}, {}, []
     with tempfile.TemporaryDirectory() as directory:
         names = git(clone, "ls-tree", "-r", "-z", "--name-only", queue).decode().split("\0")
         for name in names:
@@ -323,6 +327,11 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
             if folder == "results" and base.endswith(".txt"):
                 results[base[:-4]] = {"text": git(clone, "show", f"{queue}:{name}").decode("utf-8", "replace"),
                                       "stored_at": times[name]}
+            elif folder == "decisions" and base.endswith(".json"):  # written by orchestrator.loop
+                try:
+                    decisions[base[:-5]] = dict(json.loads(git(clone, "show", f"{queue}:{name}")))
+                except (ValueError, TypeError):
+                    unknown.append(f"decision on {base[:-5]}")
         for name in names:
             folder, _, base = name.partition("/")
             if folder != "tasks" or not base.endswith(".json") or "/" in base:
@@ -357,7 +366,8 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
     main_checks = ask("CI of main", f"{repo}/commits/{head}/check-runs", "check_runs")
     latest = max(results.values(), key=lambda r: r["stored_at"], default={"text": ""})
     control = re.search(r'"control_sha": "([0-9a-f]{40})"', latest["text"])
-    return {"now": now, "main": head, "tasks": tasks, "results": results, "records": records, "pulls": pulls,
+    return {"now": now, "main": head, "tasks": tasks, "results": results, "decisions": decisions,
+            "records": records, "pulls": pulls,
             "checks": checks, "comments": comments, "main_checks": main_checks, "unknown": unknown,
             "control_sha": control.group(1) if control else None,
             "stale_capabilities": capabilities.stale(capabilities.load(), now.date(), STALE_DAYS)}

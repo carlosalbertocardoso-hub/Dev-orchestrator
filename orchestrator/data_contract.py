@@ -164,7 +164,7 @@ def check_connector(entry, known=None):
     if entry["status"] == "verified":
         require(entry["verified_at"] and entry["evidence"] and entry["read_test"], "connector_without_evidence")
     if known is not None:
-        require(entry["capability"] in known, "connector_unknown_capability")
+        require(is_slug(entry["capability"]) and entry["capability"] in known, "connector_unknown_capability")
         require(entry["status"] != "verified" or known[entry["capability"]]["status"] == "verified",
                 "connector_ahead_of_capability")
     # Dates look like nothing personal, so only free text is searched.

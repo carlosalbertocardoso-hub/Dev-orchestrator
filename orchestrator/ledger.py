@@ -43,7 +43,7 @@ def parse(text):
              "failed" if check or evidence.get("result") == "failed" else "accepted")
     existing, total = check.get("existing_tests") or {}, check.get("all_tests") or {}
     return {
-        "task_id": task, "run_id": run, "repository": None, "base_sha": event["base_sha"],
+        "task_id": task, "run_id": run, "repository": event.get("repository"), "base_sha": event["base_sha"],
         "digest": event["digest"], "state": state, "pr": None,
         # The private executor starts by hand: no comment, and its runs live in its own repository.
         "comment_id": None if event.get("executor") else int(event["comment_id"]),
@@ -143,7 +143,7 @@ def main(argv=None):
         if args.command == "ingest":
             for name in args.logs:
                 record = parse(sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8"))
-                record["repository"] = repository_of(record)
+                record["repository"] = repository_of(record) or record["repository"]
                 records = merge(records, record)
         else:
             record = next((r for r in records if (r["task_id"], r["run_id"]) == (args.task_id, args.run_id)), None)

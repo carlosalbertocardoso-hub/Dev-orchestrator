@@ -139,6 +139,17 @@ class GateTests(unittest.TestCase):
         with self.assertRaisesRegex(dispatch.Refused, "task_id"):
             executor.check_start(by_hand, ENV)
 
+    def test_the_chain_takes_only_the_queue_and_needs_the_switch(self):
+        chained = {"repository": {"full_name": executor.EXECUTOR, "private": True},
+                   "sender": {"id": executor.CHAIN_SENDER}, "inputs": {"quota_checked": "true"}}
+        on = dict(ENV, AUTO_ENABLED="true")
+        self.assertIsNone(executor.check_start(chained, on))
+        with self.assertRaisesRegex(dispatch.Refused, "auto_disabled"):
+            executor.check_start(chained, ENV)
+        chained["inputs"].update(task_id=TASK, digest=self.digest)
+        with self.assertRaisesRegex(dispatch.Refused, "chain_takes_the_queue"):
+            executor.check_start(chained, on)
+
     def test_the_queue_runs_the_first_valid_task_and_skips_the_rest(self):
         (self.tasks / "a-broken.json").write_text("{")
         (self.tasks / "b-::error.json").write_text("{}")
@@ -479,11 +490,12 @@ class TemplateTests(unittest.TestCase):
         secrets = {name: set(re.findall(r"secrets\.(\w+)", json.dumps(job))) for name, job in self.jobs.items()}
         self.assertEqual(secrets, {"prepare": {"ORCH_APP_PRIVATE_KEY"}, "reserve": set(),
                                    "propose": {"CLAUDE_CODE_OAUTH_TOKEN"}, "verify": set(), "package": set(),
-                                   "deliver": {"ORCH_APP_PRIVATE_KEY"}, "halt": set()})
+                                   "deliver": {"ORCH_APP_PRIVATE_KEY"}, "halt": set(), "chain": set()})
         self.assertEqual(self.flow["permissions"], {})
         self.assertEqual({n: j["permissions"] for n, j in self.jobs.items() if "permissions" in j},
-                         {"prepare": {"contents": "read"}, "reserve": {"contents": "write"}, "halt": {"contents": "write"}})
-        for name in ("reserve", "halt"):
+                         {"prepare": {"contents": "read"}, "reserve": {"contents": "write"}, "halt": {"contents": "write"},
+                          "chain": {"actions": "write"}})
+        for name in ("reserve", "halt", "chain"):
             self.assertFalse(any("uses" in step for step in self.jobs[name]["steps"]))
         for name in ("propose", "verify", "package", "deliver"):
             self.assertNotIn("github.token", json.dumps(self.jobs[name]))
@@ -495,6 +507,26 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual([w["repositories"] for w in minted], ["Dev-orchestrator"])
         self.assertEqual(self.text.count("-X DELETE installation/token"), 3)
         self.assertEqual(self.text.count("persist-credentials: false"), 4)
+
+    def test_the_chain_follows_only_a_delivered_success(self):
+        chain = self.jobs["chain"]
+        self.assertEqual(chain["needs"], ["prepare", "reserve", "verify", "deliver"])
+        for condition in ("vars.AUTO_ENABLED == 'true'", "needs.reserve.result == 'success'",
+                          "needs.verify.result == 'success'", "needs.deliver.result == 'success'"):
+            self.assertIn(condition, chain["if"])
+        start = " ".join(self.jobs["prepare"]["if"].split())
+        self.assertIn("github.actor_id == '41898282' && vars.AUTO_ENABLED == 'true' && inputs.quota_checked && "
+                      "inputs.task_id == '' && inputs.digest == ''", start)
+        with tempfile.TemporaryDirectory() as directory:
+            fake = Path(directory, "gh")
+            fake.write_text('#!/bin/bash\nprintf "%s\\n" "$@" > "$CALL"\n')
+            fake.chmod(0o755)
+            env = {"PATH": f"{directory}:{os.environ['PATH']}", "CALL": f"{directory}/call",
+                   "GITHUB_REPOSITORY": executor.EXECUTOR}
+            subprocess.run(["bash", "-e", "-c", chain["steps"][0]["run"]], env=env, check=True)
+            self.assertEqual(Path(directory, "call").read_text().split("\n")[:-1],
+                             ["api", f"repos/{executor.EXECUTOR}/actions/workflows/execute.yml/dispatches",
+                              "-f", "ref=main", "-f", "inputs[quota_checked]=true", "--silent"])
 
     def test_nothing_is_spent_before_the_reservation(self):
         self.assertEqual(self.jobs["propose"]["needs"], ["prepare", "reserve"])

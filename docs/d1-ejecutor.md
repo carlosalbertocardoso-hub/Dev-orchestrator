@@ -73,7 +73,9 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 
 **Riesgo aceptado:** el token de entrega dura una hora como máximo y se revoca al acabar, pero podría escribir en cualquier rama, incluida `main`, porque no hay protección. El código solo sube `orch/ID` y `dvs-queue`; no es una barrera de GitHub. La cola la pueden escribir los agentes: las reglas limitan qué pueden pedir, y la revisión y la fusión siguen siendo necesarias.
 
-**Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta, hasta doce al día. El límite real es la cuota incluida de Claude.
+**Encadenado** (pendiente de instalar y sin probar en real): tras un encargo verificado y entregado, el trabajo `chain` lanza este mismo workflow con `workflow_dispatch` y el token del propio repositorio (`actions: write`, sin secretos ni código de terceros). El arranque encadenado llega como `github-actions[bot]`, exige `AUTO_ENABLED` y solo puede tomar de la cola. Un fallo corta la cadena; el horario sigue como respaldo, con la misma pausa tras dos fallos, la misma reserva y un encargo a la vez. La cadena acaba cuando no queda cola. Borrar `AUTO_ENABLED` impide el siguiente eslabón. Gasta la cuota incluida de Claude más deprisa: si se agota, falla el encargo en curso, que no se reintenta solo.
+
+**Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta. El límite real es la cuota incluida de Claude.
 
 **Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes). Comprobar la cuota incluida en el plan.
 
@@ -91,7 +93,7 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 
 ### Sin acreditar en real
 
-El arranque por horario, la pausa tras fallos y la modificación de un archivo existente.
+La pausa tras fallos, la modificación de un archivo existente y el encadenado. El arranque por horario funcionó el 24/12/2026 (`q-headers-1`, run 51617804839), con más de una hora de retraso.
 
 ## Qué hay construido
 

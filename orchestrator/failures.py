@@ -109,9 +109,8 @@ def classify(text, manifest=None):
     if ledger.parse(text)["state"] == "verified":
         raise ValueError("the receipt is verified")
     evidence, check = reports(text)
-    manifest = manifest or {}
-    limits, spec = manifest.get("limits") or {}, manifest.get("spec") or {}
     try:
+        limits, spec = (manifest or {}).get("limits") or {}, (manifest or {}).get("spec") or {}
         causes = _before_verification(evidence, spec.get("max_turns"))
         if not causes:
             causes = _in_verification(check, limits) if check else ["no_verdict"]

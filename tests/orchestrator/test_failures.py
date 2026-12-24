@@ -71,6 +71,10 @@ class Causes(unittest.TestCase):
         self.assertEqual("unknown", failures.classify(
             receipt(base_tests={**BASE, "ran": 4}, existing_tests={**BASE, "ran": 4}))["cause"])
 
+    def test_a_task_with_another_shape_proves_nothing(self):
+        for manifest in ([1], {"limits": "x"}):
+            self.assertEqual("unknown", failures.classify(receipt(status="failed"), manifest)["cause"])
+
     def test_every_check_of_the_evidence_is_known(self):
         source = (Path(__file__).resolve().parents[2] / ".github/pilot/phase_2e.py")
         if not source.is_file():

@@ -88,3 +88,11 @@ python3 -m orchestrator.business_case docs/ejemplos/negocio/caso.json
 Recorre un negocio ficticio entero: evidencia y contraevidencia, experimento, embudo semanal, cobros con un impago, economía, decisión y lección. Solo admite datos sintéticos: un caso real necesita antes el permiso del propietario.
 
 Rechaza el caso si sus piezas se contradicen: más pagos de prueba que clientes que pagaron, clientes que no cuadran con el libro, semanas que faltan o un criterio cambiado después. La lección guarda de qué plan sale y caduca a los 180 días (propuesta). Solo se recuperan las vigentes, del mismo proyecto y de la misma clase de datos. No usa `experience`, que exige el commit de un encargo de desarrollo.
+
+## Informe de una página
+
+```bash
+python3 -m orchestrator.business_report docs/ejemplos/negocio/cartera.json --case docs/ejemplos/negocio/caso.json
+```
+
+Escribe en español lo que respondieron la cartera y los casos: qué ha cambiado, dónde trabajar, qué parar, qué decide el propietario con una recomendación, qué datos faltan y el detalle de cada caso. No decide nada por su cuenta. Las listas largas se cortan y dicen cuánto dejan fuera. Lo simulado lleva el aviso arriba.

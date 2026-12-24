@@ -13,6 +13,8 @@ python3 -m orchestrator.pr_quality 54 --diff-read SHA  # anota que se leyó ese 
 
 Salida: 0 correcto, 1 falla, 3 falta algo, 2 rechazado. No fusiona.
 
+**Automático en cada PR.** El trabajo `verdict` de `tests.yml` lo ejecuta tras las pruebas, con el código de `main` y permisos solo de lectura. El resultado queda en el resumen de la ejecución (pestaña Checks) y en un aviso. Informa, no bloquea: solo sale en rojo si no pudo dar el veredicto. Lo normal es «sin comprobar» hasta que alguien lea el diff y lo anote con `--diff-read`; esa anotación no repite el trabajo.
+
 | Comprobación | De dónde sale | Obligatoria |
 |---|---|---|
 | `code.tests` | Trabajo `unit` de CI en el commit exacto | Sí |

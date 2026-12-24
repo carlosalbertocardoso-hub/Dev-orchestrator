@@ -56,7 +56,7 @@ Mejora, pero sigue siendo flojo cuando se pregunta con otras palabras: calla en 
 
 **Límites.** Son pocas preguntas, escritas por la misma sesión que mejora el buscador, y sobre documentos cortos. Sirven para comparar versiones, no para prometer un porcentaje con documentos reales.
 
-## Comparación con la búsqueda por significado: preparada, sin lanzar
+## Comparación con la búsqueda por significado: probada y no adoptada
 
 ```bash
 python3 kaggle/run_search.py --dry-run     # prepara el cuaderno; no usa Kaggle
@@ -68,4 +68,14 @@ El cuaderno, privado, en CPU y sin Internet, solo convierte los textos inventado
 - Se comparan dos opciones: solo significado, y palabras primero con significado cuando aquellas callan.
 - **Regla escrita antes de ver ningún vector:** se adopta solo si acierta al menos 4 preguntas más de las 30 y no da más respuestas falsas que la búsqueda por palabras.
 
-[Pruebas] El cuaderno funcionó de principio a fin en local con las bibliotecas reales y un modelo diminuto sin entrenar, que fue rechazado como debía. [Pendiente] No se ha comprobado que el modelo se pueda adjuntar con esta cuenta ni la versión de las bibliotecas de Kaggle. Carlos autorizó el 24/12/2026 un solo lanzamiento, con la opción `search-001` de `kaggle-experiment.yml`. Adoptarlo después sería otro trabajo: hoy el proyecto no tiene dónde ejecutar ese modelo.
+[Real] Un lanzamiento el 24/12/2026, en Kaggle, con 0 € de coste. El cuaderno tardó más que la espera de 21 minutos y su resultado se recogió después, sin lanzarlo otra vez (run 51656858213).
+
+| Confirmación, 30 preguntas | Aciertos | Con respuesta, encontradas | Respuestas falsas |
+|---|---:|---:|---:|
+| Palabras (la actual) | 16 | 5 de 16 | 1 de 9 |
+| Significado | 17 | 5 de 16 | 0 de 9 |
+| Palabras y después significado | 16 | 5 de 16 | 1 de 9 |
+
+**Decisión: no se adopta.** Hacían falta 20 aciertos y la mejor opción tuvo 17. En la batería de ajuste, la combinación pasaba de 39 a 42 de 50, y esa ventaja no se repitió con preguntas nuevas. Se sigue con la búsqueda por palabras, que no necesita modelo.
+
+**Qué no demuestra.** Solo se probó un modelo, con un umbral ajustado para no dar respuestas falsas; por eso calla en 11 de 16. No se ha comprobado si el pasaje correcto estaba entre los más cercanos por debajo del umbral. Otro umbral u otro modelo necesitan preguntas nuevas: estas ya se han usado para decidir.

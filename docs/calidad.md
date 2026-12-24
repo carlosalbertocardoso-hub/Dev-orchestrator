@@ -6,6 +6,7 @@ Regla común: cada comprobación da `pass`, `fail` o `unknown`; lo que no se pud
 
 ```bash
 python3 -m orchestrator.pr_quality 54                  # solo lee
+python3 -m orchestrator.pr_quality 54 --markdown       # solo lee, en texto para una persona
 python3 -m orchestrator.pr_quality 54 --publish        # lo escribe en un único comentario de la PR
 python3 -m orchestrator.pr_quality 54 --diff-read SHA  # anota que se leyó ese diff y publica
 ```

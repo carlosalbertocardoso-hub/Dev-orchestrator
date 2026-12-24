@@ -1,6 +1,7 @@
 """One verdict per pull request: receipt, CI and review of its exact head commit.
 
     python3 -m orchestrator.pr_quality NUMBER                    # read only
+    python3 -m orchestrator.pr_quality NUMBER --markdown         # read only, as text for a person
     python3 -m orchestrator.pr_quality NUMBER --publish          # also write it in one comment
     python3 -m orchestrator.pr_quality NUMBER --diff-read SHA    # record that this diff was read, and publish
 
@@ -15,6 +16,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from hashlib import sha256
 
 from . import ledger, quality_gate
@@ -24,6 +26,7 @@ REPOSITORY = ledger.REPOSITORY
 OWNER = REPOSITORY.split("/")[0]
 QUEUE = "dvs-queue"
 CI = "unit"  # the job of tests.yml that runs both suites
+REPORT = "verdict"  # the job of tests.yml that runs this file: it cannot wait for itself
 CODEX = "chatgpt-codex-connector[bot]"
 MARK = "<!-- dvs-quality -->"
 _READ = re.compile(r"<!-- dvs-diff-read:([0-9a-f]{40}) -->")
@@ -42,6 +45,7 @@ _FOR_MERGE = ("code.tests", "code.secrets", "code.diff_read", "code.receipt")
 
 def _tests(runs):
     """CI of the exact commit. A missing, running or cancelled job is unknown, never a pass."""
+    runs = [r for r in runs if (r["name"], r["app"]) != (REPORT, "github-actions")]
     if any(r["conclusion"] in ("failure", "timed_out", "startup_failure", "action_required") for r in runs):
         return "fail"
     ours = [r for r in runs if r["name"] == CI and r["app"] == "github-actions"]
@@ -190,6 +194,11 @@ def ours(comments):
 def collect(number, read=gh):
     root = f"repos/{REPOSITORY}"
     pull = read(f"{root}/pulls/{number}")
+    for _ in range(5):  # GitHub works out the conflicts only when asked, and answers null meanwhile
+        if pull["mergeable"] is not None or pull["state"] != "open":
+            break
+        time.sleep(2)
+        pull = read(f"{root}/pulls/{number}")
     head, branch = pull["head"]["sha"], pull["head"]["ref"]
     comments = _pages(read, f"{root}/issues/{number}/comments")
     latest = {}
@@ -266,6 +275,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m orchestrator.pr_quality", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("number", type=int)
+    parser.add_argument("--markdown", action="store_true")
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--diff-read", metavar="SHA")
     args = parser.parse_args(argv)
@@ -287,7 +297,7 @@ def main(argv=None):
         reason = str(error) if type(error) is ValueError else type(error).__name__
         print(f"pr quality refused: {reason}", file=sys.stderr)
         return 2
-    print(json.dumps(report, indent=2))
+    print(render(report, facts["diff_read"]) if args.markdown else json.dumps(report, indent=2))
     return {"pass": 0, "fail": 1, "unknown": 3}[report["result"]["verdict"]]
 
 

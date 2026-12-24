@@ -18,7 +18,7 @@ import tempfile
 from hashlib import sha256
 from pathlib import Path
 
-from . import capabilities, ledger
+from . import capabilities, failures, ledger
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / ".github/pilot"))
@@ -40,7 +40,7 @@ NEXT = {  # state: (what follows, who does it)
     "BLOQUEADA": ("prepare it again under a new task_id", "claude"),
     "CADUCADA": ("prepare it again or drop it", "claude"),
     "SIN_RESPUESTA": ("look at the scheduled runs of dvs-executor", "carlos"),
-    "FALLIDA": ("diagnose the receipt", "claude"),
+    "FALLIDA": ("diagnose the receipt", "claude"),  # replaced by what its cause allows
     "VERIFICADA_SIN_PR": ("publish the verified files", "claude"),
     "EN_REVISION": ("finish CI and the review of the head commit", "claude"),
     # Standing permission of the owner (2026-12-24); sensitive changes are still asked one by one.
@@ -48,6 +48,12 @@ NEXT = {  # state: (what follows, who does it)
     "FUSIONADA": (None, None),
     "DESCARTADA": (None, None),
     "DESCONOCIDO": ("read GitHub or the receipt by hand", "claude"),
+}
+AFTER_FAILURE = {
+    failures.REPAIR: ("prepare a bounded repair", "claude"),
+    failures.RECOUNT: ("prepare it again with the right count", "claude"),
+    failures.STOP: ("do not retry: solve the cause first", "claude"),
+    failures.STOP_QUEUE: ("stop the queue and check the quota", "carlos"),
 }
 
 
@@ -164,7 +170,8 @@ def build(data):
                 if record["state"] == "verified":
                     row["state"], row["reason"] = delivered(row, data)
                 else:  # the receipt is written at the end: without a verdict the run is over too
-                    row.update(state="FALLIDA", reason=record["verification"]["status"] or "no_verdict")
+                    found = failures.classify(receipt["text"], task and task["manifest"])
+                    row.update(state="FALLIDA", reason=found["cause"], diagnosis=found)
                     failed_at.append(receipt["stored_at"])
         rows.append(row)
 
@@ -204,7 +211,8 @@ def build(data):
     if main_ci == "red":
         alert("main_ci_red", "critical", "claude", "repair main before anything else")
     for row in rows:
-        row["next_action"], row["owner"] = NEXT[row["state"]]
+        row["next_action"], row["owner"] = (AFTER_FAILURE[row["diagnosis"]["action"]] if row["state"] == "FALLIDA"
+                                            else NEXT[row["state"]])
         if row["next_action"] is None and "SIN_ANOTAR" in row["flags"]:
             row["next_action"], row["owner"] = "record the receipt in the ledger", "claude"
         since = row.get("ready_since")
@@ -323,10 +331,11 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
             Path(directory, base).write_bytes(raw)
             digest = sha256(raw).hexdigest()
             try:
-                expires = stamp(dispatch.expiry(json.loads(raw)))
+                manifest = json.loads(raw)
+                expires = stamp(dispatch.expiry(manifest))
             except (ValueError, KeyError, TypeError):
-                expires = None
-            tasks[task_id] = {"digest": digest, "queued_at": times[name], "expires_at": expires,
+                manifest = expires = None
+            tasks[task_id] = {"digest": digest, "manifest": manifest, "queued_at": times[name], "expires_at": expires,
                               "problem": None if task_id in results
                               else problem(task_id, digest, directory, clone, now, records)}
 

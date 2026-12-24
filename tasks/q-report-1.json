@@ -1,0 +1,164 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"task\": \"t1\", \"source\": \"fixture\", \"checks\": [{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}]}",
+        "name": "pass",
+        "stdout": [
+          "\"verdict\": \"pass\"",
+          "\"project\": \"demo\"",
+          "+00:00"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 1,
+        "input": "{\"project\": \"demo\", \"task\": \"t1\", \"source\": \"fixture\", \"checks\": [{\"id\": \"ci\", \"required\": true, \"status\": \"fail\"}]}",
+        "name": "fail",
+        "stdout": [
+          "\"failed\": [\"ci\"]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 3,
+        "input": "{\"project\": \"demo\", \"task\": \"t1\", \"source\": \"fixture\", \"checks\": [{\"id\": \"ci\", \"required\": true, \"status\": \"unknown\"}]}",
+        "name": "unknown",
+        "stdout": [
+          "\"verdict\": \"unknown\""
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"task\": \"t1\", \"source\": \" \", \"checks\": [{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}]}",
+        "name": "blank",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"task\": \"t1\", \"source\": \"fixture\", \"checks\": [{\"id\": \"ci\", \"required\": true, \"status\": \"pass\"}], \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.quality_report",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/quality_gate.py": "55f168d8dfe6456eadcc6d6d7773fad4e9a08b96af49a837e13092273c815047"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 110,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/quality_report.py",
+    "tests/orchestrator/test_quality_report.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "quality_report.report(data, now) takes a dict with exactly the keys project, task, source (non-blank strings) and checks, and a timezone aware datetime",
+      "It returns a dict with exactly the keys project, task, source, timestamp (now.isoformat()), checks (the input list) and result, where result is quality_gate.verdict(checks)",
+      "report() raises ValueError when data has other keys, a text is not a non-blank string, now has no timezone, or quality_gate.verdict refuses the checks",
+      "python3 -m orchestrator.quality_report FILE reads JSON from FILE, prints json.dumps(result, sort_keys=True) on one line and exits 0 for verdict pass, 1 for fail and 3 for unknown; for an unreadable file, invalid JSON or refused input it prints 'quality report refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2; it uses the current UTC time",
+      "The module uses only the standard library, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.quality_report, and cover the three verdicts and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/quality_report.py",
+      "tests/orchestrator/test_quality_report.py",
+      "orchestrator/quality_gate.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "ef112ededec0b3364feb4094d7abf1548e9238a7",
+    "branch": "orch/q-report-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "It is the result contract of the product quality engine. It reuses orchestrator.quality_gate for the verdict.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/quality_report.py, tests/orchestrator/test_quality_report.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Add the evidence record of a quality run: who, what, from where, when and the verdict of its checks",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "q-report-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "q-report-1"
+}

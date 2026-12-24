@@ -63,7 +63,7 @@ python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # lo deja en la 
 ```
 
 1. Cada dos horas, el ejecutor lee `dvs-queue:tasks/` y toma el primer encargo válido. Los no válidos se anotan y se saltan.
-2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, base ya fusionada en `main`, contexto y originales que coinciden, un intento por ID y digest, tres encargos al día y pausa hasta el día siguiente tras dos fallos.
+2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, base ya fusionada en `main`, contexto y originales que coinciden, un intento por ID y digest, y pausa hasta el día siguiente tras dos fallos.
 3. Verifica como siempre y guarda el recibo en `dvs-queue:results/ID.txt`, también si falla.
 4. Si está verificado, sube `orch/ID`, abre la PR en borrador y pide la revisión de Codex. No fusiona.
 
@@ -72,6 +72,8 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 **Interruptor:** variable `AUTO_ENABLED` de `dvs-executor`. Solo con el valor `true` funciona la programación; borrarla lo detiene. Ponerla es la declaración permanente del propietario de que no puede haber cargos extra. Con «Run workflow» y los campos vacíos se ejecuta el siguiente de la cola.
 
 **Riesgo aceptado:** el token de entrega dura una hora como máximo y se revoca al acabar, pero podría escribir en cualquier rama, incluida `main`, porque no hay protección. El código solo sube `orch/ID` y `dvs-queue`; no es una barrera de GitHub. La cola la pueden escribir los agentes: las reglas limitan qué pueden pedir, y la revisión y la fusión siguen siendo necesarias.
+
+**Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta, hasta doce al día. El límite real es la cuota incluida de Claude.
 
 **Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes). Comprobar la cuota incluida en el plan.
 
@@ -102,7 +104,7 @@ El arranque por horario, la pausa tras fallos y la modificación de un archivo e
 | Trabajo | Credencial | Qué hace |
 |---|---|---|
 | `prepare` | App de solo lectura | descarga el control por SHA, valida y empaqueta; revoca cada token |
-| `reserve` | token propio con escritura en el ejecutor | crea las etiquetas `day/FECHA/N`, `attempt/ID` y `digest/DIGEST`; si no puede, se detiene |
+| `reserve` | token propio con escritura en el ejecutor | crea las etiquetas `attempt/ID` y `digest/DIGEST`; si no puede, se detiene |
 | `propose` | OAuth de Claude | solo recibe los archivos de contexto, no el repositorio |
 | `verify` | ninguna | prueba el código en un contenedor sin red |
 | `package` | ninguna | genera `return.txt`, también si falló |

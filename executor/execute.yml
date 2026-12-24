@@ -172,14 +172,12 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Take one of today's three places, then the task and the digest for good
+      - name: Take the task and the digest for good
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$GITHUB_RUN_ATTEMPT" = 1
           take() { gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$1" -f "sha=$GITHUB_SHA" --silent; }
-          day=$(date -u +%F)
-          take "day/$day/1" || take "day/$day/2" || take "day/$day/3"
           take "attempt/$TASK_ID"
           take "digest/$TASK_DIGEST"
 

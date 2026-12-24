@@ -164,14 +164,13 @@ class GateTests(unittest.TestCase):
             with self.subTest(change=change):
                 self.assertIsNone(self.queue()[0])
 
-    def test_the_daily_limits_pause_the_queue(self):
+    def test_two_failures_in_a_day_pause_the_queue_and_successes_never_do(self):
         def refs(kind, day, count):
             return [f"refs/tags/{kind}/{day}/{n}" for n in range(count)]
 
-        self.assertEqual(self.queue(refs("day", "2026-12-24", 2) + refs("halt", "2026-12-24", 1))[0], TASK)
-        self.assertIsNone(self.queue(refs("day", "2026-12-24", 3))[0])
+        self.assertEqual(self.queue(refs("day", "2026-12-24", 9) + refs("halt", "2026-12-24", 1))[0], TASK)
         self.assertIsNone(self.queue(refs("halt", "2026-12-24", 2))[0])
-        self.assertEqual(self.queue(refs("day", "2026-12-23", 3) + refs("halt", "2026-12-23", 2))[0], TASK)
+        self.assertEqual(self.queue(refs("halt", "2026-12-23", 2))[0], TASK)
 
 
 FAKE_GH = '''#!/usr/bin/env python3
@@ -516,7 +515,7 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(arguments(ROOT / "executor/execute.yml"),
                          arguments(ROOT / ".github/workflows/orch-dispatch.yml"))
 
-    def test_a_second_reservation_or_a_fourth_task_stops_the_job(self):
+    def test_a_second_reservation_stops_the_job(self):
         script = self.jobs["reserve"]["steps"][0]["run"]
 
         def day(*attempts):
@@ -534,7 +533,7 @@ class TemplateTests(unittest.TestCase):
 
         self.assertEqual(day(("a", "1", "2"), ("a", "1", "1"), ("a", "2", "1")), [False, True, False])  # same task
         self.assertEqual(day(("a", "1", "1"), ("b", "1", "1")), [True, False])  # same digest
-        self.assertEqual(day(*[(t, t, "1") for t in "abcd"]), [True, True, True, False])
+        self.assertEqual(day(*[(t, t, "1") for t in "abcd"]), [True] * 4)
 
 
 if __name__ == "__main__":

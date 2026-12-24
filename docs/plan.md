@@ -12,4 +12,4 @@ Desde el 24/12/2026 el propietario encarga a Claude continuar y terminar el proy
 | P5 Aprendizaje | Un flujo ML reproducible y registro de experiencias | Datos reales |
 | P6 Negocio | Economía unitaria y un caso simulado completo | Toda decisión comercial y de dinero |
 
-El ejecutor D1 toma los encargos pequeños (tres al día, hasta dos archivos). Lo que no quepa se hace en una rama de sesión con PR.
+El ejecutor D1 toma los encargos pequeños (uno cada dos horas, hasta dos archivos). Lo que no quepa se hace en una rama de sesión con PR.

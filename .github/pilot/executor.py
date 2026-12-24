@@ -24,7 +24,7 @@ EXECUTOR = "carlosalbertocardoso-hub/dvs-executor"
 MAX_PACKAGE_BYTES = 256_000
 QUEUE = "dvs-queue"  # branch of the control repository: tasks/ID.json in, results/ID.txt out
 MAX_QUEUE = 500
-DAILY_TASKS, DAILY_FAILURES = 3, 2  # the reserve job of the workflow enforces the first one too
+DAILY_FAILURES = 2  # no daily cap on tasks: the owner removed it on 2026-12-24
 OUTPUTS = {"PILOT_EVENT": "event", "PILOT_EVIDENCE": "evidence", "PILOT_VERIFICATION": "verification"}
 
 
@@ -106,10 +106,9 @@ def check_sources(manifest, clone):
 def from_queue(tasks, root, clone, now, recorded, reserved):
     """The first valid task. A bad entry is reported and skipped, so it cannot block the others."""
     day = now.strftime("%Y-%m-%d")
-    for kind, limit in (("day", DAILY_TASKS), ("halt", DAILY_FAILURES)):
-        if sum(ref.startswith(f"refs/tags/{kind}/{day}/") for ref in reserved) >= limit:
-            print(f"Queue paused until tomorrow: {limit} {'tasks' if kind == 'day' else 'failures'} today")
-            return None
+    if sum(ref.startswith(f"refs/tags/halt/{day}/") for ref in reserved) >= DAILY_FAILURES:
+        print(f"Queue paused until tomorrow: {DAILY_FAILURES} failures today")
+        return None
     names = sorted(n for n in (os.listdir(tasks) if os.path.isdir(tasks) else ()) if n.endswith(".json"))
     require(len(names) <= MAX_QUEUE, "queue_too_long")
     for name in names:

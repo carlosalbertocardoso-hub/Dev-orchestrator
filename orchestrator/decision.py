@@ -27,8 +27,8 @@ BLOCKERS = ("legal", "safety")
 _LIMITS = {"min_gross_margin", "max_monthly_churn", "min_customer_months", "min_ltv_to_cac", "max_payback_months",
            "max_overdue_share"}
 _FACTS = {"experiment", "funnel", "money", "channel", "blocker"}
-_MONEY = ("collected_eur", "net_cash_eur", "overdue_eur", "overdue_share", "monthly_churn", "customer_months", "gross_margin",
-          "gross_margin_full")
+_MONEY = ("collected_eur", "net_cash_eur", "overdue_eur", "overdue_share", "monthly_churn", "customer_months",
+          "gross_margin", "gross_margin_full")
 _UNIT = ("ltv_to_cac", "payback_months")
 # The furthest stage anyone reached, from the end: where the sale gets stuck.
 _STUCK = (("clientes", "clients_not_paying"), ("propuestas", "offer_not_accepted"),

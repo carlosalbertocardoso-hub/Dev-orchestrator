@@ -1,0 +1,250 @@
+import copy
+import datetime
+import json
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from orchestrator import board, ledger
+
+ROOT = Path(__file__).resolve().parents[2]
+
+HEAD, OTHER = "a" * 40, "b" * 40
+NOW = board.moment("2026-12-24T09:00:00Z")
+at = board.moment
+
+
+def receipt(task="t-1", status="passed", overage=False, digest="d"):
+    event = {"pilot_id": task, "digest": digest, "run_id": 7, "base_sha": HEAD, "executor": "x/y",
+             "control_sha": OTHER}
+    lines = [("PILOT_EVENT", event), ("PILOT_EVIDENCE", {"digest": digest, "run_id": "7", "using_overage": overage})]
+    if status:
+        lines.append(("PILOT_VERIFICATION", {"digest": digest, "run_id": "7", "status": status}))
+    return "".join(f"2026-12-24T07:00:00.0Z {name} {json.dumps(data)}\n" for name, data in lines)
+
+
+def task(problem=None, queued="2026-12-24T07:30:00Z", expires="2027-01-06T00:00:00Z"):
+    return {"digest": "d", "queued_at": at(queued), "expires_at": expires, "problem": problem}
+
+
+def result(stored="2026-12-24T07:40:00Z", **changes):
+    return {"text": receipt(**changes), "stored_at": at(stored)}
+
+
+def pull(state="open", merged=None, head=HEAD, ref="orch/t-1", repo=ledger.REPOSITORY, number=9):
+    return {"number": number, "state": state, "merged_at": merged, "html_url": f"https://x/pull/{number}",
+            "head": {"ref": ref, "sha": head, "repo": {"full_name": repo}}}
+
+
+def check(conclusion="success", status="completed"):
+    return {"status": status, "conclusion": conclusion, "completed_at": "2026-12-24T07:50:00Z"}
+
+
+def comment(body, user=266440676):
+    return {"user": {"id": user}, "body": body, "created_at": "2026-12-24T08:00:00Z"}
+
+
+def codex(sha=HEAD, **changes):
+    state = {"commit_sha": sha, "status": "completed", "has_unresolved_findings": False, **changes}
+    return comment(f"<!-- codex-review-state:v1 {json.dumps({'code_review': state})} -->", board.CODEX_ID)
+
+
+def data(**changes):
+    return {"now": NOW, "main": HEAD, "tasks": {}, "results": {}, "records": [], "pulls": [], "checks": {},
+            "comments": {}, "main_checks": [check()], "control_sha": OTHER, "stale_capabilities": [],
+            "unknown": [], **changes}
+
+
+def verified(**changes):
+    return data(**{"tasks": {"t-1": task()}, "results": {"t-1": result()}, "pulls": [pull()],
+                   "checks": {HEAD: [check()]}, "comments": {9: [comment(f"<!-- dvs-diff-read:{HEAD} -->")]}, **changes})
+
+
+class Case(unittest.TestCase):
+    def row(self, snapshot):
+        return board.build(snapshot)["tasks"][0]
+
+    def alerts(self, snapshot):
+        return {a["id"]: a for a in board.build(snapshot)["alerts"]}
+
+
+class States(Case):
+    def test_waiting_tasks(self):
+        for problem, state in ((None, "PENDIENTE"), ("expired", "CADUCADA"), ("context_mismatch", "BLOQUEADA")):
+            with self.subTest(state=state):
+                row = self.row(data(tasks={"t-1": task(problem)}))
+                self.assertEqual((state, problem), (row["state"], row["reason"]))
+
+    def test_only_valid_tasks_take_a_turn(self):
+        rows = board.build(data(tasks={"a": task(), "b": task("expired"), "c": task()}))["tasks"]
+        self.assertEqual(["2026-12-24T08:23:00Z", None, "2026-12-24T10:23:00Z"],
+                         [r.get("expected_at") for r in rows])
+
+    def test_failed_and_unfinished_receipts(self):
+        for status, reason in (("failed", "failed"), ("blocked_no_isolation", "blocked_no_isolation"),
+                               (None, "no_verdict")):
+            with self.subTest(status=status):
+                row = self.row(data(tasks={"t-1": task()}, results={"t-1": result(status=status)}))
+                self.assertEqual(("FALLIDA", reason), (row["state"], row["reason"]))
+
+    def test_a_receipt_that_cannot_be_trusted_is_unknown(self):
+        for bad in ({"text": "nothing", "stored_at": NOW}, result(digest="other"), result(task="t-2")):
+            self.assertEqual("DESCONOCIDO", self.row(data(tasks={"t-1": task()}, results={"t-1": bad}))["state"])
+
+    def test_delivery(self):
+        for change, state in (
+                ({}, "LISTA"),
+                ({"comments": {9: [codex()]}}, "LISTA"),
+                ({"pulls": []}, "VERIFICADA_SIN_PR"),
+                ({"pulls": [pull("closed", "2026-12-24T08:00:00Z")]}, "FUSIONADA"),
+                ({"pulls": [pull("closed")]}, "DESCARTADA"),
+                ({"pulls": [pull("closed"), pull(number=10)]}, "EN_REVISION"),
+                ({"pulls": [pull(repo="fork/x")]}, "VERIFICADA_SIN_PR"),
+                ({"pulls": None}, "DESCONOCIDO"),
+                ({"checks": {HEAD: [check("failure")]}}, "EN_REVISION"),
+                ({"checks": {HEAD: [check(None, "in_progress")]}}, "EN_REVISION"),
+                ({"checks": {HEAD: []}}, "EN_REVISION"),
+                ({"checks": {HEAD: None}}, "EN_REVISION"),
+                ({"comments": {9: None}}, "EN_REVISION")):
+            with self.subTest(change=change):
+                self.assertEqual(state, self.row(verified(**change))["state"])
+
+    def test_a_review_counts_only_from_a_known_author_on_the_exact_commit(self):
+        for body in (comment(f"<!-- dvs-diff-read:{OTHER} -->"), comment(f"<!-- dvs-diff-read:{HEAD} -->", user=1),
+                     comment(f"I read {HEAD}"), codex(OTHER), codex(status="failed"),
+                     codex(has_unresolved_findings=True), codex(has_unresolved_findings=None),
+                     comment("<!-- codex-review-state:v1 {bad} -->", board.CODEX_ID)):
+            with self.subTest(body=body["body"]):
+                self.assertEqual("EN_REVISION", self.row(verified(comments={9: [body]}))["state"])
+
+    def test_an_unrecorded_receipt_is_flagged(self):
+        self.assertEqual(["SIN_ANOTAR"], self.row(verified())["flags"])
+        self.assertEqual([], self.row(verified(records=[{"task_id": "t-1", "run_id": 7}]))["flags"])
+
+
+class Alerts(Case):
+    def test_the_silent_schedule_of_2026_12_24(self):
+        """Tasks queued from 07:05 to 07:46 UTC, last receipt at 07:28: no start came at 08:23 or 10:23."""
+        real = data(tasks={"q-gate-1": task(queued="2026-12-24T07:04:59Z"),
+                           "q-headers-1": task(queued="2026-12-24T07:46:39Z"),
+                           "q-html-1": task(queued="2026-12-24T07:05:02Z")},
+                    results={"q-gate-1": result("2026-12-24T07:28:43Z", task="q-gate-1")})
+        self.assertNotIn("schedule_silent", self.alerts({**real, "now": at("2026-12-24T12:22:00Z")}))
+        seen = board.build({**real, "now": at("2026-12-24T12:23:00Z")})
+        alert = next(a for a in seen["alerts"] if a["id"] == "schedule_silent")
+        self.assertEqual(("high", "carlos", "2026-12-24T08:23:00Z"),
+                         (alert["severity"], alert["owner"], alert["since"]))
+        self.assertEqual(["VERIFICADA_SIN_PR", "SIN_RESPUESTA", "PENDIENTE"],
+                         [r["state"] for r in seen["tasks"]])
+        self.assertEqual(["look at the scheduled runs of dvs-executor"], seen["needs_owner"])
+
+    def test_a_start_82_minutes_late_is_not_silence(self):
+        late = data(tasks={"a": task(queued="2026-12-24T10:21:00Z")}, now=at("2026-12-24T14:22:00Z"))
+        self.assertEqual("PENDIENTE", self.row(late)["state"])
+
+    def test_two_failures_pause_the_day_and_explain_the_silence(self):
+        failed = {"a": result("2026-12-24T07:00:00Z", task="a", status="failed"),
+                  "b": result("2026-12-24T07:10:00Z", task="b", status="failed")}
+        paused = data(tasks={"c": task(queued="2026-12-24T06:00:00Z")}, results=failed, now=at("2026-12-24T20:00:00Z"))
+        self.assertIn("executor_paused", self.alerts(paused))
+        self.assertNotIn("schedule_silent", self.alerts(paused))
+        self.assertEqual("2026-12-25T00:23:00Z", board.build(paused)["tasks"][2]["expected_at"])
+        self.assertNotIn("executor_paused", self.alerts({**paused, "now": at("2026-12-25T00:01:00Z")}))
+
+    def test_the_other_alerts(self):
+        for name, snapshot in (
+                ("extra_usage:t-1", verified(results={"t-1": result(overage=True)})),
+                ("main_ci_red", data(main_checks=[check("failure")])),
+                ("expires_soon:t-1", data(tasks={"t-1": task(expires="2026-12-26T00:00:00Z")})),
+                ("ready_waiting:t-1", verified(now=at("2026-12-25T08:01:00Z"))),
+                ("queue_empty", data()),
+                ("stale_capabilities", data(stale_capabilities=["kaggle"]))):
+            with self.subTest(name=name):
+                self.assertIn(name, self.alerts(snapshot))
+        calm = verified(tasks={"t-1": task(), "t-2": task()})
+        self.assertEqual({}, self.alerts(calm))
+
+    def test_the_worst_alert_comes_first(self):
+        seen = board.build(data(main_checks=[check("failure")], stale_capabilities=["x"]))["alerts"]
+        self.assertEqual(["critical", "medium", "low"], [a["severity"] for a in seen])
+
+    def test_unread_ci_of_main_is_unknown_not_green(self):
+        self.assertEqual("unknown", board.build(data(main_checks=None))["main_ci"])
+
+
+class Contract(Case):
+    def test_same_input_same_output_and_the_input_is_kept(self):
+        snapshot = verified(tasks={"t-1": task(), "t-2": task()})
+        before = copy.deepcopy(snapshot)
+        self.assertEqual(board.build(snapshot), board.build(snapshot))
+        self.assertEqual(before, snapshot)
+        self.assertIn("LISTA", board.table(board.build(snapshot)))
+
+    def test_the_slots_are_those_of_the_executor(self):
+        cron = re.search(r'cron: "(\d+) \*/(\d+) \* \* \*"', (ROOT / "executor/execute.yml").read_text())
+        self.assertEqual((board.SLOT_MINUTE, board.SLOT_EVERY), tuple(map(int, cron.groups())))
+
+
+class Gather(unittest.TestCase):
+    """A local clone with a queue; GitHub is a fake that only answers GETs."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.clone = Path(self.directory.name, "clone")
+        self.clone.mkdir()
+        git = self.git
+        git("init", "-q", "-b", "main")
+        git("config", "user.name", "test")
+        git("config", "user.email", "test@example.invalid")
+        (self.clone / "a.py").write_text("A = 1\n")
+        git("add", ".")
+        git("commit", "-qm", "base")
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+        git("checkout", "-q", "--orphan", "queue")
+        git("rm", "-rqf", ".")
+        for name, text in (("tasks/broken.json", "{"), ("tasks/t-1.json", '{"expires_at": "2027-01-06T00:00:00Z"}'),
+                           ("results/t-1.txt", receipt())):
+            (self.clone / name).parent.mkdir(exist_ok=True)
+            (self.clone / name).write_text(text)
+        git("add", ".")
+        git("commit", "-qm", "queue")
+        git("update-ref", "refs/remotes/origin/dvs-queue", "HEAD")
+        git("checkout", "-q", "main")
+
+    def git(self, *arguments):
+        return subprocess.run(["git", "-C", str(self.clone), *arguments], check=True, capture_output=True,
+                              text=True).stdout
+
+    def test_reads_the_queue_without_changing_the_clone(self):
+        asked = []
+
+        def read(path):
+            asked.append(path)
+            if "/pulls?" in path:
+                return json.dumps([pull()])
+            return json.dumps({"check_runs": [check()]} if "check-runs" in path else [codex()])
+
+        before = self.git("for-each-ref"), self.git("status", "--porcelain")
+        seen = board.gather(self.clone, read, NOW, fetch=False, records=[])
+        self.assertEqual(before, (self.git("for-each-ref"), self.git("status", "--porcelain")))
+        self.assertEqual({"broken", "t-1"}, set(seen["tasks"]))
+        self.assertIsNotNone(seen["tasks"]["broken"]["problem"])
+        self.assertEqual(([], OTHER), (seen["unknown"], seen["control_sha"]))
+        self.assertTrue(all(path.startswith(f"repos/{ledger.REPOSITORY}/") for path in asked))
+        self.assertEqual({"broken": "BLOQUEADA", "t-1": "DESCONOCIDO"},  # its digest is not the queued one
+                         {r["task_id"]: r["state"] for r in board.build(seen)["tasks"]})
+
+    def test_without_github_everything_it_would_say_is_unknown(self):
+        def read(path):
+            raise ValueError("github_unreadable")
+
+        seen = board.gather(self.clone, read, NOW, fetch=False, records=[])
+        self.assertEqual(["pull requests", "CI of main"], seen["unknown"])
+        self.assertEqual("unknown", board.build(seen)["main_ci"])
+
+
+if __name__ == "__main__":
+    unittest.main()

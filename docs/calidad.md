@@ -76,11 +76,11 @@ Ejecuta los controles que permita el objetivo y los juzga con su perfil. Los cam
 | Perfil | Obligatorio |
 |---|---|
 | `module` | Pruebas, secretos, diff leído, revisión |
-| `landing` | Lo anterior, accesibilidad, móvil, cabeceras, velocidad, indexación, canónica, formulario y aviso de privacidad |
+| `landing` | Lo anterior, accesibilidad, móvil, cabeceras, velocidad, indexación, canónica, formulario, privacidad de la medición y aviso de privacidad |
 | `app` | Lo anterior, teclado, autenticación, copias y errores |
 | `health_landing`, `health_app` | El suyo y revisión profesional del contenido |
 
-Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Formulario, privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
+Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Aviso de privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
 
 El informe no demuestra que la carpeta analizada sea la del commit de `code`. `html.*` mira el archivo tal como está escrito y solo avisa: idioma y título ya los juzga el navegador. El informe lleva fecha, tarea y origen (`task`, `source`).
 
@@ -101,3 +101,17 @@ Forma parte del informe único cuando el objetivo indica `address`, la direcció
 | `seo.status` | Una respuesta guardada en `responses` no es 200; sin ellas, `unknown` |
 
 `seo.indexable` y `seo.canonical` son obligatorias en webs; las demás avisan. Un canónico que señala a otra página se marca siempre, aunque a veces sea intencionado. Pasar significa que nada lo impide, no que Google la vaya a indexar. No juzga la calidad del texto ni si los datos estructurados son ciertos.
+
+## Formulario y medición
+
+Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás.
+
+| Comprobación | Falla cuando |
+|---|---|
+| `cro.form_works` | Un campo o el botón no se pueden usar, no aparece el mensaje o un doble clic lo rompe |
+| `cro.error_messages` | Se acepta el formulario vacío o no se explica qué falta |
+| `analytics.event_once` | El evento no se cuenta una vez, también con doble clic, al abrir la página o sin envío válido |
+| `analytics.no_personal_data` | Un valor escrito aparece en un evento, en una dirección o en datos enviados a otro servidor |
+| `analytics.consent` | Antes de elegir, la página llama a otro servidor o guarda cookies o datos locales |
+
+Solo se leen los eventos de `dataLayer`. No detecta datos personales cifrados o transformados, no decide si una cookie era necesaria y no sustituye una revisión legal.

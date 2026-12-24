@@ -7,12 +7,15 @@ TARGET.json, with paths relative to it; only `project` and `profile` are compuls
     {"project": "demo", "profile": "landing", "task": "t-1", "source": "commit or folder it came from",
      "site": "folder", "page": "index.html", "max_bytes": 500000,
      "address": "https://example.test/", "responses": "responses.json", "private": ["/gracias.html"],
+     "form": {"fields": {"#email": "ana@example.test", "#terms": true}, "submit": "#send",
+              "success": "#thanks", "event": "generate_lead"},
      "headers": "headers.json", "code": "pr-quality.json",
      "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
 
 `address` is where the site will be public and turns on the SEO checks; it is never visited. `responses`
 holds saved answers, {"https://example.test/": {"status": 200, "headers": {}}}, and `private` the pages that
-must stay out of Google. `code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
+must stay out of Google. `form` is filled in with those invented values; inside it, `consent` can name the
+button that accepts cookies. `code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
 checked is `unknown`, so it never passes in silence. A failure is never offset by anything else.
 Exit code: 0 pass, 1 fail, 3 unknown, 2 refused.
 """
@@ -23,11 +26,12 @@ import json
 import sys
 from pathlib import Path
 
-from . import accessibility, browser, html_basics, http_headers, page_speed, quality_gate, quality_report, seo
+from . import accessibility, browser, conversion, html_basics, http_headers, page_speed, quality_gate, quality_report, seo
 
 _CODE = ("code.tests", "code.secrets", "code.diff_read", "code.review")
 _WEB = (*_CODE, *accessibility.IDS, "headers.hsts", "headers.nosniff", "headers.csp", "perf.lcp", "perf.cls",
-        "seo.indexable", "seo.canonical", "cro.form_works", "privacy.notice")
+        "seo.indexable", "seo.canonical", "cro.form_works", "analytics.no_personal_data",
+        "analytics.consent", "privacy.notice")
 _APP = (*_WEB, "a11y.keyboard", "sec.auth", "ops.backups", "ops.errors")
 # The least that must pass. What has no evaluator yet stays here: hiding the gap would be a false pass.
 PROFILES = {
@@ -39,8 +43,8 @@ PROFILES = {
 }
 # Only these accept a person's word. An automatic result can never be replaced by one.
 HUMAN = ("a11y.keyboard", "ux.task", "brand.identity", "content.sources", "content.professional_review",
-         "cro.form_works", "privacy.notice", "privacy.consent", "sec.auth", "ops.backups", "ops.errors")
-_KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "address", "responses", "private",
+         "privacy.notice", "privacy.consent", "sec.auth", "ops.backups", "ops.errors")
+_KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "address", "responses", "private", "form",
          "headers", "code", "human"}
 
 
@@ -62,11 +66,11 @@ def _text(value):
 def validate(target):
     if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
         raise ValueError("target_keys")
-    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human", "private"} if k in target):
+    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human", "private", "form"} if k in target):
         raise ValueError("target_texts")
     if target["profile"] not in PROFILES:
         raise ValueError("unknown_profile")
-    if "site" not in target and {"page", "max_bytes", "address"} & set(target):
+    if "site" not in target and {"page", "max_bytes", "address", "form"} & set(target):
         raise ValueError("page_without_site")
     if "address" in target:
         seo.address(target["address"])
@@ -78,6 +82,8 @@ def validate(target):
     size = target.get("max_bytes")
     if "max_bytes" in target and (type(size) is not int or size <= 0):
         raise ValueError("max_bytes")
+    if "form" in target:
+        conversion.validate(target["form"])
     human = target.get("human", {})
     if type(human) is not dict:
         raise ValueError("human")
@@ -108,17 +114,18 @@ def _responses(data):
     return data
 
 
-def _web(site, page, max_bytes, search=None):
+def _web(site, page, max_bytes, search=None, form=None):
     """Every browser evaluator over one browser; `search` holds the arguments of the SEO checks."""
     if page not in site:
         raise ValueError("page_not_in_site")
     try:
         with browser.Browser(site) as chrome:
             return (accessibility.examine(chrome, page), page_speed.measure(chrome, page, max_bytes),
-                    *([seo.examine(chrome, *search)] if search else []))
+                    *([seo.examine(chrome, *search)] if search else []),
+                    *([conversion.examine(chrome, page, form)] if form else []))
     except browser.Unavailable as error:
         return (accessibility.unavailable(error), page_speed.unavailable(error, max_bytes),
-                *([seo.unavailable(error)] if search else []))
+                *([seo.unavailable(error)] if search else []), *([conversion.unavailable(error)] if form else []))
 
 
 def gather(target, folder):
@@ -140,7 +147,7 @@ def gather(target, folder):
         if "address" in target:
             responses = _responses(_json(folder / target["responses"])) if "responses" in target else None
             search = (seo.address(target["address"]), responses, target.get("private", []))
-        a11y, speed, *rest = _web(site, page, target.get("max_bytes"), search)
+        a11y, speed, *rest = _web(site, page, target.get("max_bytes"), search, target.get("form"))
         for result in (a11y, speed, *rest):
             checks += result["checks"]
             extra["details"].update(result["details"])

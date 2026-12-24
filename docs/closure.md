@@ -11,6 +11,7 @@ Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en
 | Delegar en Claude Code y en Codex (#1, #2) | Operativo | PR #4 y #5; runs de despacho | Codex no se lanza solo |
 | Claude desarrolla desde un comentario de ChatGPT (#13, #15, #19) | Operativo | [51255798935](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51255798935), [51267912847](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51267912847) | exige armar el digest |
 | Varios proyectos con token de solo lectura (#22) | Operativo | run 51267912847 | congelado para v1 |
+| Ejecutor privado D1 (#35) | Operativo en un encargo sintético | `dvs-executor`, run 51528990363; [detalle](d1-ejecutor.md) | inicio, entrega y merge manuales; sin acreditar otros repos ni actualizaciones |
 | Revisión independiente de Codex (#3, #7) | Operativo | PR #25, #28, #30 | se pide por comentario |
 | Modificar archivos existentes (#26) | Operativo | [51280408572](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51280408572): 191 pruebas previas y 4 nuevas, PR #31 revisada por Codex y fusionada | hasta 2 archivos |
 | Selección de agente, modelo, esfuerzo y skills (#3, #11) | Operativo con un perfil; skills verificadas | runs con modelo servido igual al pedido; `tests/orchestrator/test_toolbox.py` | Haiku, Opus y `high` sin acreditar: bloquean. La selección no cambia el esfuerzo del dispatcher (`medium`) |

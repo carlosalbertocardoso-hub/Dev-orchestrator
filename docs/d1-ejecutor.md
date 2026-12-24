@@ -1,6 +1,6 @@
-# D1 — ejecutor privado (instalado según el propietario, sin ejecutar)
+# D1 — ejecutor privado (primera prueba sintética superada)
 
-**Estado 2026-12-24:** el propietario ha creado `dvs-executor` (privado) y ha autorizado preparar el código. El propietario declara haberlo instalado con sus credenciales, fijado en `030a793c1ba4b0360da57842410d74083d85fe8b`; ningún agente puede comprobarlo. **Nunca se ha ejecutado.** Prueba sintética preparada: `d1-funnel-1`, pendiente de autorización. El despacho por la issue #19 sigue suspendido. Instalación: [al final](#instalación-solo-el-propietario).
+**Estado 2026-12-24:** el propietario ha creado `dvs-executor` (privado) y ha autorizado preparar el código. El propietario declara haberlo instalado con sus credenciales, fijado en `030a793c1ba4b0360da57842410d74083d85fe8b`; los agentes no pueden ver ese repositorio. **Primera ejecución real correcta:** `d1-funnel-1`, run 51528990363, entregada por el propietario como `return.txt` (SHA-256 `6e40327ac5a047c1340d6537dd7d28a9722cbf0fc7ea09d0b1a0e42cbc1d8081`) y aceptada por `materialize` sin cambios. Es un solo encargo sintético: no autoriza otros ni otros repositorios. El despacho por la issue #19 sigue suspendido. Instalación: [al final](#instalación-solo-el-propietario).
 
 Fecha del diseño: 2026-12-24. Base: 71631c95f2a0a8906901c4027e2b387ed7dcdb23. No autoriza instalar ni reactivar dispatch. La ruta histórica de [dispatch](dispatch.md) queda suspendida. Reutilizar TaskSpec, manifest, preflight, ledger, dispatcher, verificador y materialize; no construir otro motor.
 
@@ -102,7 +102,8 @@ Un ID o digest reservado no se repite, aunque el run falle. No borrar las etique
 
 ## Sin acreditar
 
-- Ningún run real: descarga con la App, artefactos entre trabajos, arranque de Claude sin permisos en `GITHUB_TOKEN` y creación de etiquetas.
+- El run 51528990363 acredita, por el paquete recibido: descarga con la App, paso de artefactos, arranque de Claude sin permisos en `GITHUB_TOKEN`, aislamiento y retorno. Un intento anterior se detuvo en `prepare` por faltar `ORCH_APP_CLIENT_ID`, según el propietario.
+- Sin probar en real: rechazo de un segundo intento con el mismo ID, manifest alterado, retorno tras un fallo, actualización de archivos existentes y otros repositorios (Node).
 - `main` de `dvs-executor` no admite reglas de protección con el plan actual; la barrera es que nadie más tenga acceso.
 - El hash detecta un archivo dañado, pero no autentica por sí solo su origen: el propietario debe descargarlo del run.
 - El resultado de las pruebas se genera junto al código evaluado y puede falsearse; la revisión del diff sigue siendo obligatoria ([detalle](dispatch.md#aislamiento-de-la-verificación)).

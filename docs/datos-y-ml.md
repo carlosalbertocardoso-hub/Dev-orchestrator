@@ -116,4 +116,4 @@ Sin `--dry-run` necesita el token de Kaggle, que solo está en GitHub Actions. L
 - **No repite.** El nombre del notebook sale de su contenido exacto. Si ya existe, recoge el resultado; si no está claro, no lanza nada.
 - **Distingue errores.** 0 mismo resultado; 1 falló el experimento o salió distinto; 2 rechazado; 3 falló Kaggle.
 
-**Límite.** Probado con un cliente simulado que ejecuta de verdad el notebook generado, no con Kaggle. El primer lanzamiento real está pendiente. Los notebooks no se borran: son el registro que evita repetir.
+**Límite.** Probado con un cliente simulado que ejecuta de verdad el notebook generado, no con Kaggle. El primer lanzamiento real está pendiente: Actions, «Kaggle experiment», «Run workflow». Los notebooks no se borran: son el registro que evita repetir.

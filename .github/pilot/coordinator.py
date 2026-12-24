@@ -5,9 +5,11 @@
     python3 .github/pilot/coordinator.py status
     python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE] [--publish]
     python3 .github/pilot/coordinator.py repair TASK_ID --out FILE
+    python3 .github/pilot/coordinator.py enqueue MANIFEST.json
     python3 .github/pilot/coordinator.py capabilities [--stale-days 30]
 
-It never dispatches, arms or merges. `status` reads GitHub and records finished runs
+`enqueue` leaves a manifest in the queue of the private executor, which runs it alone if it is
+within the owner's automatic rules. It never dispatches, arms or merges. `status` reads GitHub and records finished runs
 in the ledger; `materialize` commits the verified files locally and only with
 `--publish` pushes that new branch and opens a draft PR.
 """
@@ -360,6 +362,30 @@ def recover_failed(records, rows, directory):
     return {"recovery": actions}
 
 
+# --- queue ------------------------------------------------------------------
+
+def enqueue(path, records, now=None, send=None):
+    """Check what the executor will check, then add one new file to the queue branch."""
+    import base64
+    import executor
+    now, path = now or datetime.datetime.now(datetime.timezone.utc), Path(path)
+    raw = path.read_bytes()
+    _, spec, manifest = executor.check_task(path.stem, sha256(raw).hexdigest(), str(path.parent), str(ROOT),
+                                            now, records)
+    executor.check_automatic(spec)
+    body = json.dumps({"message": f"Queue {spec.task_id}", "branch": executor.QUEUE,
+                       "content": base64.b64encode(raw).decode()})
+    command = ["gh", "api", "-X", "PUT", f"repos/{ledger.REPOSITORY}/contents/tasks/{spec.task_id}.json",
+               "--input", "-", "--silent"]
+    if send is None:
+        reply = subprocess.run(command, input=body, capture_output=True, text=True)
+        require(reply.returncode == 0, f"not_queued: {reply.stderr.strip()[:200]}")
+    else:
+        send(command, body)
+    return {"task_id": spec.task_id, "digest": sha256(raw).hexdigest(), "files": manifest["output_files"],
+            "next": f"result in {executor.QUEUE}:results/{spec.task_id}.txt; verified files in a draft PR"}
+
+
 # --- command line -----------------------------------------------------------
 
 def main(argv=None):
@@ -384,6 +410,7 @@ def main(argv=None):
     again = commands.add_parser("repair")
     again.add_argument("task_id")
     again.add_argument("--out", required=True)
+    commands.add_parser("enqueue").add_argument("manifest")
     args = parser.parse_args(argv)
     try:
         records = ledger.load(args.ledger)
@@ -400,6 +427,8 @@ def main(argv=None):
             directory = Path(args.out)
             directory.mkdir(parents=True, exist_ok=True)
             result = recover_failed(updated, rows, directory)
+        elif args.command == "enqueue":
+            result = enqueue(args.manifest, records)
         elif args.command == "materialize":
             record = next((r for r in records if r["task_id"] == args.task_id and r["state"] == "verified"), None)
             require(args.log or record, "no verified run recorded: run status first")

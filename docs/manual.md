@@ -22,6 +22,7 @@ python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out 
 python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
 python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --publish
 python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json
+python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # cola del ejecutor D1, ver d1-ejecutor.md
 python3 .github/pilot/coordinator.py capabilities --stale-days 30
 ```
 

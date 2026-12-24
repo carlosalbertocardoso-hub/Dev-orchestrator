@@ -1,0 +1,166 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"task\": \"t1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \" b \"}, {\"task\": \"t2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"a\"}, {\"task\": \"t3\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"unknown\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"b\"}]",
+        "name": "sum",
+        "stdout": [
+          "{\"cost_cents_total\": 24, \"failed\": 1, \"lessons\": [\"a\", \"b\"], \"pass_rate\": 0.5, \"passed\": 1, \"total\": 3, \"turns_total\": 9, \"unknown\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"task\": \"t1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": null, \"lesson\": \"\"}, {\"task\": \"t2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"\"}]",
+        "name": "missing",
+        "stdout": [
+          "\"cost_cents_total\": null",
+          "\"turns_total\": 6"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[]",
+        "name": "empty",
+        "stdout": [
+          "{\"cost_cents_total\": null, \"failed\": 0, \"lessons\": [], \"pass_rate\": null, \"passed\": 0, \"total\": 0, \"turns_total\": null, \"unknown\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task\": \"t1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"\"}, {\"task\": \"t1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"\"}]",
+        "name": "twice",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task\": \"t1\", \"sha\": \"SENTINEL-DO-NOT-ECHO\", \"outcome\": \"passed\", \"turns\": 3, \"cost_cents\": 8, \"lesson\": \"\"}]",
+        "name": "sha",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.experience",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/experience.py",
+    "tests/orchestrator/test_experience.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "experience.summarize(records) takes a list of dicts with exactly the keys task (non-blank string), sha (40 lowercase hex characters), outcome ('passed', 'failed' or 'unknown'), turns (int >= 0 or None), cost_cents (int >= 0 or None) and lesson (string); bools are refused",
+      "It raises ValueError for any other input, for a repeated pair of task and sha, and when orchestrator.redaction.has_secret(text), an existing function that returns a bool, is true for a task or a lesson",
+      "It returns a dict with exactly the keys total, passed, failed, unknown, pass_rate, turns_total, cost_cents_total, lessons",
+      "pass_rate is round(passed / (passed + failed), 4), or None when that sum is 0",
+      "turns_total and cost_cents_total are each the sum of that field, or None when the list is empty or any record has None in it",
+      "lessons is the sorted list of the different stripped non-blank lessons",
+      "python3 -m orchestrator.experience FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'experience refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.experience, and cover accepted and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/experience.py",
+      "tests/orchestrator/test_experience.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/r-experience-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Learning phase. Unknown is never zero and nothing secret is stored.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/experience.py, tests/orchestrator/test_experience.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add an offline summary of recorded work experiences for the learning loop",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "r-experience-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "r-experience-1"
+}

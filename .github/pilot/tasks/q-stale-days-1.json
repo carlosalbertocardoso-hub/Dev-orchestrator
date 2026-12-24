@@ -1,0 +1,112 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator.capabilities",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/capabilities.py": "96e94e6c46165a92d49d2b4e2b10bdc65e8c0d169d093f01f4874b4f15c87888"
+  },
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 102,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/capabilities.py",
+    "tests/orchestrator/test_capabilities_days.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "capabilities.stale(entries, today, days) raises ValueError when days is negative and behaves as before for zero and positive days",
+      "python3 -m orchestrator.capabilities --stale-days -1 exits with code 2 and an argparse error message, without a traceback; other uses of the command behave as before",
+      "Nothing else in orchestrator/capabilities.py changes",
+      "The new tests use unittest, import orchestrator.capabilities, and check negative, zero and positive days and the exit code of main(['--stale-days', '-1']), so they fail on the unchanged module"
+    ],
+    "allowed_paths": [
+      "orchestrator/capabilities.py",
+      "tests/orchestrator/test_capabilities_days.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26fbdf93583adc45c15a3cf211544429de879806",
+    "branch": "orch/q-stale-days-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "stale() silently accepts negative days today, so a typing mistake looks like a real report.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/capabilities.py, tests/orchestrator/test_capabilities_days.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Make the capability report refuse a negative number of days instead of listing everything as stale",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "q-stale-days-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "q-stale-days-1",
+  "update_files": {
+    "orchestrator/capabilities.py": "96e94e6c46165a92d49d2b4e2b10bdc65e8c0d169d093f01f4874b4f15c87888"
+  }
+}

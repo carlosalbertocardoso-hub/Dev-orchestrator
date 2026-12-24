@@ -1,0 +1,178 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": 40.5}",
+        "name": "full",
+        "stdout": [
+          "{\"margin_eur\": 59.5, \"missing\": [], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \" \", \"next_action\": {\"text\": \"\", \"owner\": \"o\", \"due\": \"2026-12-31\"}, \"cash_collected_eur\": null, \"cost_eur\": 40.5}",
+        "name": "unknown",
+        "stdout": [
+          "{\"margin_eur\": null, \"missing\": [\"cash_collected_eur\", \"goal\", \"next_action.text\"], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 0, \"cost_eur\": 0}",
+        "name": "zero",
+        "stdout": [
+          "\"missing\": []"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": -1}",
+        "name": "negative",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": NaN}",
+        "name": "nan",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}",
+        "name": "huge",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"phase\": \"SENTINEL-DO-NOT-ECHO\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": 40.5}",
+        "name": "phase",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.project_card",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/project_card.py",
+    "tests/orchestrator/test_project_card.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "project_card.validate(card) takes a dict with exactly the keys project (non-blank string), phase (discovery, validation, construction, launch, growth, maintenance or exit), status (active, paused or frozen), goal (string), next_action, cash_collected_eur and cost_eur",
+      "next_action is a dict with exactly the keys text (string), owner (string) and due (None or a real YYYY-MM-DD date)",
+      "Each money value is None or a finite int or float from 0 to 1000000000000; bools are refused; any other invalid input raises ValueError",
+      "It returns a dict with exactly the keys project, missing, margin_eur. missing is the sorted list of those among goal, next_action.text, next_action.owner, cash_collected_eur, cost_eur that are blank or None",
+      "margin_eur is round(cash_collected_eur - cost_eur, 2), or None when either is None",
+      "python3 -m orchestrator.project_card FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'project card refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.project_card, and cover accepted and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/project_card.py",
+      "tests/orchestrator/test_project_card.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/r-project-card-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Portfolio phase. Unknown is never zero.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/project_card.py, tests/orchestrator/test_project_card.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add an offline validation of one portfolio project card that shows unknown money as unknown",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "r-project-card-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "r-project-card-1"
+}

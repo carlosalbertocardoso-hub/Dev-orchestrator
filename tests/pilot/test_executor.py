@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT / ".github/pilot"), str(ROOT)]
 import coordinator  # noqa: E402
 import dispatch  # noqa: E402
 import executor  # noqa: E402
-from orchestrator import ledger  # noqa: E402
+from orchestrator import failures, ledger  # noqa: E402
 
 BASE = json.loads((ROOT / ".github/pilot/tasks/preflight-cli-1.json").read_bytes())
 TASK = "synthetic-1"
@@ -161,6 +161,30 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.queue(reserved=[f"refs/tags/attempt/{TASK}"])[0], None)
         self.assertEqual(self.queue(now=NOW + datetime.timedelta(days=6))[0], None)
 
+    def test_a_measurement_waits_for_the_real_work_and_says_what_it_is(self):
+        manifest = manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64})
+        manifest["measure"] = {"case": "toy", "variant": "a", "number": 1, "expect": "solved"}
+        manifest["task_id"] = manifest["spec"]["task_id"] = "m-1"
+
+        def write(**changes):
+            (self.tasks / "m-1.json").write_text(json.dumps({**manifest, **changes}))
+        write()
+        self.assertEqual(TASK, self.queue()[0])  # though its name comes first
+        real = [f"refs/tags/attempt/{TASK}"]
+        self.assertEqual("m-1", self.queue(reserved=real)[0])
+        measure = manifest["measure"]
+        for bad in ({**measure, "number": 0}, {**measure, "expect": "luck"}, {**measure, "case": "A b"},
+                    {**measure, "more": 1}, None):
+            write(measure=bad)
+            self.assertIn("Skipped m-1.json: measure", self.queue(reserved=real)[1])
+        write(may_object="yes")
+        self.assertIn("may_object", self.queue(reserved=real)[1])
+        manifest.pop("measure")
+        write()
+        self.assertIn("measure_id", self.queue(reserved=real)[1])
+        self.digest = self.write({**manifest_for("a" * 40, {}), "measure": measure})
+        self.refused("measure_id")
+
     def test_the_queue_only_takes_low_risk_work_on_this_repository(self):
         frozen = ROOT / ".github/pilot/tasks/ibf-lead-lines-1.json"  # valid, approved once, another project
         (self.tasks / f"{TASK}.json").unlink()
@@ -240,7 +264,7 @@ class JourneyTests(unittest.TestCase):
         raw = json.dumps(self.manifest).encode()
         tasks.mkdir()
         (tasks / f"{TASK}.json").write_bytes(raw)
-        self.tasks = tasks
+        self.tasks, self.task = tasks, TASK
         self.digest = dispatch.sha256(raw)
         (self.dir / "event.json").write_text(json.dumps(event(self.digest)))
         (self.dir / "refs").write_text("")
@@ -249,6 +273,18 @@ class JourneyTests(unittest.TestCase):
                         CLAUDE_OUTCOME="success", TASK_ID=TASK, TASK_DIGEST=self.digest,
                         GITHUB_EVENT_PATH=str(self.dir / "event.json"),
                         GITHUB_STEP_SUMMARY=str(self.dir / "summary"))
+
+    def measure(self, expect="solved", **changes):
+        """The same task, now only to measure it."""
+        self.task = "m-0123456789ab"
+        self.manifest.update(task_id=self.task, measure={"case": "toy", "variant": "a", "number": 1, "expect": expect},
+                             **changes)
+        self.manifest["spec"].update(task_id=self.task)
+        raw = json.dumps(self.manifest).encode()
+        (self.tasks / f"{self.task}.json").write_bytes(raw)
+        self.digest = dispatch.sha256(raw)
+        (self.dir / "event.json").write_text(json.dumps(event(self.digest, task_id=self.task)))
+        self.env.update(TASK_ID=self.task, TASK_DIGEST=self.digest)
 
     def step(self, name, *arguments, code=0, **env):
         """One step in its own process; returns its GITHUB_OUTPUT."""
@@ -260,10 +296,10 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual(reply.returncode, code, reply.stdout + reply.stderr)
         return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
-    def trace(self, code=CODE):
+    def trace(self, code=CODE, files=None):
         model, path = dispatch.MODEL, str(self.dir / "agent-view/tests/orchestrator/test_old.py")
-        files = [{"path": "orchestrator/toy.py", "content": code},
-                 {"path": "tests/orchestrator/test_toy.py", "content": TEST}]
+        files = files or [{"path": "orchestrator/toy.py", "content": code},
+                          {"path": "tests/orchestrator/test_toy.py", "content": TEST}]
         (self.dir / "claude-execution-output.json").write_text(json.dumps([
             {"type": "system", "subtype": "init", "model": model, "tools": ["Read", "StructuredOutput"],
              "mcp_servers": [], "permissionMode": "dontAsk", "apiKeySource": "none"},
@@ -311,6 +347,103 @@ class JourneyTests(unittest.TestCase):
                    "PILOT_VERIFICATION": self.verify(proposal), "PROPOSAL": proposal["proposal"]}
         self.step("package", self.trusted, self.dir / "return.txt", **records)
         return (self.dir / "return.txt").read_text(), records
+
+    def refused_answer(self, files, code):
+        """A task whose answer is not usable; `code` is how the steps after it must end."""
+        started = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
+        self.step("prepare", "repo", self.trusted)
+        self.trace(files=files)
+        found = self.step("evidence", self.trusted, code=code)
+        self.assertNotIn("proposal", found)
+        if not code:  # the next job starts, finds nothing to verify and ends well
+            self.assertEqual({}, self.step("verify", "repo", self.trusted, PROPOSAL="", PROPOSAL_SHA256=""))
+        self.step("package", self.trusted, self.dir / "return.txt", PILOT_EVENT=started,
+                  PILOT_EVIDENCE=found["evidence"], PROPOSAL="")
+        return (self.dir / "return.txt").read_text()
+
+    def only_receipt(self, text):
+        """Delivered with a queue at hand: the receipt is stored and nothing else happens."""
+        self.deliver_setup(self.dir / "remote.git", self.dir / "clone")
+        self.queue_of(self.dir / "remote.git", text)
+        refs, store = self.deliver()
+        self.assertEqual({"refs/heads/main", "refs/heads/dvs-queue"}, set(refs))
+        self.assertEqual({f"tasks/{self.task}.json", f"results/{self.task}.txt"}, set(self.queued()))
+        self.assertEqual((store / "receipt").read_text(), text)
+        self.assertFalse((store / "pull.json").exists())
+
+    def test_a_measurement_that_passes_leaves_a_receipt_and_no_pr(self):
+        self.measure()
+        text, _ = self.run_task()
+        self.assertEqual("verified", ledger.parse(text)["state"])
+        self.only_receipt(text)
+        with self.assertRaisesRegex(ValueError, "a_measurement_is_never_published"):
+            coordinator.materialize(self.task, self.repo, text, "main", tasks=self.tasks)
+
+    def test_a_measurement_that_fails_is_not_repaired(self):
+        self.measure()
+        text, _ = self.run_task(code="VALUE = 2\n")
+        self.assertEqual("failed", ledger.parse(text)["state"])
+        self.only_receipt(text)
+        with self.assertRaisesRegex(ValueError, "a_measurement_is_never_repaired"):
+            coordinator.repair(self.task, [], self.tasks)
+
+    def test_a_bad_answer_ends_a_measurement_well_and_a_real_task_badly(self):
+        bad = [{"path": "orchestrator/other.py", "content": CODE}]
+        self.assertEqual("failed", ledger.parse(self.refused_answer(bad, 1))["state"])
+        (self.dir / "return.txt").unlink()
+        shutil.rmtree(self.dir / "agent-view")
+        self.measure()
+        self.only_receipt(self.refused_answer(bad, 0))
+
+    def test_only_a_measurement_may_fail_its_checks_without_failing_the_job(self):
+        for measuring in (False, True):
+            if measuring:
+                self.measure()
+            for status, fails in (("failed", not measuring), ("blocked_no_isolation", True), ("passed", False)):
+                raw = dispatch.canonical({"orchestrator/toy.py": CODE, "tests/orchestrator/test_toy.py": TEST})
+                env = {**self.env, "PROPOSAL": base64.b64encode(raw).decode(), "PROPOSAL_SHA256": dispatch.sha256(raw)}
+                with self.subTest(measuring=measuring, status=status), patch.dict(os.environ, env), \
+                        patch.object(dispatch, "current_manifest", return_value=self.manifest), \
+                        patch.object(dispatch, "verify_files", return_value={"status": status}), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    if fails:
+                        with self.assertRaisesRegex(dispatch.Refused, status):
+                            dispatch.verify(str(self.repo), str(self.trusted))
+                    else:
+                        dispatch.verify(str(self.repo), str(self.trusted))
+
+    def test_a_task_that_contradicts_itself_stops_and_says_why(self):
+        said = "Criteria 1 and 2:\none asks for 1 and the other for 2 " + "x" * 700
+        answer = [{"path": dispatch.OBJECTION, "content": said}]
+        self.manifest[dispatch.OBJECT_KEY] = True
+        raw = json.dumps(self.manifest).encode()
+        (self.tasks / f"{TASK}.json").write_bytes(raw)
+        self.digest = dispatch.sha256(raw)
+        (self.dir / "event.json").write_text(json.dumps(event(self.digest)))
+        self.env.update(TASK_DIGEST=self.digest)
+        text = self.refused_answer(answer, 1)
+        self.assertIn(dispatch.OBJECTION, (self.dir / "prompt.md").read_text())
+        found = failures.classify(text, self.manifest)
+        self.assertEqual(("contradictory", failures.STOP), (found["cause"], found["action"]))
+        self.assertEqual(said[:dispatch.MAX_OBJECTION], failures.reports(text)[0]["contradiction"])
+        self.assertNotIn("one asks", json.dumps(found))  # what the model wrote drives nothing
+        self.deliver_setup(self.dir / "remote.git", self.dir / "clone")
+        self.queue_of(self.dir / "remote.git", text)
+        self.deliver()
+        self.assertNotIn(f"tasks/{TASK}-r1.json", self.queued())
+        self.assertEqual("contradictory", self.queued(f"decisions/{TASK}.json")["cause"])
+
+    def test_without_that_option_an_objection_is_an_ordinary_bad_answer(self):
+        text = self.refused_answer([{"path": dispatch.OBJECTION, "content": "It contradicts itself"}], 1)
+        self.assertNotIn(dispatch.OBJECTION, (self.dir / "prompt.md").read_text())
+        self.assertEqual("proposal_invalid", failures.classify(text, self.manifest)["cause"])
+        self.assertNotIn("contradicts", text)
+
+    def test_an_objection_with_a_key_keeps_the_receipt_and_loses_the_words(self):
+        self.measure("contradiction", **{dispatch.OBJECT_KEY: True})
+        text = self.refused_answer([{"path": dispatch.OBJECTION, "content": "ghp_" + "a" * 30}], 0)  # synthetic canary
+        self.assertIsNone(failures.reports(text)[0]["contradiction"])
+        self.assertEqual("contradictory", failures.classify(text)["cause"])
 
     def test_a_verified_task_returns_to_the_coordinator_unchanged(self):
         text, records = self.run_task()
@@ -416,6 +549,21 @@ class JourneyTests(unittest.TestCase):
         self.assertEqual([line.split(": ")[1] for line in out.getvalue().splitlines()],
                          ["base_not_in_main"] * 2 + ["context_mismatch"] * 2 + ["file_exists"])
 
+    def test_old_work_can_be_measured_again_after_it_was_merged(self):
+        merged = self.dir / "merged"
+        self.git("checkout", "-qb", "done")
+        (self.repo / "orchestrator/toy.py").write_text(CODE)
+        self.git("add", ".")
+        self.git("commit", "-qm", "the same task, merged")
+        subprocess.run(["git", "-C", str(merged), "fetch", "-q", "origin", "+done:refs/remotes/origin/main"], check=True)
+        with self.assertRaisesRegex(dispatch.Refused, "file_exists"):
+            executor.check_sources(self.manifest, str(merged))
+        self.measure()
+        executor.check_sources(self.manifest, str(merged))
+        self.manifest["context_files"] = {"tests/orchestrator/test_old.py": "b" * 64}
+        with self.assertRaisesRegex(dispatch.Refused, "context_mismatch"):
+            executor.check_sources(self.manifest, str(merged))
+
     def test_delivery_refuses_a_base_that_is_not_in_main(self):
         self.run_task()
         remote, clone = self.dir / "remote.git", self.dir / "clone"
@@ -474,8 +622,8 @@ class JourneyTests(unittest.TestCase):
         subprocess.run(["git", "clone", "-q", str(remote), str(work)], check=True)
         for command in (["checkout", "-q", "--orphan", "dvs-queue"], ["rm", "-rqf", "."]):
             subprocess.run(["git", "-C", str(work), *command], check=True)
-        for name, content in ((f"tasks/{TASK}.json", (self.tasks / f"{TASK}.json").read_text()),
-                              (f"results/{TASK}.txt", text)):
+        for name, content in ((f"tasks/{self.task}.json", (self.tasks / f"{self.task}.json").read_text()),
+                              (f"results/{self.task}.txt", text)):
             (work / name).parent.mkdir()
             (work / name).write_text(content)
         for command in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "q"],

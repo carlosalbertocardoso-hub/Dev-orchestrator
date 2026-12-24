@@ -26,6 +26,7 @@ CAUSES = {
     "too_large": (STOP, "el encargo no cabe en sus turnos: hay que dividirlo"),
     "base_broken": (STOP, "las pruebas ya fallaban antes del cambio"),
     "miscounted": (RECOUNT, "el encargo contaba mal las pruebas de partida"),
+    "contradictory": (STOP, "el programador dice que el encargo se contradice: hay que leerlo y reescribirlo"),
     "proposal_invalid": (REPAIR, "la respuesta no tenía la forma o el tamaño pedidos"),
     "old_tests_changed": (REPAIR, "el cambio rompe pruebas que ya existían"),
     "new_test_failed": (REPAIR, "fallan las pruebas nuevas"),
@@ -33,6 +34,8 @@ CAUSES = {
     "vacuous_tests": (REPAIR, "las pruebas nuevas pasan sin el cambio"),
     "external_case_failed": (REPAIR, "falla un caso externo: puede ser el código o el criterio"),
 }
+# Causes that judge the answer, not the machine: in a measurement they are a result.
+ANSWERED = {"contradictory", *(cause for cause, (action, _) in CAUSES.items() if action == REPAIR)}
 QUOTA = {"quota_unconfirmed", "extra_usage"}
 ENVIRONMENT = {"trace_invalid", "claude_step_failed", "init_unconfirmed", "no_successful_result", "model_not_exact",
                "permission_mode_unconfirmed", "mcp_unconfirmed", "tools_not_allowed", "read_out_of_scope",
@@ -74,7 +77,7 @@ def _before_verification(evidence, max_turns):
     if "turns_unconfirmed" in failures and failures <= CUT_SHORT and turns and max_turns and turns >= max_turns:
         return ["too_large"]
     if failures == {"proposal_invalid"}:
-        return ["proposal_invalid"]
+        return ["contradictory" if evidence.get("proposal_refused") == "contradiction_claimed" else "proposal_invalid"]
     return ["environment"] if failures & ENVIRONMENT else ["unknown"]
 
 

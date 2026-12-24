@@ -106,7 +106,8 @@ def check_sources(manifest, clone):
             dispatch.check_base(manifest, tree)
         finally:
             core.git(clone, "worktree", "remove", "--force", tree)
-    dispatch.check_current(manifest, clone, "origin/main")
+    if dispatch.MEASURE_KEY not in manifest:  # a measurement publishes nothing, so main may have moved
+        dispatch.check_current(manifest, clone, "origin/main")
 
 
 def from_queue(tasks, root, clone, now, recorded, reserved):
@@ -115,7 +116,8 @@ def from_queue(tasks, root, clone, now, recorded, reserved):
     if sum(ref.startswith(f"refs/tags/halt/{day}/") for ref in reserved) >= DAILY_FAILURES:
         print(f"Queue paused until tomorrow: {DAILY_FAILURES} failures today")
         return None
-    names = sorted(n for n in (os.listdir(tasks) if os.path.isdir(tasks) else ()) if n.endswith(".json"))
+    names = sorted((n for n in (os.listdir(tasks) if os.path.isdir(tasks) else ()) if n.endswith(".json")),
+                   key=lambda n: (dispatch.measured(n), n))  # real work first
     require(len(names) <= MAX_QUEUE, "queue_too_long")
     for name in names:
         try:
@@ -256,6 +258,9 @@ def deliver(root, clone, returned):
     record = ledger.parse(text)
     require((record["task_id"], record["digest"]) == (task_id, os.environ["TASK_DIGEST"]), "another_task")
     store(task_id, text)
+    if dispatch.MEASURE_KEY in manifest:
+        print(f"Measurement stored, no PR and no repair: state={record['state']}")
+        return
     if record["state"] != "verified" or repository != core.REPOSITORY:
         print(f"Receipt stored, no PR: state={record['state']}")
         if record["state"] != "verified" and repository == core.REPOSITORY:

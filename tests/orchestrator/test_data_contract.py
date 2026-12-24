@@ -53,6 +53,8 @@ class Connectors(unittest.TestCase):
         for name in ("evidence", "read_test", "verified_at"):
             self.refused("connector_without_evidence", **{name: None})
         self.refused("connector_unknown_capability", known={})
+        # Registered or not, a capability is named by an alias and never by free text.
+        self.refused("connector_unknown_capability", known={"Any text": {"status": "verified"}}, capability="Any text")
         self.refused("connector_ahead_of_capability", known={"cap": {"status": "blocked"}})
 
     def test_blockers(self):

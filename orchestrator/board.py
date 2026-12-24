@@ -47,6 +47,7 @@ NEXT = {  # state: (what follows, who does it)
     "LISTA": ("merge within the owner's conditions; ask first if the change is sensitive", "claude"),
     "FUSIONADA": (None, None),
     "DESCARTADA": (None, None),
+    "MEDIDA": (None, None),  # a run that only measures: never a PR nor a repair; see orchestrator.repeats
     "DESCONOCIDO": ("read GitHub or the receipt by hand", "claude"),
 }
 AFTER_FAILURE = {
@@ -145,7 +146,7 @@ def build(data):
         alerts.append({"id": f"{name}:{subject}" if subject else name, "severity": severity, "owner": owner,
                        "action": action, "since": stamp(since) if since else None})
 
-    for task_id in sorted(set(tasks) | set(results)):
+    for task_id in sorted(set(tasks) | set(results), key=lambda t: (dispatch.measured(t), t)):  # as the executor
         task, row = tasks.get(task_id), {"task_id": task_id, "reason": None, "flags": []}
         receipt = results.get(task_id)
         if receipt is None:
@@ -165,12 +166,16 @@ def build(data):
                 row.update(state="DESCONOCIDO", reason=str(error) if known else "receipt_unreadable")
             else:
                 row["run_id"] = record["run_id"]
-                if (task_id, record["run_id"]) not in recorded:
+                measured = dispatch.measured(task_id)
+                if (task_id, record["run_id"]) not in recorded and not measured:
                     row["flags"].append("SIN_ANOTAR")
-                if record["state"] == "verified":
+                found = (None if record["state"] == "verified"
+                         else failures.classify(receipt["text"], task and task["manifest"]))
+                if measured and (found is None or found["cause"] in failures.ANSWERED):
+                    row.update(state="MEDIDA", reason=found and found["cause"])
+                elif found is None:
                     row["state"], row["reason"] = delivered(row, data)
                 else:  # the receipt is written at the end: without a verdict the run is over too
-                    found = failures.classify(receipt["text"], task and task["manifest"])
                     row.update(state="FALLIDA", reason=found["cause"], diagnosis=found,
                                decision=data["decisions"].get(task_id))
                     if found["cause"] == "quota" and not (row["decision"] or {}).get("cleared"):

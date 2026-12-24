@@ -3,6 +3,7 @@
   "profile": "landing",
   "source": "docs/ejemplos/calidad/web",
   "site": "web",
+  "address": "https://ejemplo.test/",
   "max_bytes": 100000,
   "headers": "cabeceras.json"
 }

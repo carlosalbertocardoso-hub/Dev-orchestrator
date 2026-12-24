@@ -76,10 +76,28 @@ Ejecuta los controles que permita el objetivo y los juzga con su perfil. Los cam
 | Perfil | Obligatorio |
 |---|---|
 | `module` | Pruebas, secretos, diff leído, revisión |
-| `landing` | Lo anterior, accesibilidad, móvil, cabeceras, velocidad, indexación, formulario y aviso de privacidad |
+| `landing` | Lo anterior, accesibilidad, móvil, cabeceras, velocidad, indexación, canónica, formulario y aviso de privacidad |
 | `app` | Lo anterior, teclado, autenticación, copias y errores |
 | `health_landing`, `health_app` | El suyo y revisión profesional del contenido |
 
-Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Indexación, formulario, privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
+Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Formulario, privacidad, teclado, autenticación, copias, errores y revisión profesional todavía no tienen control automático: solo los puede declarar una persona, con nombre y fecha. Esa declaración no puede sustituir a un control automático. El programa no comprueba quién la escribe: un agente no debe firmar por nadie.
 
-El informe no demuestra que la carpeta analizada sea la del commit de `code`. `html.*` mira el archivo tal como está escrito y solo avisa: idioma y título ya los juzga el navegador. El informe lleva fecha, tarea y origen (`task`, `source`). Pendiente del encargo en cola: sitemap.
+El informe no demuestra que la carpeta analizada sea la del commit de `code`. `html.*` mira el archivo tal como está escrito y solo avisa: idioma y título ya los juzga el navegador. El informe lleva fecha, tarea y origen (`task`, `source`).
+
+## SEO técnico
+
+Forma parte del informe único cuando el objetivo indica `address`, la dirección pública prevista. Lee todas las páginas de la carpeta (hasta 50) después de ejecutar sus scripts. No visita esa dirección.
+
+| Comprobación | Falla cuando |
+|---|---|
+| `seo.indexable` | `noindex` o `robots.txt` ocultan una página a Google. Las de `private` deben llevar un `noindex` que Google pueda leer |
+| `seo.canonical` | Falta, hay varias o apunta a otra página, a una inexistente o a una oculta |
+| `seo.title`, `seo.description` | Faltan o se repiten entre páginas |
+| `seo.headings` | No hay `h1` |
+| `seo.links` | Un enlace interno lleva a un archivo que no existe |
+| `seo.structured_data` | El JSON-LD no es válido o no dice qué describe |
+| `seo.hreflang` | Los idiomas no se nombran entre sí |
+| `seo.sitemap` | No es válido, incluye páginas que no se indexan u olvida alguna |
+| `seo.status` | Una respuesta guardada en `responses` no es 200; sin ellas, `unknown` |
+
+`seo.indexable` y `seo.canonical` son obligatorias en webs; las demás avisan. Un canónico que señala a otra página se marca siempre, aunque a veces sea intencionado. Pasar significa que nada lo impide, no que Google la vaya a indexar. No juzga la calidad del texto ni si los datos estructurados son ciertos.

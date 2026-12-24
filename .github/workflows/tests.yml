@@ -20,10 +20,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Orchestrator
-        run: python3 -B -m unittest discover -s tests/orchestrator
-      - name: Dispatcher and sandbox
-        run: python3 -B -m unittest discover -s tests/pilot
+      - name: Both suites
+        run: python3 -B .github/run_tests.py
       - name: Capabilities due for a recheck
         run: |
           {
@@ -35,7 +33,7 @@ jobs:
   verdict:
     needs: unit
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim  # a third of the price; it only reads
     timeout-minutes: 5
     permissions:
       contents: read

@@ -59,3 +59,22 @@ Une el experimento, el embudo y el dinero en una recomendación: `continue`, `ch
 | Cobra con margen | Continuar; `may_grow` solo si no falta ningún dato y el canal funciona |
 
 **Los límites de `decision_criteria.json` son una propuesta sin aprobar** (margen mínimo 50 %, bajas máximas 10 % al mes con 20 meses de cliente observados, LTV/CAC mínimo 3, recuperación máxima 12 meses, vencido máximo 20 %). Los fija el propietario; mientras tanto, cada respuesta lleva `criteria_status: proposed`.
+
+## Cartera
+
+```bash
+python3 -m orchestrator.portfolio CARTERA.json
+```
+
+Revisa todos los proyectos y da avisos ordenados por urgencia, los cambios de cobros y costes desde la revisión anterior y dónde trabajar. Reutiliza `project_card` y `priority`.
+
+| Nivel | Avisos |
+|---|---|
+| `now` | Caída, seguridad o gasto inesperado |
+| `today` | Cobro fallido |
+| `stop` | Se cumple el criterio de salida |
+| `question` | 14 días sin actividad: continuar, pausar o cerrar |
+| `week` | Indicador fuera de límites con muestra suficiente, o acción vencida |
+| `gap` | Falta un dato; no es una alarma |
+
+Cada aviso tiene un identificador por episodio: con los anteriores en `seen`, solo los nuevos llevan `new`. Un proyecto en pausa o congelado no genera avisos de rutina, pero sí de daños, y su trabajo queda en `held` tenga la puntuación que tenga: solo el propietario lo reactiva. Propone un proyecto principal y otro en validación, con un único paso cada uno; ese reparto y los 14 días son una propuesta sin aprobar.

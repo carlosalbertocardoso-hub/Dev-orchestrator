@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
+START_TIMEOUT = 60  # a busy machine may need long to start Chrome; that says nothing about the page
 MAX_FILES, MAX_BYTES = 500, 50_000_000
 MOBILE = {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": True}
 DESKTOP = {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False}
@@ -127,7 +128,7 @@ class Browser:
         finally:
             os.close(read)
             os.close(write)
-        self.version = self.send("Browser.getVersion")["product"]
+        self.version = self.send("Browser.getVersion", timeout=START_TIMEOUT)["product"]
 
     def __exit__(self, *_):
         if self.process:
@@ -176,8 +177,8 @@ class Browser:
             raise Unavailable("browser_closed") from None
         return self.next_id
 
-    def send(self, method, params=None, session=None):
-        number, deadline = self._post(method, params or {}, session), time.monotonic() + self.timeout
+    def send(self, method, params=None, session=None, timeout=None):
+        number, deadline = self._post(method, params or {}, session), time.monotonic() + (timeout or self.timeout)
         while number not in self.replies:
             if not self._pump(deadline):
                 raise Unavailable("browser_timeout")

@@ -179,6 +179,14 @@ class BrowserTest(unittest.TestCase):
             result = a11y.examine(chrome, "/index.html")
         self.assertEqual({c["status"] for c in result["checks"]}, {"unknown"})
 
+    def test_a_slow_start_is_not_the_page_s_fault(self):
+        with tempfile.TemporaryDirectory() as folder:
+            slow = Path(folder, "slow-chrome")
+            slow.write_text(f'#!/bin/sh\nsleep 1.5\nexec "{browser.find()}" "$@"\n', encoding="utf-8")
+            slow.chmod(0o755)
+            with browser.Browser({}, executable=str(slow), timeout=1) as chrome:
+                self.assertIn("Chrome", chrome.version)
+
     def test_a_program_that_is_not_a_browser(self):
         with self.assertRaises(browser.Unavailable):
             with browser.Browser({}, executable="/bin/false", timeout=5):

@@ -4,7 +4,8 @@
 
 TARGET.json, with paths relative to it; only `project` and `profile` are compulsory:
 
-    {"project": "demo", "profile": "landing", "site": "folder", "page": "index.html", "max_bytes": 500000,
+    {"project": "demo", "profile": "landing", "task": "t-1", "source": "commit or folder it came from",
+     "site": "folder", "page": "index.html", "max_bytes": 500000,
      "headers": "headers.json", "code": "pr-quality.json",
      "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
 
@@ -19,7 +20,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import accessibility, browser, http_headers, page_speed, quality_gate
+from . import accessibility, browser, html_basics, http_headers, page_speed, quality_gate, quality_report
 
 _CODE = ("code.tests", "code.secrets", "code.diff_read", "code.review")
 _WEB = (*_CODE, *accessibility.IDS, "headers.hsts", "headers.nosniff", "headers.csp", "perf.lcp", "perf.cls",
@@ -36,7 +37,7 @@ PROFILES = {
 # Only these accept a person's word. An automatic result can never be replaced by one.
 HUMAN = ("a11y.keyboard", "ux.task", "brand.identity", "content.sources", "content.professional_review",
          "cro.form_works", "privacy.notice", "privacy.consent", "seo.indexable", "sec.auth", "ops.backups", "ops.errors")
-_KEYS = {"project", "profile", "site", "page", "max_bytes", "headers", "code", "human"}
+_KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "headers", "code", "human"}
 
 
 def _no_repeats(pairs):
@@ -57,7 +58,7 @@ def _text(value):
 def validate(target):
     if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
         raise ValueError("target_keys")
-    if not all(_text(target[k]) for k in ("project", "profile", "site", "page", "headers", "code") if k in target):
+    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human"} if k in target):
         raise ValueError("target_texts")
     if target["profile"] not in PROFILES:
         raise ValueError("unknown_profile")
@@ -76,6 +77,16 @@ def validate(target):
                 or entry["status"] not in ("pass", "fail"):
             raise ValueError("human_entry")
         datetime.date.fromisoformat(entry["date"])
+
+
+def _written(site, page):
+    """The page as it was written, before any script runs: what a simple crawler reads."""
+    if page not in site:
+        raise ValueError("page_not_in_site")
+    try:
+        return html_basics.check(site[page].decode("utf-8"))
+    except ValueError:  # another encoding, or too long to read with certainty
+        return [{**check, "status": "unknown"} for check in html_basics.check("")]
 
 
 def _web(site, page, max_bytes):
@@ -102,8 +113,9 @@ def gather(target, folder):
     if "headers" in target:
         checks += http_headers.check(_json(folder / target["headers"]))
     if "site" in target:
-        a11y, speed = _web(browser.read_site(folder / target["site"]),
-                           "/" + target.get("page", "index.html").lstrip("/"), target.get("max_bytes"))
+        site, page = browser.read_site(folder / target["site"]), "/" + target.get("page", "index.html").lstrip("/")
+        checks += _written(site, page)
+        a11y, speed = _web(site, page, target.get("max_bytes"))
         for result in (a11y, speed):
             checks += result["checks"]
             extra["details"].update(result["details"])
@@ -114,7 +126,7 @@ def gather(target, folder):
     return checks, extra
 
 
-def judge(target, checks, extra):
+def judge(target, checks, extra, now):
     """The profile decides what is compulsory; only the review may be waived, by the risk of the change."""
     wanted = PROFILES[target["profile"]]
     final = [{**c, "required": c["required"] if c["id"] == "code.review" else
@@ -123,14 +135,16 @@ def judge(target, checks, extra):
     absent = [i for i in wanted if i not in present]
     final += [{"id": i, "required": True, "status": "unknown"} for i in absent]
     final.sort(key=lambda c: c["id"])
-    return {"project": target["project"], "profile": target["profile"], "checks": final,
-            "result": quality_gate.verdict(final), "not_evaluated": sorted(absent), **extra}
+    record = quality_report.report({"project": target["project"], "task": target.get("task", "quality"),
+                                    "source": target.get("source", "not stated"), "checks": final}, now)
+    return {**record, "profile": target["profile"], "not_evaluated": sorted(absent), **extra}
 
 
-def evaluate(path):
+def evaluate(path, now=None):
     target = _json(path)
     validate(target)
-    return judge(target, *gather(target, Path(path).resolve().parent))
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return judge(target, *gather(target, Path(path).resolve().parent), now)
 
 
 _WORDS = {"pass": "✅ correcto", "fail": "❌ falla", "unknown": "❔ sin comprobar"}
@@ -140,7 +154,9 @@ def markdown(report):
     def plain(text):  # project text and page positions must not become formatting
         return "".join(c if c.isalnum() or c in " .,:>()-_%/" else " " for c in str(text))
     lines = [f"# Calidad de {plain(report['project'])}: {_WORDS[report['result']['verdict']]}", "",
-             f"Perfil `{report['profile']}`.", "", "| Comprobación | Resultado | Obligatoria | Detalle |", "|---|---|---|---|"]
+             f"Perfil `{report['profile']}`. Origen: {plain(report['source'])}. "
+             f"Fecha: {report['timestamp'][:16]} UTC.", "",
+             "| Comprobación | Resultado | Obligatoria | Detalle |", "|---|---|---|---|"]
     for check in sorted(report["checks"], key=lambda c: (not c["required"], ("fail", "unknown", "pass").index(c["status"]))):
         i = check["id"]
         note = "nadie lo ha comprobado" if i in report["not_evaluated"] else "; ".join(report["details"].get(i, [])[:3])

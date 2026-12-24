@@ -1,8 +1,9 @@
 """Steps of the private executor (D1). See docs/d1-ejecutor.md.
 
 Runs only from the workflow in executor/execute.yml, installed by the owner in a separate
-private repository. Adds a manual gate and a sanitized return package to dispatch.py; the
-manifest, preflight, evidence, isolation and publication checks are the existing ones.
+private repository. Adds a queue, a gate, a sanitized return package and the delivery of a
+draft PR to dispatch.py; the manifest, preflight, evidence, isolation and publication
+checks are the existing ones. Nothing here merges.
 """
 
 import base64
@@ -10,7 +11,9 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -19,55 +22,138 @@ import dispatch  # noqa: E402
 core, require, Refused = dispatch.core, dispatch.require, dispatch.Refused
 EXECUTOR = "carlosalbertocardoso-hub/dvs-executor"
 MAX_PACKAGE_BYTES = 256_000
+QUEUE = "dvs-queue"  # branch of the control repository: tasks/ID.json in, results/ID.txt out
+MAX_QUEUE = 500
+DAILY_TASKS, DAILY_FAILURES = 3, 2  # the reserve job of the workflow enforces the first one too
 OUTPUTS = {"PILOT_EVENT": "event", "PILOT_EVIDENCE": "evidence", "PILOT_VERIFICATION": "verification"}
 
 
 def check_start(event, env):
-    """Only the owner, by hand, on main, first attempt, with the quota declared as checked."""
-    require(env.get("GITHUB_EVENT_NAME") == "workflow_dispatch", "event")
+    """The owner by hand, or the owner's schedule. Returns (task, digest), or None for the queue."""
+    name = env.get("GITHUB_EVENT_NAME")
+    require(name in ("workflow_dispatch", "schedule"), "event")
     require(env.get("GITHUB_REF") == "refs/heads/main", "ref")
     require(env.get("GITHUB_RUN_ATTEMPT") == "1", "rerun")
-    require(env.get("GITHUB_REPOSITORY") == EXECUTOR
-            and core.mapping(event.get("repository")).get("full_name") == EXECUTOR, "repository")
+    require(env.get("GITHUB_REPOSITORY") == EXECUTOR, "repository")
+    if name == "schedule":  # the variable is the owner's switch and standing quota declaration
+        require(env.get("AUTO_ENABLED") == "true", "auto_disabled")
+        return None
+    require(core.mapping(event.get("repository")).get("full_name") == EXECUTOR, "repository")
     require(core.mapping(event.get("repository")).get("private") is True, "executor_not_private")
     require(core.mapping(event.get("sender")).get("id") == core.OWNER_ID, "sender")
     inputs = core.mapping(event.get("inputs"))
-    require(set(inputs) == {"task_id", "digest", "quota_checked"}, "inputs")
+    require({"quota_checked"} <= set(inputs) <= {"task_id", "digest", "quota_checked"}, "inputs")
     require(inputs["quota_checked"] in (True, "true"), "quota_unknown")
-    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", str(inputs["task_id"])), "task_id")
-    require(re.fullmatch(r"[0-9a-f]{64}", str(inputs["digest"])), "digest")
-    return inputs["task_id"], inputs["digest"]
+    task_id, digest = inputs.get("task_id") or "", inputs.get("digest") or ""
+    if not task_id and not digest:
+        return None
+    require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", str(task_id)), "task_id")
+    require(re.fullmatch(r"[0-9a-f]{64}", str(digest)), "digest")
+    return task_id, digest
 
 
-def check_gate(event, env, tasks, root, now, recorded=()):
-    task_id, digest = check_start(event, env)
-    require(not os.path.islink(os.path.join(tasks, task_id + ".json")), "unknown_task")
+def check_task(task_id, digest, tasks, root, now, recorded=(), reserved=()):
+    path = os.path.join(tasks, task_id + ".json")
+    require(os.path.isfile(path) and not os.path.islink(path), "unknown_task")
     manifest = dispatch.load_manifest(tasks, task_id, digest)
     expires = dispatch.expiry(manifest)
     require(now < expires, "expired")
     require(expires <= now + datetime.timedelta(days=14), "expiry_too_long")
     # Attempts of the old route have no reservation in this repository.
-    require(not any(r["task_id"] == task_id or r["digest"] == digest for r in recorded), "already_attempted")
+    require(not any(r["task_id"] == task_id or r["digest"] == digest for r in recorded)
+            and not {f"refs/tags/attempt/{task_id}", f"refs/tags/digest/{digest}"} & set(reserved),
+            "already_attempted")
     spec, compiled = dispatch.preflight(manifest, root)
     return {"pilot_id": task_id, "digest": digest, "base_sha": spec.base_sha, "comment_id": None,
-            "executor": EXECUTOR, "sender_id": core.OWNER_ID, "fingerprint": compiled.fingerprint,
-            "model_requested": dispatch.MODEL, "effort_requested": dispatch.EFFORT}, spec, manifest
+            "executor": EXECUTOR, "repository": spec.repository, "sender_id": core.OWNER_ID,
+            "fingerprint": compiled.fingerprint, "model_requested": dispatch.MODEL,
+            "effort_requested": dispatch.EFFORT}, spec, manifest
 
 
-def gate(tasks, root):
-    """Validate before any quota is spent, and keep the approved manifest with the trusted code."""
+def check_automatic(spec):
+    """What the owner allows without approving each task: this repository and low risk only."""
+    require(spec.repository == core.REPOSITORY, "auto_other_repository")
+    require(spec.risk == "low" and spec.complexity in ("low", "medium") and spec.reversibility == "reversible"
+            and spec.impact in ("low", "local"), "auto_risk")
+
+
+def check_in_main(clone, commit):
+    """A PR shows everything since its base left main, so the base itself must already be there."""
+    known = subprocess.run(["git", "-C", clone, "merge-base", "--is-ancestor", commit, "origin/main"],
+                           capture_output=True)
+    require(known.returncode == 0, "base_not_in_main")
+
+
+def check_sources(manifest, clone):
+    """Everything the later steps read from the repository, so a chosen task cannot fail on it."""
+    base = manifest["spec"]["base_sha"]
+    check_in_main(clone, base)
+    with tempfile.TemporaryDirectory() as parent:
+        tree = os.path.join(os.path.realpath(parent), "base")
+        core.git(clone, "worktree", "add", "--quiet", "--detach", tree, base)
+        try:
+            for name, digest in manifest["context_files"].items():
+                path = os.path.join(tree, name)
+                require(dispatch.inside(tree, name) and os.path.isfile(path)
+                        and core.git(tree, "ls-files", "--stage", "--", name).startswith("100644 ")
+                        and core.sha256(path) == digest, "context_mismatch")
+            dispatch.check_base(manifest, tree)
+        finally:
+            core.git(clone, "worktree", "remove", "--force", tree)
+    dispatch.check_current(manifest, clone, "origin/main")
+
+
+def from_queue(tasks, root, clone, now, recorded, reserved):
+    """The first valid task. A bad entry is reported and skipped, so it cannot block the others."""
+    day = now.strftime("%Y-%m-%d")
+    for kind, limit in (("day", DAILY_TASKS), ("halt", DAILY_FAILURES)):
+        if sum(ref.startswith(f"refs/tags/{kind}/{day}/") for ref in reserved) >= limit:
+            print(f"Queue paused until tomorrow: {limit} {'tasks' if kind == 'day' else 'failures'} today")
+            return None
+    names = sorted(n for n in (os.listdir(tasks) if os.path.isdir(tasks) else ()) if n.endswith(".json"))
+    require(len(names) <= MAX_QUEUE, "queue_too_long")
+    for name in names:
+        try:
+            path = os.path.join(tasks, name)
+            require(re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}\.json", name) and os.path.isfile(path)
+                    and not os.path.islink(path), "file")
+            with open(path, "rb") as handle:
+                digest = dispatch.sha256(handle.read())
+            found = check_task(name[:-5], digest, tasks, root, now, recorded, reserved)
+            check_automatic(found[1])
+            check_sources(found[2], clone)
+            return found
+        except Exception as error:  # data written by agents: whatever is wrong, it is only skipped
+            reason = str(error) if isinstance(error, Refused) else type(error).__name__
+            print(f"Skipped {name if re.fullmatch(r'[a-z0-9.-]+', name) else 'an entry'}: {reason}")
+    return None
+
+
+def gate(tasks, root, clone, refs):
+    """Validate before any quota is spent, and keep the chosen manifest with the trusted code."""
     sys.path.insert(0, root)
     from orchestrator import ledger
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
         event = json.load(handle)
-    now = datetime.datetime.now(datetime.timezone.utc)
-    identity, spec, manifest = check_gate(event, os.environ, tasks, root, now, ledger.load())
+    with open(refs, encoding="utf-8") as handle:
+        reserved = handle.read().split()
+    now, recorded = datetime.datetime.now(datetime.timezone.utc), ledger.load()
+    asked = check_start(event, os.environ)
+    found = (check_task(*asked, tasks, root, now, recorded, reserved) if asked
+             else from_queue(tasks, root, clone, now, recorded, reserved))
+    if found is None:
+        print("Nothing to run")
+        return
+    identity, spec, manifest = found
+    if asked and spec.repository == core.REPOSITORY:
+        check_sources(manifest, clone)
     with open(os.path.join(tasks, manifest["task_id"] + ".json"), "rb") as handle:
         raw = handle.read()
     require(dispatch.sha256(raw) == identity["digest"], "digest")
     with open(os.path.join(HERE, "tasks", manifest["task_id"] + ".json"), "wb") as handle:
         handle.write(raw)
-    for name, value in (("base_sha", spec.base_sha), ("max_turns", spec.max_turns),
+    for name, value in (("task_id", manifest["task_id"]), ("digest", identity["digest"]),
+                        ("base_sha", spec.base_sha), ("max_turns", spec.max_turns),
                         ("repository", spec.repository), ("repo_name", spec.repository.split("/")[1])):
         core.output(name, value)
     core.report("PILOT_EVENT", dict(identity, run_id=int(os.environ["GITHUB_RUN_ID"]),
@@ -117,17 +203,49 @@ def package(root, target):
                                 datetime.datetime.now(datetime.timezone.utc))
     with open(target, "x", encoding="utf-8") as handle:
         handle.write(text)
-    # Not a PILOT_ record: the owner compares this hash after downloading the file.
+    core.output("return_sha256", dispatch.sha256(text.encode()))
     print(f"Return package: state={state} sha256={dispatch.sha256(text.encode())}")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
         handle.write(f"Return package: `{state}`, SHA-256 `{dispatch.sha256(text.encode())}`\n")
+
+
+def store(task_id, text):
+    """Leave the receipt in the queue branch. An existing one is never replaced."""
+    body = json.dumps({"message": f"Result of {task_id}", "branch": QUEUE,
+                       "content": base64.b64encode(text.encode()).decode()})
+    reply = subprocess.run(["gh", "api", "-X", "PUT", f"repos/{core.REPOSITORY}/contents/results/{task_id}.txt",
+                            "--input", "-", "--silent"], input=body, capture_output=True, text=True)
+    require(reply.returncode == 0, "result_not_stored")
+
+
+def deliver(root, clone, returned):
+    """Store the receipt; for verified files, push orch/ID and open its draft PR. Never merges."""
+    sys.path.insert(0, root)
+    import coordinator
+    from orchestrator import ledger
+    manifest = dispatch.current_manifest()
+    task_id, repository = manifest["task_id"], manifest["spec"]["repository"]
+    with open(returned, encoding="utf-8") as handle:
+        text = handle.read()
+    require(dispatch.sha256(text.encode()) == os.environ["RETURN_SHA256"], "return_digest")
+    record = ledger.parse(text)
+    require((record["task_id"], record["digest"]) == (task_id, os.environ["TASK_DIGEST"]), "another_task")
+    store(task_id, text)
+    if record["state"] != "verified" or repository != core.REPOSITORY:
+        print(f"Receipt stored, no PR: state={record['state']}")
+        return
+    check_in_main(clone, manifest["spec"]["base_sha"])
+    result = coordinator.materialize(task_id, clone, text, "origin/main", tasks=os.path.join(HERE, "tasks"),
+                                     resume_remote=True)
+    result = coordinator.publish(result, task_id, clone, manifest, "main", coordinator.run_command)
+    print(f"Draft PR: {result['pr']}")
 
 
 if __name__ == "__main__":
     keep_reports()
     try:
         {"gate": gate, "prepare": dispatch.prepare, "evidence": dispatch.evidence, "verify": dispatch.verify,
-         "package": package}[sys.argv[1]](*sys.argv[2:])
+         "package": package, "deliver": deliver}[sys.argv[1]](*sys.argv[2:])
     except (Refused, ValueError) as error:
         print(f"::error::Executor refused: {error}")
         sys.exit(1)

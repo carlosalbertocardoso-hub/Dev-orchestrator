@@ -67,10 +67,11 @@ class GateTests(unittest.TestCase):
         (self.tasks / f"{TASK}.json").write_bytes(raw)
         return dispatch.sha256(raw)
 
-    def gate(self, change=None, env=None, now=NOW, recorded=(), digest=None):
+    def gate(self, change=None, env=None, now=NOW, recorded=(), digest=None, reserved=()):
         data = event(digest or self.digest)
         (change or (lambda d: None))(data)
-        return executor.check_gate(data, dict(ENV, **(env or {})), str(self.tasks), str(ROOT), now, recorded)
+        task = executor.check_start(data, dict(ENV, **(env or {})))
+        return executor.check_task(*task, str(self.tasks), str(ROOT), now, recorded, reserved)
 
     def refused(self, reason, **arguments):
         with self.subTest(reason=reason, arguments=str(arguments)), self.assertRaises(dispatch.Refused) as caught:
@@ -101,6 +102,8 @@ class GateTests(unittest.TestCase):
         self.refused("expiry_too_long", now=NOW - datetime.timedelta(days=10))
         self.refused("already_attempted", recorded=[{"task_id": TASK, "digest": "f" * 64}])
         self.refused("already_attempted", recorded=[{"task_id": "old", "digest": self.digest}])
+        self.refused("already_attempted", reserved=[f"refs/tags/attempt/{TASK}"])
+        self.refused("already_attempted", reserved=[f"refs/tags/digest/{self.digest}"])
 
     def test_altered_manifests_and_protected_paths_are_refused(self):
         path = self.tasks / f"{TASK}.json"
@@ -115,6 +118,88 @@ class GateTests(unittest.TestCase):
         path.rename(self.tasks / "real")
         path.symlink_to(self.tasks / "real")
         self.refused("unknown_task")
+
+
+    def queue(self, reserved=(), now=NOW, recorded=()):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            # The repository checks have their own tests below, on a real clone.
+            with patch.object(executor, "check_sources"):
+                found = executor.from_queue(str(self.tasks), str(ROOT), "unused", now, recorded, reserved)
+        return found and found[0]["pilot_id"], out.getvalue()
+
+    def test_the_schedule_needs_the_owners_switch(self):
+        env = dict(ENV, GITHUB_EVENT_NAME="schedule")
+        with self.assertRaisesRegex(dispatch.Refused, "auto_disabled"):
+            executor.check_start({}, env)
+        self.assertIsNone(executor.check_start({}, dict(env, AUTO_ENABLED="true")))
+        by_hand = event("", task_id="")
+        self.assertIsNone(executor.check_start(by_hand, ENV))
+        by_hand["inputs"]["digest"] = self.digest  # half an answer is not "the next one"
+        with self.assertRaisesRegex(dispatch.Refused, "task_id"):
+            executor.check_start(by_hand, ENV)
+
+    def test_the_queue_runs_the_first_valid_task_and_skips_the_rest(self):
+        (self.tasks / "a-broken.json").write_text("{")
+        (self.tasks / "b-::error.json").write_text("{}")
+        (self.tasks / "c-link.json").symlink_to(self.tasks / f"{TASK}.json")
+        (self.tasks / "d-list.json").write_text("[]")
+        found, log = self.queue()
+        self.assertEqual(found, TASK)
+        self.assertNotIn("::error", log)
+        self.assertEqual(self.queue(reserved=[f"refs/tags/attempt/{TASK}"])[0], None)
+        self.assertEqual(self.queue(now=NOW + datetime.timedelta(days=6))[0], None)
+
+    def test_the_queue_only_takes_low_risk_work_on_this_repository(self):
+        frozen = ROOT / ".github/pilot/tasks/ibf-lead-lines-1.json"  # valid, approved once, another project
+        (self.tasks / f"{TASK}.json").unlink()
+        shutil.copy(frozen, self.tasks)
+        found, log = self.queue()
+        self.assertIsNone(found)
+        self.assertIn("auto_other_repository", log)
+        for change in ({"risk": "medium"}, {"complexity": "high"}, {"reversibility": "irreversible"}):
+            manifest = manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64})
+            manifest["spec"].update(change)
+            self.write(manifest)
+            with self.subTest(change=change):
+                self.assertIsNone(self.queue()[0])
+
+    def test_the_daily_limits_pause_the_queue(self):
+        def refs(kind, day, count):
+            return [f"refs/tags/{kind}/{day}/{n}" for n in range(count)]
+
+        self.assertEqual(self.queue(refs("day", "2026-12-24", 2) + refs("halt", "2026-12-24", 1))[0], TASK)
+        self.assertIsNone(self.queue(refs("day", "2026-12-24", 3))[0])
+        self.assertIsNone(self.queue(refs("halt", "2026-12-24", 2))[0])
+        self.assertEqual(self.queue(refs("day", "2026-12-23", 3) + refs("halt", "2026-12-23", 2))[0], TASK)
+
+
+FAKE_GH = '''#!/usr/bin/env python3
+"""Enough of GitHub for one delivery: contents, pulls and comments kept in a folder."""
+import base64, json, os, subprocess, sys
+store, args = os.environ["FAKE_GITHUB"], sys.argv[2:]
+fields = dict(a.split("=", 1) for a in args if "=" in a and "?" not in a)
+path = next(a for a in args if a.startswith("repos/"))
+name = os.path.join(store, "pull.json")
+with open(os.path.join(store, "calls"), "a") as log:
+    log.write(path + "\\n")
+if "/contents/" in path:
+    body = json.load(sys.stdin)
+    with open(os.path.join(store, "receipt"), "x") as out:
+        out.write(base64.b64decode(body["content"]).decode())
+elif path.endswith("/pulls"):
+    head = subprocess.check_output(["git", "-C", os.environ["FAKE_REMOTE"], "rev-parse", fields["head"]], text=True)
+    repo = {"full_name": path[6:-6]}
+    pull = {"number": 9, "html_url": "https://github.com/x/pull/9", "state": "open", "draft": fields["draft"] == "true",
+            "head": {"sha": head.strip(), "ref": fields["head"], "repo": repo},
+            "base": {"ref": fields["base"], "repo": repo}}
+    json.dump(pull, open(name, "w"))
+    print(json.dumps(pull))
+elif "/pulls?" in path:
+    print("[" + open(name).read() + "]" if os.path.exists(name) else "[]")
+elif "?" in path:
+    print("[]")
+'''
 
 
 class JourneyTests(unittest.TestCase):
@@ -135,6 +220,7 @@ class JourneyTests(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("add", ".")
         self.git("commit", "-qm", "base")
+        subprocess.run(["git", "clone", "-q", str(self.repo), str(self.dir / "merged")], check=True)
         ignore = shutil.ignore_patterns("__pycache__")
         shutil.copytree(ROOT / ".github", self.trusted / ".github", ignore=ignore)
         shutil.copytree(ROOT / "orchestrator", self.trusted / "orchestrator", ignore=ignore)
@@ -144,8 +230,10 @@ class JourneyTests(unittest.TestCase):
         raw = json.dumps(self.manifest).encode()
         tasks.mkdir()
         (tasks / f"{TASK}.json").write_bytes(raw)
+        self.tasks = tasks
         self.digest = dispatch.sha256(raw)
         (self.dir / "event.json").write_text(json.dumps(event(self.digest)))
+        (self.dir / "refs").write_text("")
         self.env = dict(ENV, PATH=os.environ["PATH"], RUNNER_TEMP=str(self.dir), GITHUB_RUN_ID="77",
                         GITHUB_SHA="e" * 40, CONTROL_SHA="c" * 40, MODEL=dispatch.MODEL, EFFORT=dispatch.EFFORT,
                         CLAUDE_OUTCOME="success", TASK_ID=TASK, TASK_DIGEST=self.digest,
@@ -205,7 +293,7 @@ class JourneyTests(unittest.TestCase):
         return dict(line.split("=", 1) for line in output.read_text().splitlines())["verification"]
 
     def run_task(self, code=CODE):
-        self.event = self.step("gate", "proposed", self.trusted)["event"]
+        self.event = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
         self.step("prepare", "repo", self.trusted)
         self.trace(code)
         proposal = self.step("evidence", self.trusted)
@@ -242,13 +330,132 @@ class JourneyTests(unittest.TestCase):
         leak = dict(json.loads(records["PILOT_EVIDENCE"]), note="ghp_" + "a" * 30)  # synthetic canary
         refused({}, PILOT_EVIDENCE=json.dumps(leak))
 
+    def deliver_setup(self, remote, clone):
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.repo), str(remote)], check=True)
+        subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True)
+        (self.dir / "github").mkdir()
+        (self.dir / "bin").mkdir()
+        (self.dir / "bin/gh").write_text(FAKE_GH)
+        (self.dir / "bin/gh").chmod(0o755)
+
+    def deliver(self, code=0, **env):
+        """The deliver step against a local bare remote and a fake gh."""
+        remote, clone, store = self.dir / "remote.git", self.dir / "clone", self.dir / "github"
+        if not remote.exists():
+            self.deliver_setup(remote, clone)
+        text = (self.dir / "return.txt").read_bytes()
+        names = {f"GIT_{who}_{what}": "t@example.invalid" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
+        self.step("deliver", self.trusted, clone, self.dir / "return.txt", code=code, FAKE_GITHUB=str(store),
+                  FAKE_REMOTE=str(remote), PATH=f"{self.dir / 'bin'}:{os.environ['PATH']}",
+                  **{"RETURN_SHA256": dispatch.sha256(text), **names, **env})
+        refs = subprocess.check_output(["git", "-C", str(remote), "for-each-ref", "--format=%(refname) %(objectname)"],
+                                       text=True)
+        return dict(line.split() for line in refs.splitlines()), store
+
+    def test_a_verified_task_becomes_a_draft_pr_and_main_does_not_move(self):
+        self.run_task()
+        base = self.git("rev-parse", "HEAD")
+        refs, store = self.deliver()
+        self.assertEqual(refs["refs/heads/main"], base)
+        self.assertEqual(set(refs), {"refs/heads/main", f"refs/heads/orch/{TASK}"})
+        pull = json.loads((store / "pull.json").read_text())
+        self.assertEqual((pull["draft"], pull["base"]["ref"]), (True, "main"))
+        self.assertEqual((store / "receipt").read_text(), (self.dir / "return.txt").read_text())
+        self.assertNotIn("merge", (store / "calls").read_text())
+        self.deliver(code=1)  # a stored receipt is never replaced
+
+    def test_an_altered_package_is_not_delivered(self):
+        self.run_task()
+        refs, store = self.deliver(code=1, RETURN_SHA256="0" * 64)
+        self.assertEqual((list(refs), (store / "calls").exists()), (["refs/heads/main"], False))
+
+    def unmerged(self):
+        """A commit with a third, unverified file that is on a branch but not on main."""
+        self.git("checkout", "-q", "-b", "side")
+        (self.repo / "orchestrator/extra.py").write_text("EXTRA = 1\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "not reviewed")
+        commit = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "main")
+        subprocess.run(["git", "-C", str(self.dir / "merged"), "fetch", "-q"], check=True)
+        return commit
+
+    def test_the_queue_skips_tasks_that_do_not_match_the_repository(self):
+        good, context = self.manifest, dict(self.manifest["context_files"])
+        bad = {"a-unmerged": {"base": self.unmerged()}, "b-unknown": {"base": "a" * 40},
+               "c-context": {"context": {p: "b" * 64 for p in context}},
+               "d-missing": {"context": {"orchestrator/none.py": "b" * 64}},
+               "e-exists": {"output": "orchestrator/__init__.py"}}
+        for name, change in bad.items():
+            manifest = copy.deepcopy(good)
+            manifest["task_id"] = manifest["spec"]["task_id"] = name
+            manifest["spec"]["base_sha"] = change.get("base", good["spec"]["base_sha"])
+            manifest["context_files"] = change.get("context", context)
+            if "output" in change:
+                manifest["output_files"][0] = change["output"]
+                manifest["spec"]["allowed_paths"] = manifest["output_files"]
+            (self.tasks / f"{name}.json").write_text(json.dumps(manifest))
+        (self.dir / "event.json").write_text("{}")
+        found = self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
+                          AUTO_ENABLED="true")
+        self.assertEqual(found["task_id"], TASK)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            executor.from_queue(str(self.tasks), str(ROOT), str(self.dir / "merged"),
+                                datetime.datetime.now(datetime.timezone.utc), [], [])
+        self.assertEqual([line.split(": ")[1] for line in out.getvalue().splitlines()],
+                         ["base_not_in_main"] * 2 + ["context_mismatch"] * 2 + ["file_exists"])
+
+    def test_delivery_refuses_a_base_that_is_not_in_main(self):
+        self.run_task()
+        remote, clone = self.dir / "remote.git", self.dir / "clone"
+        self.deliver_setup(remote, clone)
+        orphan = subprocess.check_output(["git", "-C", str(remote), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                          "commit-tree", "main^{tree}", "-m", "rewritten"], text=True).strip()
+        subprocess.run(["git", "-C", str(remote), "update-ref", "refs/heads/main", orphan], check=True)
+        subprocess.run(["git", "-C", str(clone), "fetch", "-q"], check=True)
+        refs, store = self.deliver(code=1)
+        self.assertEqual((list(refs), (store / "pull.json").exists()), (["refs/heads/main"], False))
+
+    def test_enqueue_adds_one_valid_file_and_nothing_else(self):
+        remote, clone = self.dir / "remote.git", self.dir / "clone"
+        self.deliver_setup(remote, clone)
+        for command in (["branch", "dvs-queue", "main"], ["config", "user.name", "t"], ["config", "user.email", "t@example.invalid"]):
+            subprocess.run(["git", "-C", str(remote), *command], check=True)
+            subprocess.run(["git", "-C", str(clone), *command], check=True)
+
+        def queued():
+            return subprocess.check_output(["git", "-C", str(remote), "ls-tree", "-r", "--name-only", "dvs-queue"],
+                                           text=True).split()
+
+        before, path = queued(), self.tasks / f"{TASK}.json"
+        coordinator.enqueue(path, [], clone=clone)
+        self.assertEqual(sorted(queued()), sorted(before + [f"tasks/{TASK}.json"]))
+        self.assertEqual(subprocess.check_output(["git", "-C", str(remote), "show", f"dvs-queue:tasks/{TASK}.json"]),
+                         path.read_bytes())
+        self.assertEqual(subprocess.check_output(["git", "-C", str(clone), "status", "--porcelain"]), b"")
+        with self.assertRaisesRegex(coordinator.Stop, "task_id_already_queued"):
+            coordinator.enqueue(path, [], clone=clone)
+        frozen = ROOT / ".github/pilot/tasks/ibf-lead-lines-1.json"
+        with self.assertRaisesRegex(dispatch.Refused, "auto_other_repository"):
+            coordinator.enqueue(frozen, [], NOW, clone=clone)
+
+    def test_an_empty_queue_ends_quietly(self):
+        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\n")
+        (self.dir / "event.json").write_text("{}")
+        self.assertEqual(self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
+                                   AUTO_ENABLED="true"), {})
+
     def test_a_failed_check_returns_a_receipt_without_code(self):
         text, _ = self.run_task(code="VALUE = 2\n")
+        refs, store = self.deliver()
+        self.assertEqual((list(refs), (store / "pull.json").exists()), (["refs/heads/main"], False))
+        self.assertEqual((store / "receipt").read_text(), text)
         self.assertEqual(ledger.parse(text)["state"], "failed")
         self.assertNotIn("PILOT_PATCH", text)
 
     def test_a_lost_run_stays_ambiguous_and_is_never_offered_again(self):
-        started = self.step("gate", "proposed", self.trusted)["event"]
+        started = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
         self.step("package", self.trusted, self.dir / "return.txt", PILOT_EVENT=started)
         record = ledger.parse((self.dir / "return.txt").read_text())
         self.assertEqual(record["state"], "accepted")
@@ -260,9 +467,10 @@ class TemplateTests(unittest.TestCase):
     flow = yaml.safe_load(text)
     jobs = flow["jobs"]
 
-    def test_it_is_inactive_here_and_manual_there(self):
+    def test_it_is_inactive_here_and_owner_controlled_there(self):
         self.assertFalse(any("dvs-executor" in p.read_text() for p in (ROOT / ".github/workflows").iterdir()))
-        self.assertEqual(list(self.flow[True]), ["workflow_dispatch"])  # YAML reads "on" as true
+        self.assertEqual(list(self.flow[True]), ["workflow_dispatch", "schedule"])  # YAML reads "on" as true
+        self.assertIn("github.event_name == 'schedule' && vars.AUTO_ENABLED == 'true'", self.jobs["prepare"]["if"])
         self.assertEqual(self.flow["env"]["CONTROL_SHA"], "0" * 40)
         self.assertIn("github.actor_id == '266440676'", self.jobs["prepare"]["if"])
         for step in re.findall(r"uses: (\S+)", self.text):
@@ -271,19 +479,27 @@ class TemplateTests(unittest.TestCase):
     def test_each_credential_lives_in_one_job(self):
         secrets = {name: set(re.findall(r"secrets\.(\w+)", json.dumps(job))) for name, job in self.jobs.items()}
         self.assertEqual(secrets, {"prepare": {"ORCH_APP_PRIVATE_KEY"}, "reserve": set(),
-                                   "propose": {"CLAUDE_CODE_OAUTH_TOKEN"}, "verify": set(), "package": set()})
+                                   "propose": {"CLAUDE_CODE_OAUTH_TOKEN"}, "verify": set(), "package": set(),
+                                   "deliver": {"ORCH_APP_PRIVATE_KEY"}, "halt": set()})
         self.assertEqual(self.flow["permissions"], {})
         self.assertEqual({n: j["permissions"] for n, j in self.jobs.items() if "permissions" in j},
-                         {"reserve": {"contents": "write"}})
-        self.assertFalse(any("uses" in step for step in self.jobs["reserve"]["steps"]))
-        self.assertNotIn("github.token", json.dumps({n: j for n, j in self.jobs.items() if n != "reserve"}))
-        self.assertEqual(re.findall(r"permission-[\w-]+: \w+", self.text), ["permission-contents: read"] * 2)
-        self.assertEqual(self.text.count("-X DELETE installation/token"), 2)
-        self.assertEqual(self.text.count("persist-credentials: false"), 3)
+                         {"prepare": {"contents": "read"}, "reserve": {"contents": "write"}, "halt": {"contents": "write"}})
+        for name in ("reserve", "halt"):
+            self.assertFalse(any("uses" in step for step in self.jobs[name]["steps"]))
+        for name in ("propose", "verify", "package", "deliver"):
+            self.assertNotIn("github.token", json.dumps(self.jobs[name]))
+        granted = {n: re.findall(r"permission-[\w-]+\": \"\w+", json.dumps(j)) for n, j in self.jobs.items()}
+        self.assertEqual({n: g for n, g in granted.items() if g}, {
+            "prepare": ['permission-contents": "read'] * 2,
+            "deliver": ['permission-contents": "write', 'permission-pull-requests": "write']})
+        minted = [s["with"] for s in self.jobs["deliver"]["steps"] if s.get("id") == "write"]
+        self.assertEqual([w["repositories"] for w in minted], ["Dev-orchestrator"])
+        self.assertEqual(self.text.count("-X DELETE installation/token"), 3)
+        self.assertEqual(self.text.count("persist-credentials: false"), 4)
 
     def test_nothing_is_spent_before_the_reservation(self):
         self.assertEqual(self.jobs["propose"]["needs"], ["prepare", "reserve"])
-        for name in ("reserve", "propose", "verify", "package"):
+        for name in ("reserve", "propose", "verify", "package", "deliver"):
             self.assertIn('test "$GITHUB_RUN_ATTEMPT" = 1', json.dumps(self.jobs[name]).replace('\\"', '"'))
 
     def test_inputs_never_become_shell_text(self):
@@ -300,25 +516,25 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(arguments(ROOT / "executor/execute.yml"),
                          arguments(ROOT / ".github/workflows/orch-dispatch.yml"))
 
-    def test_a_second_reservation_of_a_task_or_digest_stops_the_job(self):
+    def test_a_second_reservation_or_a_fourth_task_stops_the_job(self):
         script = self.jobs["reserve"]["steps"][0]["run"]
-        with tempfile.TemporaryDirectory() as directory:
-            fake = Path(directory, "gh")  # like GitHub: creating an existing ref fails
-            fake.write_text('#!/bin/bash\nname=$(echo "$4" | tr / _)\nset -o noclobber\n: > "$STORE/$name"\n')
-            fake.chmod(0o755)
-            store = Path(directory, "refs")
-            store.mkdir()
 
-            def reserve(task, digest, attempt="1"):
-                return subprocess.run(["bash", "-e", "-c", script], capture_output=True, env={
-                    "PATH": f"{directory}:{os.environ['PATH']}", "STORE": str(store), "GITHUB_RUN_ATTEMPT": attempt,
-                    "TASK_ID": task, "TASK_DIGEST": digest, "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "e"}).returncode
+        def day(*attempts):
+            """Each attempt is (task, digest, run attempt); returns which ones were accepted."""
+            with tempfile.TemporaryDirectory() as directory:
+                fake = Path(directory, "gh")  # like GitHub: creating an existing ref fails
+                fake.write_text('#!/bin/bash\nname=$(echo "$4" | tr / _)\nset -o noclobber\n: > "$STORE/$name"\n')
+                fake.chmod(0o755)
+                Path(directory, "refs").mkdir()
+                env = {"PATH": f"{directory}:{os.environ['PATH']}", "STORE": f"{directory}/refs",
+                       "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": "e"}
+                return [subprocess.run(["bash", "-e", "-c", script], capture_output=True, env=dict(
+                    env, TASK_ID=task, TASK_DIGEST=digest, GITHUB_RUN_ATTEMPT=number)).returncode == 0
+                    for task, digest, number in attempts]
 
-            self.assertNotEqual(reserve("a", "1", attempt="2"), 0)
-            self.assertEqual(reserve("a", "1"), 0)
-            self.assertNotEqual(reserve("a", "2"), 0)  # same task, new digest
-            self.assertNotEqual(reserve("b", "1"), 0)  # same digest, new task
-            self.assertEqual(reserve("c", "3"), 0)
+        self.assertEqual(day(("a", "1", "2"), ("a", "1", "1"), ("a", "2", "1")), [False, True, False])  # same task
+        self.assertEqual(day(("a", "1", "1"), ("b", "1", "1")), [True, False])  # same digest
+        self.assertEqual(day(*[(t, t, "1") for t in "abcd"]), [True, True, True, False])
 
 
 if __name__ == "__main__":

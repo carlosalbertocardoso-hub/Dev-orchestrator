@@ -5,9 +5,11 @@
     python3 .github/pilot/coordinator.py status
     python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLONE [--log FILE] [--publish]
     python3 .github/pilot/coordinator.py repair TASK_ID --out FILE
+    python3 .github/pilot/coordinator.py enqueue MANIFEST.json
     python3 .github/pilot/coordinator.py capabilities [--stale-days 30]
 
-It never dispatches, arms or merges. `status` reads GitHub and records finished runs
+`enqueue` leaves a manifest in the queue of the private executor, which runs it alone if it is
+within the owner's automatic rules. It never dispatches, arms or merges. `status` reads GitHub and records finished runs
 in the ledger; `materialize` commits the verified files locally and only with
 `--publish` pushes that new branch and opens a draft PR.
 """
@@ -15,8 +17,10 @@ in the ledger; `materialize` commits the verified files locally and only with
 import argparse
 import datetime
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from hashlib import sha256
 from pathlib import Path
 
@@ -145,8 +149,8 @@ def published(repository, task_id, read=gh):
 
 # --- materialize ------------------------------------------------------------
 
-def git(checkout, *arguments):
-    reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True)
+def git(checkout, *arguments, env=None):
+    reply = subprocess.run(["git", "-C", str(checkout), *arguments], capture_output=True, text=True, env=env)
     require(reply.returncode == 0, f"git_failed: {arguments[0]}")
     return reply.stdout.strip()
 
@@ -360,6 +364,35 @@ def recover_failed(records, rows, directory):
     return {"recovery": actions}
 
 
+# --- queue ------------------------------------------------------------------
+
+def enqueue(path, records, now=None, clone=ROOT):
+    """Check what the executor will check, then add one new file to the queue branch with git."""
+    import executor
+    now, path, queue = now or datetime.datetime.now(datetime.timezone.utc), Path(path), executor.QUEUE
+    raw = path.read_bytes()
+    _, spec, manifest = executor.check_task(path.stem, sha256(raw).hexdigest(), str(path.parent), str(ROOT),
+                                            now, records)
+    executor.check_automatic(spec)
+    git(clone, "fetch", "--quiet", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main",
+        f"+refs/heads/{queue}:refs/remotes/origin/{queue}")
+    executor.check_sources(manifest, str(clone))
+    parent, name = git(clone, "rev-parse", f"refs/remotes/origin/{queue}"), f"tasks/{spec.task_id}.json"
+    used = git(clone, "ls-tree", "-r", "--name-only", parent).splitlines()
+    require(name not in used and f"results/{spec.task_id}.txt" not in used, "task_id_already_queued")
+    # Built beside the working tree: neither its files nor its index change. The push is never forced.
+    with tempfile.TemporaryDirectory() as directory:
+        index = {**os.environ, "GIT_INDEX_FILE": str(Path(directory, "index"))}
+        blob = git(clone, "hash-object", "-w", "--no-filters", str(path.resolve()))
+        git(clone, "read-tree", parent, env=index)
+        git(clone, "update-index", "--add", "--cacheinfo", f"100644,{blob},{name}", env=index)
+        tree = git(clone, "write-tree", env=index)
+    commit = git(clone, "commit-tree", tree, "-p", parent, "-m", f"Queue {spec.task_id}")
+    git(clone, "push", "--quiet", "origin", f"{commit}:refs/heads/{queue}")
+    return {"task_id": spec.task_id, "digest": sha256(raw).hexdigest(), "files": manifest["output_files"],
+            "next": f"result in {queue}:results/{spec.task_id}.txt; verified files in a draft PR"}
+
+
 # --- command line -----------------------------------------------------------
 
 def main(argv=None):
@@ -384,6 +417,7 @@ def main(argv=None):
     again = commands.add_parser("repair")
     again.add_argument("task_id")
     again.add_argument("--out", required=True)
+    commands.add_parser("enqueue").add_argument("manifest")
     args = parser.parse_args(argv)
     try:
         records = ledger.load(args.ledger)
@@ -400,6 +434,8 @@ def main(argv=None):
             directory = Path(args.out)
             directory.mkdir(parents=True, exist_ok=True)
             result = recover_failed(updated, rows, directory)
+        elif args.command == "enqueue":
+            result = enqueue(args.manifest, records)
         elif args.command == "materialize":
             record = next((r for r in records if r["task_id"] == args.task_id and r["state"] == "verified"), None)
             require(args.log or record, "no verified run recorded: run status first")

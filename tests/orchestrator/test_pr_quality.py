@@ -134,7 +134,8 @@ class AssessTest(unittest.TestCase):
 
     def test_sensitive_files_are_left_to_the_owner(self):
         for path in (".github/workflows/tests.yml", ".github/pilot/executor.py", "executor/execute.yml", "AGENTS.md",
-                     "CLAUDE.md", "orchestrator/redaction.py", "docs/auth.md"):
+                     "CLAUDE.md", "orchestrator/redaction.py", "docs/auth.md", "orchestrator/pr_quality.py",
+                     "orchestrator/quality_gate.py", "orchestrator/loop.py", "kaggle/run_pilot.py"):
             with self.subTest(path=path):
                 report = q.assess(facts(files=[file(path)]))
                 self.assertEqual(report["merge"]["needs_owner"], [path])
@@ -147,6 +148,25 @@ class AssessTest(unittest.TestCase):
                         file("plain.py", "renamed", previous="AGENTS.md")):
             with self.subTest(changed=changed):
                 self.assertTrue(q.assess(facts(files=[changed]))["merge"]["needs_owner"])
+
+    def test_a_lost_or_skipped_test_is_left_to_the_owner(self):
+        path = "tests/orchestrator/test_x.py"
+
+        def owner(patch, status="modified", others=()):
+            return q.assess(facts(files=[file(path, status, patch), *others],
+                                  changed_files=1 + len(others)))["merge"]["needs_owner"]
+        gone = "-    def test_a(self):\n-        self.assertEqual(f(), 1)"
+        for patch in (gone, gone + "\n+    def test_b(self):", "+    @unittest.skip('later')",
+                      "+        self.skipTest('later')", "+    @unittest.expectedFailure"):
+            with self.subTest(patch=patch):
+                self.assertEqual(owner(patch), [path])
+        for patch in ("+    def test_b(self):", gone + "\n+    def test_a(self):", "-    @unittest.skip('later')",
+                      "-        self.assertEqual(f(), 1)\n+        self.assertEqual(f(), 2)"):
+            with self.subTest(patch=patch):
+                self.assertEqual(owner(patch), [])
+        self.assertEqual(owner("+@unittest.skipUnless(browser, 'no browser')", "added"), [])
+        moved = file("tests/pilot/test_y.py", patch="+    def test_a(self):")
+        self.assertEqual(owner(gone, others=[moved]), [])
 
     def test_queued_tasks_are_protected(self):
         pending = {"b": ["orchestrator/x.py"], "a": ["orchestrator/old.py"], "c": ["other.py"]}

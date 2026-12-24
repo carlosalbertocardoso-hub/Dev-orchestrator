@@ -33,12 +33,16 @@ _READ = re.compile(r"<!-- dvs-diff-read:([0-9a-f]{40}) -->")
 _CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->")
 _SHA = re.compile(r"[0-9a-f]{40}")
 _TASK = re.compile(r"orch/([a-z0-9][a-z0-9-]{0,39})")
-# Permissions, security, workflows, agent rules and the executor's control code: the owner decides.
+# Permissions, security, workflows, agent rules and the executor's control code: the owner decides. So does he on
+# this gate and on the limits of the repair loop, which would otherwise loosen themselves, and on what runs with
+# the Kaggle credential.
 _SENSITIVE = re.compile(
     r"(^|/)\.|^executor/|(^|/)(AGENTS|CLAUDE)\.md$|auth|security|secret|credential|deploy"
     r"|^orchestrator/(policies|selection|model_policy|router|task_spec|task_preflight|prompt_compiler"
-    r"|redaction|ledger|critic|planner)\.py$"
+    r"|redaction|ledger|critic|planner|pr_quality|quality_gate|loop)\.py$|^kaggle/.*\.py$"
     r"|^orchestrator/(projects|catalog)\.json$", re.I)
+_TEST = re.compile(r"([+-])\s*(?:async\s+)?def (test\w*)\(")
+_SKIP = re.compile(r"\+.*(\bskip(Test|If|Unless)?\(|SkipTest|expectedFailure)")
 # What must pass before a merge without asking; the independent review is reported apart.
 _FOR_MERGE = ("code.tests", "code.secrets", "code.diff_read", "code.receipt")
 
@@ -101,8 +105,25 @@ def _review(states, requested_changes, head):
     return "fail" if state.get("has_unresolved_findings") is True else "unknown"
 
 
+def _weakened(files):
+    """Test files that lose a test, or where an existing one may now be skipped. A new name reads as a loss."""
+    lost, kept, found = {}, set(), set()
+    for file in files:
+        if not file["path"].startswith("tests/"):
+            continue
+        for line in (file["patch"] or "").splitlines():
+            if match := _TEST.match(line):
+                if match.group(1) == "+":
+                    kept.add(match.group(2))
+                else:
+                    lost.setdefault(match.group(2), set()).add(file["path"])
+            if file["status"] != "added" and _SKIP.match(line):
+                found.add(file["path"])
+    return found.union(*(paths for name, paths in lost.items() if name not in kept))
+
+
 def _sensitive(files):
-    found = set()
+    found = _weakened(files)
     for file in files:
         paths = [file["path"]] + ([file["previous"]] if file["previous"] else [])
         # Deleting or moving a test can hide a failure, so it is not routine either.

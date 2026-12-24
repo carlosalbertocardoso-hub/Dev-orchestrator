@@ -154,5 +154,45 @@
       "status": "passed",
       "total_tests": null
     }
+  },
+  {
+    "base_sha": "26fbdf93583adc45c15a3cf211544429de879806",
+    "comment_id": null,
+    "digest": "f2146cca88a6d55a0c47c1032516dd05e291a73d23656975189af4af30468070",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51535895673,
+    "state": "verified",
+    "task_id": "q-gate-1",
+    "usage": {
+      "cache_read_tokens": 9447,
+      "cache_write_tokens": 2418,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.055016699999999995,
+      "duration_ms": 20693,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3823,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 102,
+      "files": [
+        "orchestrator/quality_gate.py",
+        "tests/orchestrator/test_quality_gate.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
   }
 ]

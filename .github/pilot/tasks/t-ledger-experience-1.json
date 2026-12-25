@@ -1,0 +1,177 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}, \"note\": \"x\"}, {\"task_id\": \"t2\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"failed\", \"usage\": {\"num_turns\": 5, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}}, {\"task_id\": \"t3\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"accepted\", \"usage\": {\"num_turns\": null, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}}]",
+        "name": "sum",
+        "stdout": [
+          "{\"cost_cents_total\": null, \"failed\": 1, \"lessons\": [], \"pass_rate\": 0.5, \"passed\": 1, \"total\": 3, \"turns_total\": null, \"unknown\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": 0.5, \"cost_usd_estimate\": 9.0}}, {\"task_id\": \"t2\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": 0, \"cost_usd_estimate\": 9.0}}]",
+        "name": "charged",
+        "stdout": [
+          "\"cost_cents_total\": 50",
+          "\"turns_total\": 6"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"SENTINEL-DO-NOT-ECHO\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}}]",
+        "name": "state",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}}, {\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": null, \"cost_usd_estimate\": 9.0}}]",
+        "name": "twice",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 3, \"cost_usd_charged\": -1, \"cost_usd_estimate\": 9.0}}]",
+        "name": "cost",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"task_id\": \"t1\", \"base_sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"state\": \"verified\", \"usage\": {\"num_turns\": 1}}]",
+        "name": "usage",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"a\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "list",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.ledger_experience",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/experience.py": "e686c8fb5ca73736e25a2b1e123448a5e46bdcf1c1726bce7d858138a3dc7fbe"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 435,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/ledger_experience.py",
+    "tests/orchestrator/test_ledger_experience.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "ledger_experience.convert(records) takes a list of dicts; each must have task_id, base_sha, state and usage, and usage must be a dict with num_turns and cost_usd_charged; other keys in either dict are ignored; anything else raises ValueError",
+      "It returns one dict per record, in the same order, with exactly the keys task (task_id), sha (base_sha), outcome, turns (usage num_turns), cost_cents and lesson (always the empty string)",
+      "outcome is 'passed' for state verified, 'failed' for failed and 'unknown' for accepted; any other state raises ValueError",
+      "cost_cents is None when cost_usd_charged is None, else round(cost_usd_charged * 100); cost_usd_charged must be None or a finite int or float from 0 to 1000000000, not a bool; cost_usd_estimate is never used",
+      "ledger_experience.summarize_ledger(records) returns orchestrator.experience.summarize(convert(records)), so its rules apply: a repeated task and sha pair, a bad sha or a bad turns value raise ValueError",
+      "python3 -m orchestrator.ledger_experience FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(summarize_ledger(data), sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'ledger experience refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.ledger_experience, and cover the new behaviour, rejected inputs and the unchanged behaviour"
+    ],
+    "allowed_paths": [
+      "orchestrator/ledger_experience.py",
+      "tests/orchestrator/test_ledger_experience.py",
+      "orchestrator/experience.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "branch": "orch/t-ledger-experience-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Learning phase. orchestrator.experience already summarizes experiences; nothing feeds it yet. A ledger file is a JSON list of run records.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/ledger_experience.py, tests/orchestrator/test_ledger_experience.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Turn the recorded runs of the ledger into work experiences and summarize them, without counting an estimate as money paid",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "t-ledger-experience-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "t-ledger-experience-1"
+}

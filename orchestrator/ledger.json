@@ -674,5 +674,165 @@
       "status": "passed",
       "total_tests": null
     }
+  },
+  {
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "comment_id": null,
+    "digest": "8276f3f045a70e106476a19ec422e1424f02a9b0675947c21d0c5354f6bb723d",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/110",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51710850914,
+    "state": "verified",
+    "task_id": "t-ledger-experience-1",
+    "usage": {
+      "cache_read_tokens": 5881,
+      "cache_write_tokens": 7584,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0811601,
+      "duration_ms": 23176,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4285,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 435,
+      "files": [
+        "orchestrator/ledger_experience.py",
+        "tests/orchestrator/test_ledger_experience.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "comment_id": null,
+    "digest": "b5de3eeef7eb5314bf15e0387313c709c5e03e66dec68510ffa2d35b9906d06b",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/112",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51711447171,
+    "state": "verified",
+    "task_id": "t-priority-blocked-1",
+    "usage": {
+      "cache_read_tokens": 9473,
+      "cache_write_tokens": 3532,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0668473,
+      "duration_ms": 23196,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4439,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 435,
+      "files": [
+        "orchestrator/priority.py",
+        "tests/orchestrator/test_priority_blocked.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "comment_id": null,
+    "digest": "4b5106986a0cc080d28a030bbbe3d1819689b998550eb23400d92b807679920b",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/111",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51711160421,
+    "state": "verified",
+    "task_id": "t-opportunity-age-1",
+    "usage": {
+      "cache_read_tokens": 9489,
+      "cache_write_tokens": 5136,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0664149,
+      "duration_ms": 19790,
+      "input_tokens": 4,
+      "num_turns": 4,
+      "output_tokens": 3834,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 435,
+      "files": [
+        "orchestrator/opportunity.py",
+        "tests/orchestrator/test_opportunity_age.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "comment_id": null,
+    "digest": "5b75563656092c026236c59a352704679b001200b865eb227daa8066bae4ceff",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/113",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51711741375,
+    "state": "verified",
+    "task_id": "t-project-overdue-1",
+    "usage": {
+      "cache_read_tokens": 9424,
+      "cache_write_tokens": 4776,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.05931839999999999,
+      "duration_ms": 18015,
+      "input_tokens": 4,
+      "num_turns": 4,
+      "output_tokens": 3248,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 435,
+      "files": [
+        "orchestrator/project_card.py",
+        "tests/orchestrator/test_project_card_overdue.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
   }
 ]

@@ -1,0 +1,188 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"id\": \"a\", \"impact\": 5, \"confidence\": 3, \"effort\": 2, \"rule\": null}]",
+        "name": "old",
+        "stdout": [
+          "{\"incomplete\": [], \"ranked\": [{\"id\": \"a\", \"rule\": null, \"score\": 7.5}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"id\": \"a\", \"impact\": 5, \"confidence\": 5, \"effort\": 1, \"rule\": \"incident\", \"blocked_by\": [\"c\", \"b\"]}, {\"id\": \"b\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null}, {\"id\": \"c\", \"impact\": null, \"confidence\": 1, \"effort\": 1, \"rule\": null}]",
+        "name": "blocked",
+        "stdout": [
+          "{\"blocked\": [{\"blocked_by\": [\"b\", \"c\"], \"id\": \"a\"}], \"incomplete\": [\"c\"], \"ranked\": [{\"id\": \"b\", \"rule\": null, \"score\": 1.0}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": []}]",
+        "name": "empty",
+        "stdout": [
+          "{\"blocked\": [], \"incomplete\": [], \"ranked\": [{\"id\": \"a\", \"rule\": null, \"score\": 1.0}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"b\"]}, {\"id\": \"b\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"c\"]}, {\"id\": \"c\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"a\"]}]",
+        "name": "cycle",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"a\"]}]",
+        "name": "self",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"SENTINEL-DO-NOT-ECHO\"]}]",
+        "name": "unknown",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": [\"b\", \"b\"]}, {\"id\": \"b\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null}]",
+        "name": "twice",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"blocked_by\": \"b\"}, {\"id\": \"b\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null}]",
+        "name": "type",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"id\": \"a\", \"impact\": 1, \"confidence\": 1, \"effort\": 1, \"rule\": null, \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+        "name": "extra",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.priority",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/priority.py": "d0f8c76501f55668592fb7f462d1c1f0d8a32399cb164a60f82c9624d8c64eb6"
+  },
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 435,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/priority.py",
+    "tests/orchestrator/test_priority_blocked.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "priority.KEYS keeps exactly its five current names; an item may also have the optional key blocked_by and no other extra key",
+      "blocked_by is a list of different strings, each the id of another item in the same input; a value of another type, a repeated entry, an unknown id, the item's own id, or a cycle of any length through blocked_by raises ValueError",
+      "An item with a non-empty blocked_by appears neither in ranked nor in incomplete, even with a rule",
+      "When at least one item has the key blocked_by, the result has the extra key blocked: a list, sorted by id, of dicts with exactly the keys id and blocked_by (sorted), one per item with a non-empty blocked_by; when no item has the key, the result is exactly as before",
+      "A long chain of blocked items, for example 5000, is handled without a RecursionError",
+      "The command line keeps its current behaviour: it reads JSON, exits 0 on success, and for invalid JSON, an unreadable file or refused input it exits 2 with 'priority refused' on stderr",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.priority, and cover the new behaviour, rejected inputs and the unchanged behaviour"
+    ],
+    "allowed_paths": [
+      "orchestrator/priority.py",
+      "tests/orchestrator/test_priority_blocked.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "branch": "orch/t-priority-blocked-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Portfolio phase. orchestrator.portfolio calls rank() with items of exactly priority.KEYS and must keep working unchanged.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/priority.py, tests/orchestrator/test_priority_blocked.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Let pending work say which other items block it, so that blocked work is never recommended first",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "t-priority-blocked-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "t-priority-blocked-1",
+  "update_files": {
+    "orchestrator/priority.py": "d0f8c76501f55668592fb7f462d1c1f0d8a32399cb164a60f82c9624d8c64eb6"
+  }
+}

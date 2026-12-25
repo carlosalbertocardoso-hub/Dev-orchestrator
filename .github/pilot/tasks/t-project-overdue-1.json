@@ -1,0 +1,184 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": \"2020-01-01\"}, \"cash_collected_eur\": 100, \"cost_eur\": 40}",
+        "name": "old",
+        "stdout": [
+          "{\"margin_eur\": 60, \"missing\": [], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": \"2026-12-30\"}, \"cash_collected_eur\": 100, \"cost_eur\": 40}",
+        "name": "late",
+        "stdout": [
+          "\"overdue\": true"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": \"2026-12-31\"}, \"cash_collected_eur\": 100, \"cost_eur\": 40}",
+        "name": "same",
+        "stdout": [
+          "\"overdue\": false"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 0,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": 40}",
+        "name": "none",
+        "stdout": [
+          "\"overdue\": null"
+        ]
+      },
+      {
+        "args": [
+          "--as-of",
+          "31-12-2026"
+        ],
+        "exit": 2,
+        "input": "{\"project\": \"demo\", \"phase\": \"construction\", \"status\": \"active\", \"goal\": \"g\", \"next_action\": {\"text\": \"t\", \"owner\": \"o\", \"due\": null}, \"cash_collected_eur\": 100, \"cost_eur\": 40}",
+        "name": "baddate",
+        "stdout": []
+      },
+      {
+        "args": [
+          "--as-of",
+          "2026-12-31"
+        ],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "notjson",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.project_card",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f",
+    "orchestrator/project_card.py": "d265a82fee746ca917faaa1e182322798271b11fe00709dd6d746a3ea058d670"
+  },
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 435,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/project_card.py",
+    "tests/orchestrator/test_project_card_overdue.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "project_card.validate(card, as_of=None) behaves exactly as before when as_of is None",
+      "Otherwise as_of must be a real date written YYYY-MM-DD, or ValueError is raised",
+      "With as_of the result also has the key overdue: None when next_action due is None, True when due is before as_of, False when it is the same day or later; without as_of there is no such key",
+      "python3 -m orchestrator.project_card [--as-of DATE] FILE reads JSON and exits 0 on success; for invalid JSON, an unreadable file or refused input it exits 2 with 'project card refused' on stderr. It passes the date to validate; a refused date exits 2 with 'project card refused' on stderr; without --as-of the command behaves as before, including exit code 2 and that message for a wrong number of arguments",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.project_card, and cover the new behaviour, rejected inputs and the unchanged behaviour"
+    ],
+    "allowed_paths": [
+      "orchestrator/project_card.py",
+      "tests/orchestrator/test_project_card_overdue.py",
+      "orchestrator/funnel.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6bdc9cade3c0b398cc13272c7137e6ff404ae457",
+    "branch": "orch/t-project-overdue-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Portfolio phase. orchestrator.portfolio calls validate(card) with one argument and must keep working unchanged.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/project_card.py, tests/orchestrator/test_project_card_overdue.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Say whether the next action of a project is overdue on a given date",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "t-project-overdue-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "t-project-overdue-1",
+  "update_files": {
+    "orchestrator/project_card.py": "d265a82fee746ca917faaa1e182322798271b11fe00709dd6d746a3ea058d670"
+  }
+}

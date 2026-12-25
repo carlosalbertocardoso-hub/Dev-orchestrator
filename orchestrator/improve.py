@@ -48,7 +48,7 @@ REPEATED = 2  # one failure is an anecdote
 ML_MIN_FAILURES = 30
 STATUSES = ("planned", "adopted", "rejected", "inconclusive", "rolled_back")
 # The judge: whoever proposes a change cannot edit it in the same change.
-JUDGE = re.compile(r"^(\./)?(tests/|orchestrator/(improve|failures|knowledge_eval|pr_quality|quality_gate|repeats)\.py$"
+JUDGE = re.compile(r"^(\./)?(tests/|orchestrator/(improve|failures|knowledge_eval|pr_quality|quality_gate|repeats|drills)\.py$"
                    r"|orchestrator/improvements\.json$|.*battery[^/]*$)")
 _PLAN = {"id", "area", "problem", "change", "files", "causes", "cases_sha256", "cases", "min_gain", "max_harm",
          "registered_at"}

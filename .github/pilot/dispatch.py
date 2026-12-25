@@ -39,7 +39,9 @@ EDIT_KEY, EDIT_FORMAT, MAX_EDITS = "edit_format", "replace-v1", 20
 MEASURE_KEY, MEASURE_ID, OUTCOMES = "measure", "m-", ("solved", "contradiction")
 # Optional: the agent may answer that the task contradicts itself instead of picking one side.
 OBJECT_KEY, OBJECTION, MAX_OBJECTION = "may_object", "CONTRADICTION", 600
-OPTIONAL_KEYS = {UPDATE_KEY, EDIT_KEY, MEASURE_KEY, OBJECT_KEY}
+# Optional, only to measure: several exercises in one run; see drill_run.py.
+DRILL_KEY = "drill"
+OPTIONAL_KEYS = {UPDATE_KEY, EDIT_KEY, MEASURE_KEY, OBJECT_KEY, DRILL_KEY}
 # Never modified, whatever the manifest says. Suffixes already leave out JSON, YAML and lockfiles.
 PROTECTED_CODE = re.compile(
     r"(^|/)(\.|scripts(/|$)|migrations(/|$))"
@@ -148,6 +150,9 @@ def check_contract(manifest):
             and set(limits) == {"max_file_bytes", "max_total_bytes", "baseline_tests", "min_new_tests"}
             and all(type(v) is int and v > 0 for v in limits.values()), "limits_schema")
     require(type(acceptance) is dict and texts(outputs), "acceptance_schema")
+    if DRILL_KEY in manifest:
+        import drill_run
+        return drill_run.check(manifest)
     # A new test is allowed, but never a protected code path disguised as a test.
     for path in outputs:
         if path not in updates(manifest):
@@ -206,7 +211,7 @@ def preflight(manifest, root, projects=None):
         for p in projects), "route")
     require(spec.max_turns <= 20 and spec.timeout_seconds <= 480, "limits")
     outputs = manifest["output_files"]
-    require(1 <= len(outputs) <= 2 and len(set(outputs)) == len(outputs), "outputs")
+    require(1 <= len(outputs) <= (5 if DRILL_KEY in manifest else 2) and len(set(outputs)) == len(outputs), "outputs")
     suffix = node_verify.SOURCE_FILE if harness(manifest) == "node-test" else re.compile(r"\.py$")
     require(all(_path(p) and suffix.search(p) and not p.startswith(".")
                 and any(p.startswith(a + "/") or p == a for a in spec.allowed_paths)
@@ -298,12 +303,25 @@ def use(manifest):
     core.FILES = manifest["context_files"]
 
 
+def drill(manifest):
+    """The module that handles exercises, or None for any other task."""
+    if DRILL_KEY not in manifest:
+        return None
+    import drill_run
+    return drill_run
+
+
 def prepare(repo, root):
     manifest = current_manifest()
     use(manifest)
     _, compiled = preflight(manifest, root)
     core.prepare(repo)
     check_base(manifest, repo)  # before any quota is spent
+    if exercises := drill(manifest):
+        exercises.spoil(manifest, core.view_path())
+        with open(os.path.join(os.environ["RUNNER_TEMP"], "prompt.md"), "w", encoding="utf-8") as handle:
+            handle.write(compiled.prompt + exercises.delivery(manifest))
+        return
     listing = "\n".join("- " + name for name in manifest["context_files"])
     existing = (' (existing file: return "edits", not "content"; each "old" is copied exactly from the file and'
                 ' occurs only once in it, "new" replaces it, and edits do not overlap)'
@@ -428,9 +446,13 @@ def canonical(files):
 def inspect(messages, env, view, manifest):
     """Phase 2E evidence, with this task's turn limit and proposal shape."""
     use(manifest)
-    said = []
+    said, exercises = [], drill(manifest)
+    if exercises:
+        core.FILES = exercises.view_files(manifest)
 
     def full(proposal):
+        if exercises:
+            return exercises.parse(proposal, manifest)
         said.append(objection(proposal, manifest))
         require(said[-1] is None, "contradiction_claimed")
         return parse_proposal(expand_edits(proposal, manifest, view), manifest)
@@ -463,15 +485,16 @@ def evidence(root):
     except (OSError, ValueError):
         messages = None
     data, files = inspect(messages, os.environ, core.view_path(), manifest)
+    encode = getattr(drill(manifest), "canonical", canonical)
     data.update(digest=os.environ["TASK_DIGEST"],
-                proposal_sha256=sha256(canonical(files)) if files else None)
+                proposal_sha256=sha256(encode(files)) if files else None)
     core.report("PILOT_EVIDENCE", data)
     if MEASURE_KEY in manifest and data["failures"] == ["proposal_invalid"]:
         print("A bad answer is a result of this measurement, not a failure of the executor")
         return
     require(files is not None, "evidence_failed")
-    core.output("proposal", base64.b64encode(canonical(files)).decode())
-    core.output("proposal_sha256", sha256(canonical(files)))
+    core.output("proposal", base64.b64encode(encode(files)).decode())
+    core.output("proposal_sha256", sha256(encode(files)))
 
 
 # --- isolated verification --------------------------------------------------
@@ -693,24 +716,26 @@ def verify(repo, root):
         return
     raw = base64.b64decode(os.environ["PROPOSAL"], validate=True)
     require(sha256(raw) == os.environ["PROPOSAL_SHA256"], "proposal_digest")
-    files = parse_proposal(json.loads(raw), manifest)
+    exercises = drill(manifest)
+    files = (exercises.parse if exercises else parse_proposal)(json.loads(raw), manifest)
     base = manifest["spec"]["base_sha"]
     require(core.git(repo, "rev-parse", "HEAD").strip() == base, "code_sha")
     require(core.git(repo, "status", "--porcelain", "--untracked-files=all") == "", "dirty_checkout")
     check_base(manifest, repo)
-    data = verify_files(repo, manifest, files)
+    data = (exercises.verify if exercises else verify_files)(repo, manifest, files)
+    published = {} if exercises else files
     data.update(task_id=manifest["task_id"], digest=os.environ["TASK_DIGEST"], base_sha=base,
                 run_id=os.environ["GITHUB_RUN_ID"], comment_id=core.word(os.environ.get("COMMENT_ID")),
                 workflow_sha=os.environ["GITHUB_SHA"], proposal_sha256=sha256(raw),
                 files=[{"path": p, "operation": "update" if p in updates(manifest) else "create",
                         "preimage_sha256": updates(manifest).get(p),
                         "blob": blob(c.encode()), "sha256": sha256(c.encode()),
-                        "lines": c.count("\n")} for p, c in sorted(files.items())])
+                        "lines": c.count("\n")} for p, c in sorted(published.items())])
     core.report("PILOT_VERIFICATION", data)
     # Base64, so that generated text cannot act as a log command.
     print("PILOT_PATCH " + data["status"] + " " + base64.b64encode(raw).decode())
     # Failing the checks is a result of a measurement; not being able to run them never is.
-    require(data["status"] == "passed" or (MEASURE_KEY in manifest and data["status"] == "failed"), data["status"])
+    require(data["status"] == "passed" or (MEASURE_KEY in manifest and data["status"] in ("failed", DRILL_KEY)), data["status"])
 
 
 # --- publication (coordinator, offline) -------------------------------------

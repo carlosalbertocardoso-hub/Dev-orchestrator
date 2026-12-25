@@ -114,6 +114,22 @@ class Compare(unittest.TestCase):
             with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
                 repeats.compare(data, *pair)
 
+    def test_each_exercise_of_a_run_is_a_case_and_what_got_worse_is_shown(self):
+        data = snapshot(*series("old", None), *series("new", None))
+        exercises = [{"id": name, "path": f"{name}.py", "faults": [], "failing": []} for name in ("x", "y", "z")]
+        for variant, right in (("old", ("x", "y")), ("new", ("y", "z"))):
+            name = f"m-a-{variant}-1"
+            data["tasks"][name]["manifest"]["drill"] = exercises
+            results = [{"id": e["id"], "ok": e["id"] in right, "refused": None} for e in exercises]
+            text = data["results"][name]["text"].replace('"status": "passed"', f'"status": "drill", "drill": {json.dumps(results)}')
+            data["results"][name]["text"] = text
+        self.assertEqual({"MEDIDA"}, {r["state"] for r in board.build(data)["tasks"]})
+        found = repeats.compare(data, "old", "new")
+        self.assertEqual((3, ["a/x#1"], ["a/z#1"]), (found["cases"], found["now_wrong"], found["now_right"]))
+        self.assertEqual({"still_failing": 1}, found["summary"]["after"]["causes"])
+        del data["results"]["m-a-new-1"]
+        self.assertEqual(["m-a-new-1"], repeats.compare(data, "old", "new")["missing"])
+
     def test_a_broken_executor_is_not_an_answer(self):
         for cause in ("quota", "infrastructure", "no_verdict", "miscounted"):
             data = snapshot(*series("old", None), *series("new", cause))

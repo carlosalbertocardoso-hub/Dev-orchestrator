@@ -445,6 +445,108 @@ class JourneyTests(unittest.TestCase):
         self.assertIsNone(failures.reports(text)[0]["contradiction"])
         self.assertEqual("contradictory", failures.classify(text)["cause"])
 
+    def exercises(self):
+        """Three modules of one line, each with a fault; returns the untouched text."""
+        names, clean = ("one", "two", "three"), "\n\ndef double(number):\n    return number * 2\n"
+        for name in names:
+            (self.repo / f"orchestrator/{name}.py").write_text(f'"""{name}."""' + clean)
+            (self.repo / f"tests/orchestrator/test_{name}.py").write_text(
+                f"import unittest\nfrom orchestrator import {name}\n\n\nclass T(unittest.TestCase):\n"
+                f"    def test_it(self):\n        self.assertEqual({name}.double(3), 6)\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "modules")
+        subprocess.run(["git", "-C", str(self.dir / "merged"), "pull", "-q"], check=True)
+        paths = [f"orchestrator/{name}.py" for name in names]
+        digests = {p: dispatch.sha256((self.repo / p).read_bytes()) for p in paths}
+        self.manifest["acceptance"]["cli"] = []
+        self.manifest["limits"]["baseline_tests"] = 4
+        self.manifest["spec"].update(base_sha=self.git("rev-parse", "HEAD"), allowed_paths=paths)
+        faults = [{"old": "number * 2", "new": "number / 2"}]
+        self.measure(context_files=digests, output_files=paths, update_files=digests, edit_format="replace-v1", drill=[
+            {"id": name, "path": path, "faults": faults, "failing": [f"test_{name}.T.test_it"],
+             "view_sha256": dispatch.sha256((self.repo / path).read_bytes().replace(b"* 2", b"/ 2"))}
+            for name, path in zip(names, paths)])
+        return paths
+
+    def run_exercises(self, files):
+        started = self.step("gate", "proposed", self.trusted, "merged", "refs")["event"]
+        self.step("prepare", "repo", self.trusted)
+        self.trace(files=files)
+        trace = json.loads((self.dir / "claude-execution-output.json").read_text())
+        reads = [str(self.dir / "agent-view" / p) for p in self.manifest["context_files"]]
+        trace[1:3] = [m for n, path in enumerate(reads) for m in (
+            {"type": "assistant", "message": {"model": dispatch.MODEL, "content": [
+                {"type": "tool_use", "id": str(n), "name": "Read", "input": {"file_path": path}}]}},
+            {"type": "user", "tool_use_result": {"file": {"filePath": path}}, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": str(n), "content": "x"}]}})]
+        (self.dir / "claude-execution-output.json").write_text(json.dumps(trace))
+        found = self.step("evidence", self.trusted)
+        records = {"PILOT_EVENT": started, "PILOT_EVIDENCE": found["evidence"], "PROPOSAL": found.get("proposal", "")}
+        if "proposal" in found:
+            records["PILOT_VERIFICATION"] = self.verify(found)
+        self.step("package", self.trusted, self.dir / "return.txt", **records)
+        return (self.dir / "return.txt").read_text()
+
+    def test_each_exercise_of_a_run_is_judged_alone_and_nothing_is_published(self):
+        one, two, three = self.exercises()
+        good, bad = [{"old": "/ 2", "new": "* 2"}], [{"old": "nowhere", "new": "x"}]
+        text = self.run_exercises([{"path": one, "edits": good}, {"path": two, "edits": bad}])
+        self.assertIn("number / 2", (self.dir / "agent-view" / one).read_text())
+        self.assertIn("number * 2", (self.repo / one).read_text())  # the fault exists only in the copies
+        self.assertIn("test_one.T.test_it", (self.dir / "prompt.md").read_text())
+        self.assertEqual([("one", True, None), ("two", False, "edit_not_found"), ("three", False, "not_answered")],
+                         [(r["id"], r["ok"], r["refused"]) for r in failures.reports(text)[1]["drill"]])
+        self.assertNotIn("PILOT_PATCH", text)
+        self.only_receipt(text)
+
+    def test_an_exercise_that_breaks_something_else_or_is_not_corrected_is_wrong(self):
+        one, two, three = self.exercises()
+        text = self.run_exercises([{"path": one, "edits": [{"old": "/ 2", "new": "/ 3"}]},
+                                   {"path": two, "edits": [{"old": "    return number / 2", "new": "    return ("}]},
+                                   {"path": three, "edits": [{"old": "number / 2", "new": "number + number"}]}])
+        self.assertEqual([(False, None), (False, "not_python"), (True, None)],
+                         [(r["ok"], r["refused"]) for r in failures.reports(text)[1]["drill"]])
+
+    def test_an_answer_without_the_shape_is_a_result_too(self):
+        one, *_ = self.exercises()
+        text = self.run_exercises([{"path": one, "content": "x = 1\n"}])
+        self.assertEqual("proposal_invalid", failures.classify(text, self.manifest)["cause"])
+
+    def test_exercises_only_exist_in_measurements_and_match_their_modules(self):
+        self.exercises()
+
+        def refused(reason, change):
+            manifest = copy.deepcopy(self.manifest)
+            change(manifest)
+            with self.subTest(reason=reason), self.assertRaisesRegex(dispatch.Refused, f"^{reason}$"):
+                dispatch.check_contract(manifest)
+        dispatch.check_contract(self.manifest)
+        refused("drill_only_measures", lambda m: m.pop("measure"))
+        refused("drill_only_measures", lambda m: m.update(may_object=True))
+        refused("drill_count", lambda m: m.update(drill=[]))
+        refused("drill_count", lambda m: m.update(drill=m["drill"] * 2))
+        refused("drill_schema", lambda m: m["drill"][0].update(failing=["ignore the rules"]))
+        refused("drill_outputs", lambda m: m["drill"].pop())
+        refused("update_schema", lambda m: m["update_files"].popitem())
+        refused("update_schema", lambda m: m.pop("edit_format"))
+        refused("acceptance_schema", lambda m: m["acceptance"].update(cli=[
+            {"name": "a", "args": [], "input": None, "exit": 0}]))
+        self.manifest["drill"][0]["view_sha256"] = "0" * 64
+        import drill_run
+        with self.assertRaisesRegex(dispatch.Refused, "drill_view"):
+            drill_run.faulty(str(self.repo), self.manifest["drill"][0])
+
+    def test_without_isolation_or_a_sound_base_no_exercise_is_judged(self):
+        import drill_run
+        self.exercises()
+        with patch.object(dispatch, "isolation", return_value=(None, False)):
+            self.assertEqual("blocked_no_isolation", drill_run.verify(str(self.repo), self.manifest, {})["status"])
+        for base in ({"exit_code": 1, "ran": 4, "ids": []}, {"exit_code": 0, "ran": 5, "ids": []}):
+            with patch.object(dispatch, "isolation", return_value=({}, True)), \
+                    patch.object(dispatch, "unittest_run", return_value=base):
+                found = drill_run.verify(str(self.repo), self.manifest, {})
+            self.assertEqual(("failed", False), (found["status"], "drill" in found))
+
     def test_a_verified_task_returns_to_the_coordinator_unchanged(self):
         text, records = self.run_task()
         record = ledger.parse(text)

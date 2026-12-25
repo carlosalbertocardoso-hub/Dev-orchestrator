@@ -1,0 +1,527 @@
+{
+ "schema": 1,
+ "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+ "baseline_tests": 440,
+ "batches": [
+  [
+   {
+    "id": "one-cashflow",
+    "path": "orchestrator/cashflow.py",
+    "faults": [
+     {
+      "old": "    require(as_of > end, \"book_period_not_finished\")",
+      "new": "    require(as_of >= end, \"book_period_not_finished\")"
+     }
+    ],
+    "failing": [
+     "test_cashflow.RefusalTest.test_books"
+    ],
+    "shown": []
+   },
+   {
+    "id": "one-data-contract",
+    "path": "orchestrator/data_contract.py",
+    "faults": [
+     {
+      "old": "    require(kind != \"count\" or type(value) is int, \"value_not_a_count\")",
+      "new": "    require(kind == \"count\" or type(value) is int, \"value_not_a_count\")"
+     }
+    ],
+    "failing": [
+     "test_data_contract.Datasets.test_values"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-experiment",
+    "path": "orchestrator/experiment.py",
+    "faults": [
+     {
+      "old": "    return [round(max(0.0, middle - half), 4), round(min(1.0, middle + half), 4)]",
+      "new": "    return [round(max(0.0, middle - half), 4), round(min(1.0, middle - half), 4)]"
+     },
+     {
+      "old": "    require(value is None or (type(value) is int and value >= 0), code)",
+      "new": "    require(value is None or (type(value) is not int and value >= 0), code)"
+     },
+     {
+      "old": "    require(is_number(low) and is_number(high) and 0 <= low <= high <= 1 and high > 0, \"plan_thresholds\")",
+      "new": "    require(is_number(low) and is_number(high) and 1 <= low <= high <= 1 and high > 0, \"plan_thresholds\")"
+     },
+     {
+      "old": "            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is None else round(rate, 4),",
+      "new": "            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is not None else round(rate, 4),"
+     }
+    ],
+    "failing": [
+     "test_experiment.CommandTest.test_plan_then_result",
+     "test_experiment.RefusalTest.test_results",
+     "test_experiment.RefusalTest.test_what_a_plan_may_say_at_its_edges",
+     "test_experiment.VerdictTest.test_a_confirmed_zero_and_an_unknown_are_different",
+     "test_experiment.VerdictTest.test_budget_is_reported_apart_and_unknown_stays_unknown",
+     "test_experiment.VerdictTest.test_interval_against_published_values",
+     "test_experiment.VerdictTest.test_the_limits_belong_to_the_better_side",
+     "test_experiment.VerdictTest.test_the_rule_cannot_change_after_the_result",
+     "test_experiment.VerdictTest.test_too_few_or_too_early_gives_no_conclusion"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-quality",
+    "path": "orchestrator/quality.py",
+    "faults": [
+     {
+      "old": "    if \"max_bytes\" in target and (type(size) is not int or size <= 0):",
+      "new": "    if \"max_bytes\" in target or (type(size) is not int or size <= 0):"
+     },
+     {
+      "old": "    if type(target) is not dict or not {\"project\", \"profile\"} <= set(target) <= _KEYS:",
+      "new": "    if type(target) is not dict and not {\"project\", \"profile\"} <= set(target) <= _KEYS:"
+     },
+     {
+      "old": "        raise ValueError(\"page_without_site\")\n    if \"address\" in target:",
+      "new": "        raise ValueError(\"page_without_site\")\n    if \"address\" not in target:"
+     },
+     {
+      "old": "        return 2",
+      "new": "        return 3"
+     }
+    ],
+    "failing": [
+     "test_quality.QualityTest.test_a_code_check_of_the_report_cannot_be_dropped",
+     "test_quality.QualityTest.test_a_person_cannot_replace_an_automatic_check",
+     "test_quality.QualityTest.test_code_report_can_only_waive_the_review",
+     "test_quality.QualityTest.test_complete_landing_passes_and_repeats",
+     "test_quality.QualityTest.test_each_missing_part_is_unknown",
+     "test_quality.QualityTest.test_one_failure_is_never_offset",
+     "test_quality.QualityTest.test_profiles_ask_for_more",
+     "test_quality.QualityTest.test_readable_report",
+     "test_quality.QualityTest.test_refused_without_repeating_the_input",
+     "test_quality.QualityTest.test_the_written_page_is_only_a_warning"
+    ],
+    "shown": []
+   },
+   {
+    "id": "rebuild-search-console",
+    "path": "orchestrator/search_console.py",
+    "faults": [
+     {
+      "old": "    require(type(meta) is dict and set(meta) == _META, \"meta_keys\")\n    require(meta[\"kind\"] in (\"real\", \"synthetic\"), \"meta_kind\")\n    if meta[\"kind\"] == \"real\":\n        connectors = contract.load_connectors() if connectors is None else connectors\n        require(connectors[CONNECTOR][\"authorization\"] is not None, \"real_data_not_authorized\")\n    tables, filters = read_export(path)\n    shared, result = _shared_limits(filters, meta), {}\n    for table, rows in tables.items():\n        limits = list(shared)\n        if table == \"day\":\n            values, extra = _daily(rows, meta)\n            limits += extra\n        else:\n            safe = [r for r in rows if not (contract.has_secret(r[0]) or contract.has_personal_data(r[0]))]\n            values = [v for row in safe for v in _values(*row[1:], **{table: row[0]})]\n            if len(safe) < len(rows):\n                limits.append(f\"rows_removed_for_privacy: {len(rows) - len(safe)}\")\n            if len(rows) >= ROW_LIMIT:\n                limits.append(\"row_limit_reached\")\n            if table == \"query\":\n                limits.append(\"rare_queries_omitted\")\n            elif table == \"page\":\n                limits.append(\"counted_by_page_not_by_site\")\n        if not values:\n            continue  # an empty table proves nothing\n        data = {\"source\": CONNECTOR, \"surface\": \"file\", \"timezone\": TIMEZONE, **meta,\n                \"complete\": not limits, \"limits\": limits, \"values\": values}\n        result[\"total\" if table == \"day\" else table] = contract.check_dataset(data)\n    require(result, \"no_usable_table\")\n    return result",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_search_console.Cli.test_cli",
+     "test_search_console.Import.test_a_missing_day_leaves_the_totals_unknown",
+     "test_search_console.Import.test_contact_data_is_removed_and_counted",
+     "test_search_console.Import.test_limits_are_declared",
+     "test_search_console.Import.test_meta",
+     "test_search_console.Import.test_position_is_weighted_by_impressions",
+     "test_search_console.Import.test_refuses_instead_of_guessing",
+     "test_search_console.Import.test_spanish_zip_with_decimal_commas",
+     "test_search_console.Import.test_totals_come_from_the_days",
+     "test_search_console.Report.test_change_against_the_previous_period",
+     "test_search_console.Report.test_opportunities_need_enough_data"
+    ],
+    "shown": [
+     "tests/orchestrator/test_search_console.py"
+    ]
+   }
+  ],
+  [
+   {
+    "id": "one-portfolio",
+    "path": "orchestrator/portfolio.py",
+    "faults": [
+     {
+      "old": "INACTIVE_DAYS = 14",
+      "new": "INACTIVE_DAYS = 15"
+     }
+    ],
+    "failing": [
+     "test_portfolio.AlertTest.test_each_condition_alone"
+    ],
+    "shown": []
+   },
+   {
+    "id": "one-seo",
+    "path": "orchestrator/seo.py",
+    "faults": [
+     {
+      "old": "            if path not in sets.get(other, ()):",
+      "new": "            if path in sets.get(other, ()):"
+     }
+    ],
+    "failing": [
+     "test_seo.JudgeTest.test_languages_must_name_each_other"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-cashflow",
+    "path": "orchestrator/cashflow.py",
+    "faults": [
+     {
+      "old": "    acquisition_full = None if acquisition is None or selling is None else acquisition + selling",
+      "new": "    acquisition_full = None if acquisition is None and selling is None else acquisition + selling"
+     },
+     {
+      "old": "def _round(value, digits=4):",
+      "new": "def _round(value, digits=5):"
+     },
+     {
+      "old": "        if row[\"until\"] is not None:  # the first day without service",
+      "new": "        if row[\"until\"] is None:  # the first day without service"
+     },
+     {
+      "old": "            require(invoice[\"paid\"] >= 0, \"receipts_refund_above_collection\")",
+      "new": "            require(invoice[\"paid\"] > 0, \"receipts_refund_above_collection\")"
+     }
+    ],
+    "failing": [
+     "test_cashflow.CommandTest.test_accepted",
+     "test_cashflow.FiguresTest.test_a_customer_leaving_on_the_first_of_a_month_is_lost_once",
+     "test_cashflow.FiguresTest.test_a_missing_list_is_not_an_empty_one",
+     "test_cashflow.FiguresTest.test_a_period_across_two_years",
+     "test_cashflow.FiguresTest.test_an_unknown_refund_leaves_the_income_unknown",
+     "test_cashflow.FiguresTest.test_cents_add_up_exactly",
+     "test_cashflow.FiguresTest.test_each_cost_without_its_payments_is_unknown",
+     "test_cashflow.FiguresTest.test_no_income_has_no_margin",
+     "test_cashflow.FiguresTest.test_no_new_customers_no_losses_and_no_history",
+     "test_cashflow.FiguresTest.test_one_off_customers_do_not_dilute_the_recurring_fee",
+     "test_cashflow.FiguresTest.test_one_unknown_amount_makes_the_total_unknown",
+     "test_cashflow.FiguresTest.test_only_a_missing_list_of_customers_is_unknown",
+     "test_cashflow.FiguresTest.test_runway_only_when_money_is_being_lost",
+     "test_cashflow.FiguresTest.test_selling_at_cost_never_breaks_even",
+     "test_cashflow.FiguresTest.test_selling_below_cost_never_breaks_even",
+     "test_cashflow.FiguresTest.test_the_first_and_the_last_day_of_the_period_count",
+     "test_cashflow.FiguresTest.test_the_owner_time_is_never_free_by_omission",
+     "test_cashflow.FiguresTest.test_the_whole_book_by_hand",
+     "test_cashflow.RefusalTest.test_books",
+     "test_cashflow.RefusalTest.test_rows"
+    ],
+    "shown": []
+   },
+   {
+    "id": "rebuild-decision",
+    "path": "orchestrator/decision.py",
+    "faults": [
+     {
+      "old": "    criteria = load_criteria() if criteria is None else check_criteria(criteria)\n    _check(facts)\n    tested, money, counts = facts[\"experiment\"], facts[\"money\"], facts[\"funnel\"]\n    collected, verdict = money[\"collected_eur\"], tested[\"verdict\"]\n    reasons, missing, grow = [], [], False\n\n    if facts[\"blocker\"]:\n        decision, reasons = \"stop\", [f\"blocked_{facts['blocker']}\"]\n    elif verdict == \"stop\":\n        decision, reasons = \"stop\", [\"experiment_failed\"]\n    elif facts[\"channel\"] == \"none\":\n        decision, reasons = \"stop\", [\"no_channel\"]\n    elif verdict == \"insufficient\":\n        decision, missing = \"gather\", [\"experiment.result\"]\n    elif collected is None:\n        decision, missing = \"gather\", [\"money.collected_eur\"]\n    elif collected <= 0:\n        decision, reasons, missing = _without_sales(counts)\n        if verdict == \"continue\" and tested[\"measures\"] == \"interest\" and counts[\"clientes\"] == counts[\"propuestas\"] == 0:\n            # Interest was all it tested, and nobody has been asked to pay yet.\n            decision, reasons, missing = \"continue\", [\"interest_is_not_payment\"], []\n        elif verdict == \"change\" and decision != \"change\":\n            decision, reasons = \"change\", [\"experiment_between_thresholds\", *reasons]\n    else:\n        reasons, missing = _with_sales(money, criteria[\"values\"])\n        if verdict == \"change\":\n            reasons.insert(0, \"experiment_between_thresholds\")\n        if reasons:\n            decision = \"change\"\n        elif \"money.gross_margin\" in missing:\n            decision = \"gather\"\n        else:\n            decision, reasons = \"continue\", [\"collects_with_margin\"]\n            grow = not missing and facts[\"channel\"] == \"works\"\n    return {\"project\": money[\"project\"], \"kind\": money[\"kind\"], \"decision\": decision, \"reasons\": reasons,\n            \"missing\": missing, \"may_grow\": grow, \"criteria\": criteria[\"values\"],\n            \"criteria_status\": criteria[\"status\"]}",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_decision.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+     "test_decision.DecisionTest.test_a_missing_figure_is_asked_for_and_stops_growth",
+     "test_decision.DecisionTest.test_a_stuck_sale_is_the_reason_even_between_thresholds",
+     "test_decision.DecisionTest.test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment",
+     "test_decision.DecisionTest.test_blockers_win_over_everything",
+     "test_decision.DecisionTest.test_criteria_are_the_owners_to_change",
+     "test_decision.DecisionTest.test_each_limit_and_its_edge",
+     "test_decision.DecisionTest.test_free_acquisition_and_no_losses_are_not_missing_data",
+     "test_decision.DecisionTest.test_good_figures_never_rescue_the_experiment",
+     "test_decision.DecisionTest.test_healthy_continues_and_may_grow",
+     "test_decision.DecisionTest.test_interest_leads_to_a_payment_test_only_while_nobody_was_asked_to_pay",
+     "test_decision.DecisionTest.test_it_may_not_grow_without_knowing_what_was_paid",
+     "test_decision.DecisionTest.test_unknown_customer_months_are_not_enough_to_judge_losses",
+     "test_decision.DecisionTest.test_unknown_income_is_not_zero_income",
+     "test_decision.DecisionTest.test_without_sales_it_says_where_they_get_stuck",
+     "test_decision.DecisionTest.test_without_the_price_of_the_owner_time_it_may_not_grow",
+     "test_decision.RefusalTest.test_facts",
+     "test_decision.RefusalTest.test_facts_that_lack_a_figure_are_not_judged"
+    ],
+    "shown": [
+     "tests/orchestrator/test_decision.py"
+    ]
+   },
+   {
+    "id": "rebuild-ml-monitor",
+    "path": "orchestrator/ml_monitor.py",
+    "faults": [
+     {
+      "old": "    def changes(some):\n        return [history[w] - history[w - season] for w in some\n                if history.get(w) is not None and history.get(w - season) is not None]\n    usual, now = changes(before), changes(weeks)\n    if len(usual) < MIN_PAST or not now:\n        return None\n    mean = sum(usual) / len(usual)\n    spread = math.sqrt(sum((c - mean) ** 2 for c in usual) / len(usual))\n    return sum(abs(c - mean) > FAR * spread for c in now) / len(now)",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_ml_monitor.Watch.test_a_fall_is_seen_early_but_not_with_too_few_weeks",
+     "test_ml_monitor.Watch.test_a_simulated_fall_is_detected",
+     "test_ml_monitor.Watch.test_a_slightly_higher_error_only_asks_for_a_look",
+     "test_ml_monitor.Watch.test_cli",
+     "test_ml_monitor.Watch.test_holes_are_bad_data",
+     "test_ml_monitor.Watch.test_no_change_is_normal",
+     "test_ml_monitor.Watch.test_results_not_known_yet_are_waited_for",
+     "test_ml_monitor.Watch.test_the_simple_rule_is_proposed_only_when_it_does_better",
+     "test_ml_monitor.Watch.test_values_unlike_the_past"
+    ],
+    "shown": [
+     "tests/orchestrator/test_ml_monitor.py"
+    ]
+   }
+  ],
+  [
+   {
+    "id": "one-search-console",
+    "path": "orchestrator/search_console.py",
+    "faults": [
+     {
+      "old": "    return _values(None, None, None)[:2] + values, [\"days_missing\"]",
+      "new": "    return _values(None, None, None)[:2] - values, [\"days_missing\"]"
+     }
+    ],
+    "failing": [
+     "test_search_console.Import.test_a_missing_day_leaves_the_totals_unknown"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-decision",
+    "path": "orchestrator/decision.py",
+    "faults": [
+     {
+      "old": "    require((criteria[\"status\"] == \"approved\") == (criteria[\"approved_at\"] is not None), \"criteria_approved_at\")",
+      "new": "    require((criteria[\"status\"] != \"approved\") == (criteria[\"approved_at\"] is not None), \"criteria_approved_at\")"
+     },
+     {
+      "old": "    elif verdict == \"stop\":",
+      "new": "    elif verdict != \"stop\":"
+     },
+     {
+      "old": "    require(facts[\"blocker\"] is None or facts[\"blocker\"] in BLOCKERS, \"facts_blocker\")",
+      "new": "    require(facts[\"blocker\"] is None and facts[\"blocker\"] in BLOCKERS, \"facts_blocker\")"
+     },
+     {
+      "old": "    require(all(type(money[k]) is dict and set(_UNIT) <= set(money[k]) for k in (\"unit\", \"unit_full\")), \"facts_money\")",
+      "new": "    require(all(type(money[k]) is not dict and set(_UNIT) <= set(money[k]) for k in (\"unit\", \"unit_full\")), \"facts_money\")"
+     }
+    ],
+    "failing": [
+     "test_decision.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+     "test_decision.DecisionTest.test_a_missing_figure_is_asked_for_and_stops_growth",
+     "test_decision.DecisionTest.test_a_stuck_sale_is_the_reason_even_between_thresholds",
+     "test_decision.DecisionTest.test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment",
+     "test_decision.DecisionTest.test_blockers_win_over_everything",
+     "test_decision.DecisionTest.test_criteria_are_the_owners_to_change",
+     "test_decision.DecisionTest.test_each_limit_and_its_edge",
+     "test_decision.DecisionTest.test_free_acquisition_and_no_losses_are_not_missing_data",
+     "test_decision.DecisionTest.test_good_figures_never_rescue_the_experiment",
+     "test_decision.DecisionTest.test_healthy_continues_and_may_grow",
+     "test_decision.DecisionTest.test_interest_leads_to_a_payment_test_only_while_nobody_was_asked_to_pay",
+     "test_decision.DecisionTest.test_it_may_not_grow_without_knowing_what_was_paid",
+     "test_decision.DecisionTest.test_unknown_customer_months_are_not_enough_to_judge_losses",
+     "test_decision.DecisionTest.test_unknown_income_is_not_zero_income",
+     "test_decision.DecisionTest.test_without_sales_it_says_where_they_get_stuck",
+     "test_decision.DecisionTest.test_without_the_price_of_the_owner_time_it_may_not_grow",
+     "test_decision.RefusalTest.test_criteria",
+     "test_decision.RefusalTest.test_facts",
+     "test_decision.RefusalTest.test_facts_that_lack_a_figure_are_not_judged",
+     "test_decision.RefusalTest.test_limits_that_would_switch_the_rule_off"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-portfolio",
+    "path": "orchestrator/portfolio.py",
+    "faults": [
+     {
+      "old": "    elif entry[\"exit_met\"] is None:",
+      "new": "    elif entry[\"exit_met\"] is not None:"
+     },
+     {
+      "old": "    require(kpi[\"sample\"] is None or (type(kpi[\"sample\"]) is int and kpi[\"sample\"] >= 0), \"kpi_sample\")",
+      "new": "    require(kpi[\"sample\"] is not None or (type(kpi[\"sample\"]) is int and kpi[\"sample\"] >= 0), \"kpi_sample\")"
+     },
+     {
+      "old": "    active = card[\"status\"] == \"active\"",
+      "new": "    active = card[\"status\"] != \"active\""
+     },
+     {
+      "old": "    require(low is None or high is None or low <= high, \"kpi_limits\")",
+      "new": "    require(low is None or high is not None or low <= high, \"kpi_limits\")"
+     }
+    ],
+    "failing": [
+     "test_portfolio.AlertTest.test_a_pause_silences_routine_but_not_damage",
+     "test_portfolio.AlertTest.test_an_alert_is_new_once_and_a_new_episode_is_new_again",
+     "test_portfolio.AlertTest.test_change_is_unknown_when_either_side_is",
+     "test_portfolio.AlertTest.test_each_condition_alone",
+     "test_portfolio.AlertTest.test_edges_that_do_not_alert",
+     "test_portfolio.AlertTest.test_most_urgent_first",
+     "test_portfolio.AlertTest.test_nothing_to_say_about_a_healthy_project",
+     "test_portfolio.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+     "test_portfolio.FocusTest.test_no_score_or_rule_revives_a_stopped_project",
+     "test_portfolio.FocusTest.test_one_main_project_one_in_validation_and_the_rest_waits",
+     "test_portfolio.RefusalTest.test_projects",
+     "test_portfolio.RefusalTest.test_rows_and_figures_that_would_hide_a_problem",
+     "test_portfolio.RefusalTest.test_the_portfolio_itself",
+     "test_portfolio.RefusalTest.test_work"
+    ],
+    "shown": []
+   },
+   {
+    "id": "rebuild-ml-forecast",
+    "path": "orchestrator/ml_forecast.py",
+    "faults": [
+     {
+      "old": "    require(type(model) is dict and set(model) == _MODEL and model[\"schema\"] == 1, \"model_keys\")\n    require(type(model[\"family\"]) is str and model[\"family\"] in _PARAMETERS, \"model_family\")\n    features, parameters = model[\"features\"], model[\"parameters\"]\n    require(type(parameters) is dict and set(parameters) == _PARAMETERS[model[\"family\"]], \"model_parameters\")\n    require(all(type(model[k]) is int and model[k] > 0 for k in (\"horizon\", \"season\"))\n            and model[\"horizon\"] <= model[\"season\"], \"model_horizon\")\n    require(type(features) is list and all(type(f) is str for f in features), \"model_features\")\n    for feature in features:\n        lag = ml_contract.lag_of(feature)\n        require(feature in ml_contract.CALENDAR or (lag is not None and lag >= model[\"horizon\"]), \"model_features\")\n    for name, value in parameters.items():\n        many = name in (\"means\", \"scales\", \"weights\")\n        values = value if many else [value]\n        require(type(values) is list and all(map(is_number, values)) and (not many or len(values) == len(features)),\n                \"model_parameters\")\n        require(name != \"scales\" or all(v > 0 for v in values), \"model_parameters\")\n    width = model[\"residuals\"]\n    require(width is None or (is_number(width) and width >= 0), \"model_residuals\")\n    return model",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_ml_forecast.Cli.test_cli"
+    ],
+    "shown": [
+     "tests/orchestrator/test_ml_forecast.py"
+    ]
+   },
+   {
+    "id": "rebuild-knowledge",
+    "path": "orchestrator/knowledge.py",
+    "faults": [
+     {
+      "old": "    if not isinstance(question, str) or not isinstance(documents, dict) or limit < 1:\n        raise ValueError(\"question, documents or limit\")\n    asked = set(words(question))\n    found = list(passages(documents))\n    # The title of the document says what the passage is about, but it is not part of the quote.\n    counts = [Counter(words(p[\"text\"] + \" \" + p.pop(\"title\"))) for p in found]\n    if not asked or not found:\n        return []\n    average = sum(sum(c.values()) for c in counts) / len(found) or 1\n    rarity = {w: math.log(1 + (len(found) - n + 0.5) / (n + 0.5))\n              for w in asked for n in [sum(w in c for c in counts)]}\n    known = {w for count in counts for w in count}\n    total, scored = sum(r * (1 if w in known else UNKNOWN_WEIGHT) for w, r in rarity.items()), []\n    for passage, count in zip(found, counts):\n        present = asked & set(count)\n        if not present or sum(rarity[w] for w in present) / total < MIN_COVERAGE:\n            continue\n        norm = 1.2 * (0.25 + 0.75 * sum(count.values()) / average)\n        score = sum(rarity[w] * count[w] * 2.2 / (count[w] + norm) for w in present)\n        scored.append(dict(passage, score=round(score, 3)))\n    return sorted(scored, key=lambda p: (-p[\"score\"], p[\"source\"], p[\"passage\"]))[:limit]",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_knowledge.KnowledgeTests.test_a_passage_carries_its_heading_and_a_title_alone_is_not_one",
+     "test_knowledge.KnowledgeTests.test_an_unknown_subject_weighs_against_answering",
+     "test_knowledge.KnowledgeTests.test_command_line_exit_codes",
+     "test_knowledge.KnowledgeTests.test_invalid_arguments_are_refused",
+     "test_knowledge.KnowledgeTests.test_it_abstains_instead_of_guessing",
+     "test_knowledge.KnowledgeTests.test_questions_are_answered_with_a_citable_passage",
+     "test_knowledge.KnowledgeTests.test_superseded_documents_are_never_offered"
+    ],
+    "shown": [
+     "tests/orchestrator/test_knowledge.py"
+    ]
+   }
+  ],
+  [
+   {
+    "id": "one-ml-forecast",
+    "path": "orchestrator/ml_forecast.py",
+    "faults": [
+     {
+      "old": "    require(width is None or (is_number(width) and width >= 0), \"model_residuals\")",
+      "new": "    require(width is not None or (is_number(width) and width >= 0), \"model_residuals\")"
+     }
+    ],
+    "failing": [
+     "test_ml_forecast.Predict.test_refuses_the_future_and_broken_models"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-ml-registry",
+    "path": "orchestrator/ml_registry.py",
+    "faults": [
+     {
+      "old": "    require(in_use == line[-1:], \"registry_champion\")",
+      "new": "    require(in_use != line[-1:], \"registry_champion\")"
+     },
+     {
+      "old": "    if current is None:",
+      "new": "    if current is not None:"
+     },
+     {
+      "old": "    if gain is None or interval is None:",
+      "new": "    if gain is None or interval is not None:"
+     },
+     {
+      "old": "                                         (\"gain_may_be_noise\", interval[0] <= 0)) if true]",
+      "new": "                                         (\"gain_may_be_noise\", interval[0] <= 1)) if true]"
+     }
+    ],
+    "failing": [
+     "test_ml_registry.Cli.test_the_whole_cycle"
+    ],
+    "shown": []
+   },
+   {
+    "id": "several-ml-contract",
+    "path": "orchestrator/ml_contract.py",
+    "faults": [
+     {
+      "old": "    return type(value) is int and 0 < value <= most",
+      "new": "    return type(value) is int or 0 < value <= most"
+     },
+     {
+      "old": "    return {\"rows\": len(rows), \"missing\": {name: sum(r[name] is None for r in rows) for name in card[\"columns\"]},",
+      "new": "    return {\"rows\": len(rows), \"missing\": {name: sum(r[name] is not None for r in rows) for name in card[\"columns\"]},"
+     },
+     {
+      "old": "    require(sum(m[\"role\"] == \"baseline\" for m in models) == 1, \"experiment_needs_one_baseline\")",
+      "new": "    require(sum(m[\"role\"] == \"baseline\" for m in models) == 2, \"experiment_needs_one_baseline\")"
+     },
+     {
+      "old": "        require(lag is None or lag >= horizon, \"experiment_feature_from_the_future\")",
+      "new": "        require(lag is None and lag >= horizon, \"experiment_feature_from_the_future\")"
+     }
+    ],
+    "failing": [
+     "test_ml_contract.Data.test_quality_summary_counts_what_is_missing",
+     "test_ml_contract.Experiment.test_limits",
+     "test_ml_contract.Experiment.test_models",
+     "test_ml_contract.Experiment.test_nothing_from_the_future",
+     "test_ml_contract.Experiment.test_the_first_case_is_valid"
+    ],
+    "shown": []
+   },
+   {
+    "id": "rebuild-experiment",
+    "path": "orchestrator/experiment.py",
+    "faults": [
+     {
+      "old": "    expected = fingerprint(plan)\n    require(type(result) is dict and set(result) == _RESULT, \"result_keys\")\n    require(result[\"plan\"] == expected, \"result_of_another_plan\")\n    read_at = parse_date(result[\"read_at\"], \"result_read_at\")\n    sample, successes, cost = result[\"sample\"], result[\"successes\"], result[\"cost_eur\"]\n    _count(sample, \"result_sample\")\n    _count(successes, \"result_successes\")\n    _amount(cost, \"result_cost_eur\")\n    require(sample is None or successes is None or successes <= sample, \"result_more_successes_than_sample\")\n\n    known = sample is not None and successes is not None\n    reasons = []\n    if read_at <= parse_date(plan[\"end\"]):\n        reasons.append(\"not_finished\")  # stopping at a good moment would bias the result\n    if not known:\n        reasons.append(\"result_unknown\")\n    elif sample < plan[\"min_sample\"]:\n        reasons.append(\"sample_too_small\")\n    rate = successes / sample if known and sample else None\n    if reasons:\n        verdict = \"insufficient\"\n    elif rate >= plan[\"continue_from\"]:\n        verdict, reasons = \"continue\", [\"reached_continue\"]\n    elif rate < plan[\"stop_below\"]:\n        verdict, reasons = \"stop\", [\"below_stop\"]\n    else:\n        verdict, reasons = \"change\", [\"between_thresholds\"]\n    return {\"id\": plan[\"id\"], \"project\": plan[\"project\"], \"kind\": plan[\"kind\"], \"plan\": expected,\n            \"verdict\": verdict, \"reasons\": reasons, \"measures\": plan[\"measures\"],\n            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is None else round(rate, 4),\n            \"interval_95\": interval(successes, sample) if rate is not None else None,\n            \"over_budget\": None if cost is None else cost > plan[\"max_cost_eur\"]}",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_experiment.CommandTest.test_plan_then_result",
+     "test_experiment.CommandTest.test_refused_without_repeating_the_input",
+     "test_experiment.RefusalTest.test_results",
+     "test_experiment.RefusalTest.test_what_a_plan_may_say_at_its_edges",
+     "test_experiment.VerdictTest.test_a_confirmed_zero_and_an_unknown_are_different",
+     "test_experiment.VerdictTest.test_budget_is_reported_apart_and_unknown_stays_unknown",
+     "test_experiment.VerdictTest.test_the_limits_belong_to_the_better_side",
+     "test_experiment.VerdictTest.test_the_rule_cannot_change_after_the_result",
+     "test_experiment.VerdictTest.test_too_few_or_too_early_gives_no_conclusion"
+    ],
+    "shown": [
+     "tests/orchestrator/test_experiment.py"
+    ]
+   },
+   {
+    "id": "rebuild-portfolio",
+    "path": "orchestrator/portfolio.py",
+    "faults": [
+     {
+      "old": "    require(type(portfolio) is dict and set(portfolio) == _PORTFOLIO, \"portfolio_keys\")\n    require(portfolio[\"kind\"] in KINDS, \"portfolio_kind\")\n    today = parse_date(portfolio[\"as_of\"], \"portfolio_as_of\")\n    seen = portfolio[\"seen\"]\n    require(type(seen) is list and all(type(i) is str for i in seen), \"portfolio_seen\")\n    require(type(portfolio[\"projects\"]) is list, \"portfolio_projects\")\n    projects, alerts, summary = {}, [], []\n    for entry in portfolio[\"projects\"]:\n        require(type(entry) is dict and set(entry) == _PROJECT, \"project_keys\")\n        try:\n            margin = project_card.validate(entry[\"card\"])[\"margin_eur\"]\n        except ValueError:\n            raise ValueError(\"project_card\") from None\n        name = entry[\"card\"][\"project\"]\n        require(is_slug(name) and name not in projects, \"project_name\")\n        previous = entry[\"previous\"]\n        require(type(previous) is dict and set(previous) == {\"cash_collected_eur\", \"cost_eur\"}\n                and all(v is None or is_number(v) for v in previous.values()), \"project_previous\")\n        projects[name] = entry\n        for level, kind, reference in _alerts(entry, today):\n            code = \":\".join(filter(None, (name, kind, reference)))\n            alerts.append({\"id\": code, \"project\": name, \"level\": level, \"type\": kind, \"reference\": reference or None,\n                           \"new\": code not in seen})\n        summary.append({\"project\": name, \"phase\": entry[\"card\"][\"phase\"], \"status\": entry[\"card\"][\"status\"],\n                        \"cash_collected_eur\": entry[\"card\"][\"cash_collected_eur\"],\n                        \"cost_eur\": entry[\"card\"][\"cost_eur\"], \"margin_eur\": margin,\n                        \"cash_change_eur\": _change(entry, \"cash_collected_eur\"),\n                        \"cost_change_eur\": _change(entry, \"cost_eur\")})\n    alerts.sort(key=lambda a: (LEVELS.index(a[\"level\"]), a[\"id\"]))\n\n    work = portfolio[\"work\"]\n    require(type(work) is list, \"work_list\")\n    for item in work:\n        require(type(item) is dict and set(item) == _WORK, \"work_keys\")\n        require(is_slug(item[\"id\"]), \"work_id\")\n        require(is_text(item[\"text\"]), \"work_text\")\n        require(type(item[\"project\"]) is str and item[\"project\"] in projects, \"work_project\")\n    try:\n        focus = _focus(projects, work)\n    except ValueError:\n        raise ValueError(\"work_item\") from None\n    return {\"kind\": portfolio[\"kind\"], \"as_of\": portfolio[\"as_of\"], \"projects\": summary, \"alerts\": alerts,\n            \"focus\": focus}",
+      "new": "    raise NotImplementedError"
+     }
+    ],
+    "failing": [
+     "test_portfolio.AlertTest.test_a_pause_silences_routine_but_not_damage",
+     "test_portfolio.AlertTest.test_an_alert_is_new_once_and_a_new_episode_is_new_again",
+     "test_portfolio.AlertTest.test_change_is_unknown_when_either_side_is",
+     "test_portfolio.AlertTest.test_each_condition_alone",
+     "test_portfolio.AlertTest.test_edges_that_do_not_alert",
+     "test_portfolio.AlertTest.test_most_urgent_first",
+     "test_portfolio.AlertTest.test_nothing_to_say_about_a_healthy_project",
+     "test_portfolio.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+     "test_portfolio.FocusTest.test_no_score_or_rule_revives_a_stopped_project",
+     "test_portfolio.FocusTest.test_one_main_project_one_in_validation_and_the_rest_waits",
+     "test_portfolio.RefusalTest.test_projects",
+     "test_portfolio.RefusalTest.test_rows_and_figures_that_would_hide_a_problem",
+     "test_portfolio.RefusalTest.test_the_portfolio_itself",
+     "test_portfolio.RefusalTest.test_work"
+    ],
+    "shown": [
+     "tests/orchestrator/test_portfolio.py"
+    ]
+   }
+  ]
+ ]
+}

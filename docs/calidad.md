@@ -111,13 +111,13 @@ Forma parte del informe único cuando el objetivo indica `address`, la direcció
 
 ## Formulario y medición
 
-Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás. En el doble clic, los dos llegan antes de la respuesta.
+Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás. Una de las pruebas simula que el servidor falla (error 500 en un envío `POST`); no simula una conexión cortada. En el doble clic, los dos llegan antes de la respuesta.
 
 | Comprobación | Falla cuando |
 |---|---|
-| `cro.form_works` | Un campo o el botón no se pueden usar, no aparece el mensaje o un doble clic lo rompe |
+| `cro.form_works` | Un campo o el botón no se pueden usar, no aparece el mensaje, un doble clic lo rompe o dice que se ha recibido cuando el servidor falla |
 | `cro.error_messages` | Se acepta el formulario vacío o no se explica qué falta |
-| `analytics.event_once` | El evento no se cuenta una vez, también con doble clic, al abrir la página o sin envío válido |
+| `analytics.event_once` | El evento no se cuenta una vez, también con doble clic, al abrir la página, sin envío válido o cuando el servidor falla |
 | `analytics.no_personal_data` | Un valor escrito aparece en un evento, en una dirección o en datos enviados a otro servidor |
 | `analytics.consent` | Antes de elegir, la página llama a otro servidor o guarda cookies o datos locales |
 

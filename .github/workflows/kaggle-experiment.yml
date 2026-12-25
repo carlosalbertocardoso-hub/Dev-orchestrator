@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       experiment:
-        description: Experiment of orchestrator/experiments, or search-001 (docs/buscador.md)
-        type: choice
-        options: [demand-001, search-001]
+        description: ID of a file in orchestrator/experiments, or search-001 (docs/buscador.md)
+        type: string
+        required: true
 permissions:
   contents: read
 concurrency:

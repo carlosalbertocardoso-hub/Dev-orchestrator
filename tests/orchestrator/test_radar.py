@@ -134,12 +134,15 @@ class RadarTest(unittest.TestCase):
         self.assertNotIn("measure:search", research)
         self.assertEqual(len(report["ready"]), 1)
 
-    def test_a_repeated_job_without_agent_is_a_gap(self):
-        jobs = [{"id": name, "group": group, "text": "Un trabajo", "seen": ["2026-12-24", "2026-12-25"],
-                 "agent": None, "wait": None} for name, group in (("a", "projects"), ("b", "orchestrator"))]
-        with mock.patch.object(radar.agents, "load", return_value={"agents": [], "jobs": jobs}):
+    def test_a_job_that_nobody_covers_is_a_gap(self):
+        jobs = [{"id": name, "group": group, "text": "Un trabajo"}
+                for name, group in (("a", "projects"), ("b", "orchestrator"))]
+        with mock.patch.object(radar.agents, "missing", return_value=jobs):
             found = [(g["id"], g["area"]) for g in radar.gaps(register(), TODAY) if g["from"] == "agent"]
+            rejected = radar.decide(register(proposal(need="agent:a")), "one", "rejected", "No.", TODAY)
+            still = [g["id"] for g in radar.review(rejected, TODAY)["research"]]
         self.assertEqual([("agent:a", "project"), ("agent:b", "dvs")], found)
+        self.assertIn("agent:a", still)  # a rejected proposal does not do the job
 
     def test_a_perfect_search_is_not_a_gap(self):
         found = radar.gaps(register(), TODAY, {"questions": 30, "right": 30})

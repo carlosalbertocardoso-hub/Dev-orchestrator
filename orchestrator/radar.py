@@ -202,6 +202,10 @@ def card_gaps(cards, area, today):
 def gaps(register, today, search=None, improve=None, cards=()):
     """Everything known to be missing, the needs of the owner first. No model, no network."""
     found = [{"id": n["id"], "area": n["area"], "text": n["text"], "from": "need"} for n in register["needs"]]
+    # Before the cards, so that the few lines of the text show them.
+    found += [{"id": f"agent:{job['id']}", "area": "dvs" if job["group"] == "orchestrator" else "project",
+               "from": "agent", "text": f"Trabajo necesario del que no se ocupa nadie: {job['text']}."}
+              for job in agents.missing(agents.load(), today)]
     found += cards
     if search and search["right"] < search["questions"]:
         found.append({"id": "measure:search", "area": "dvs", "from": "measure",
@@ -210,9 +214,6 @@ def gaps(register, today, search=None, improve=None, cards=()):
         step = improve.get("next") if type(improve) is dict else None
         require(type(step) is dict and is_text(step.get("text")), "improve_report")
         found.append({"id": "measure:improve", "area": "dvs", "text": step["text"], "from": "measure"})
-    for job in agents.missing(agents.load()):
-        found.append({"id": f"agent:{job['id']}", "area": "dvs" if job["group"] == "orchestrator" else "project",
-                      "from": "agent", "text": f"Trabajo que se repite sin un agente propio: {job['text']}."})
     known = capabilities.load()
     for row in data_contract.availability(data_contract.load_connectors(known=known), today):
         if not row["usable"]:
@@ -285,8 +286,10 @@ def review(register, today, search=None, improve=None, cards=(), most=MOST):
               "area": needs.get(waiting[r["id"]]["need"], "dvs"),  # only what DVS measures of itself can be unmeasured
               "confidence": confidence(waiting[r["id"]]), "score": r["score"]} for r in order]
     # Any proposal counts, a rejected one too: that gap has already been looked into. The step of `improve`
-    # is a different problem each time, so it is never taken as covered.
-    covered = {e["need"] for e in register["proposals"]} - {"measure:improve"}
+    # is a different problem each time, so it is never taken as covered. A job with nobody is still missing after
+    # a rejected proposal: only somebody doing it, or a day to look again, takes it out.
+    covered = {e["need"] for e in register["proposals"]
+               if e["status"] != "rejected" or not e["need"].startswith("agent:")} - {"measure:improve"}
 
     def having(status):
         return [{"id": e["id"], "title": e["title"], "test": e["test"], "reason": e["decision"]["reason"]}

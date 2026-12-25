@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "agents": [
     {"name": "experto-seo", "group": "projects", "method": "docs/seo-metodo.md", "tools": ["Read", "Write", "Bash", "Grep", "Glob", "WebSearch", "WebFetch"], "exam": null, "unexamined_because": "In use since 2026-12-25, before the exam existed; tried on one real site"},
     {"name": "revisor-codigo", "group": "orchestrator", "method": "docs/revisor-metodo.md", "tools": ["Read", "Grep", "Glob", "Bash"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 6, "key_sha256": "b39af69688eb757c8ebbf4f79329f966651c2d150cb6b9143a84465e5bba2365", "with": [{"found": 4, "false_alarms": 0}, {"found": 3, "false_alarms": 0}], "without": [{"found": 3, "false_alarms": 0}, {"found": 3, "false_alarms": 0}]}},
@@ -8,23 +8,31 @@
     {"name": "experto-ventas", "group": "projects", "method": "docs/ventas-metodo.md", "tools": ["Read", "Grep", "Glob", "WebSearch", "WebFetch"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 10, "key_sha256": "9c2d6d6d57f458a6627ee9385f1612d280cd74b8b1956e8366b38db881e3bb63", "with": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}], "without": [{"found": 7, "false_alarms": 0}, {"found": 7, "false_alarms": 0}]}},
     {"name": "preparador-encargos", "group": "orchestrator", "method": null, "tools": ["Read", "Grep", "Glob"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 8, "key_sha256": "9c2d6d6d57f458a6627ee9385f1612d280cd74b8b1956e8366b38db881e3bb63", "with": [{"found": 8, "false_alarms": 1}, {"found": 8, "false_alarms": 1}], "without": [{"found": 8, "false_alarms": 1}, {"found": 8, "false_alarms": 1}]}},
     {"name": "experto-seguridad", "group": "projects", "method": null, "tools": ["Read", "Grep", "Glob", "Bash"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 5, "key_sha256": "9c2d6d6d57f458a6627ee9385f1612d280cd74b8b1956e8366b38db881e3bb63", "with": [{"found": 3, "false_alarms": 0}, {"found": 3, "false_alarms": 0}], "without": [{"found": 3, "false_alarms": 0}, {"found": 3, "false_alarms": 0}]}},
-    {"name": "experto-diseno", "group": "projects", "method": null, "tools": ["Read", "Grep", "Glob", "Bash"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 9, "key_sha256": "9c2d6d6d57f458a6627ee9385f1612d280cd74b8b1956e8366b38db881e3bb63", "with": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}], "without": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}]}}
+    {"name": "experto-diseno", "group": "projects", "method": null, "tools": ["Read", "Grep", "Glob", "Bash"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 9, "key_sha256": "9c2d6d6d57f458a6627ee9385f1612d280cd74b8b1956e8366b38db881e3bb63", "with": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}], "without": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}]}},
+    {"name": "critico", "group": "orchestrator", "method": null, "tools": ["Read", "Grep", "Glob"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 6, "key_sha256": "349837432fc0515b471e790091f2ba0eda7309c328e68d09d60d7eede14e3af0", "with": [{"found": 6, "false_alarms": 0}, {"found": 6, "false_alarms": 0}], "without": [{"found": 6, "false_alarms": 0}, {"found": 4, "false_alarms": 0}]}},
+    {"name": "experto-crecimiento", "group": "projects", "method": null, "tools": ["Read", "Grep", "Glob", "WebSearch", "WebFetch"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 9, "key_sha256": "445263233f98aad24635fe7a892527e454cf8a1715d3d4da06478357b76f62d6", "with": [{"found": 9, "false_alarms": 0}, {"found": 9, "false_alarms": 0}], "without": [{"found": 9, "false_alarms": 0}, {"found": 8, "false_alarms": 0}]}},
+    {"name": "operaciones-cliente", "group": "projects", "method": null, "tools": ["Read", "Grep", "Glob", "WebSearch", "WebFetch"], "exam": {"date": "2026-12-25", "model": "sonnet", "key": 8, "key_sha256": "445263233f98aad24635fe7a892527e454cf8a1715d3d4da06478357b76f62d6", "with": [{"found": 8, "false_alarms": 0}, {"found": 8, "false_alarms": 0}], "without": [{"found": 8, "false_alarms": 0}, {"found": 8, "false_alarms": 0}]}}
   ],
   "jobs": [
-    {"id": "write-code", "group": "orchestrator", "text": "Programar un encargo de la cola", "seen": ["2026-12-24", "2026-12-25"], "agent": "executor", "wait": null},
-    {"id": "review-code", "group": "orchestrator", "text": "Revisar un cambio de código", "seen": ["2026-12-24", "2026-12-25"], "agent": "revisor-codigo", "wait": null},
-    {"id": "prepare-task", "group": "orchestrator", "text": "Preparar o revisar un encargo", "seen": ["2026-12-24", "2026-12-25"], "agent": "preparador-encargos", "wait": null},
-    {"id": "research-tools", "group": "orchestrator", "text": "Investigar herramientas y sistemas para mejorar DVS", "seen": ["2026-12-24", "2026-12-25", "2026-12-25"], "agent": null, "wait": null},
-    {"id": "rank", "group": "projects", "text": "Aparecer en Google y en respuestas con IA", "seen": ["2026-12-25"], "agent": "experto-seo", "wait": null},
-    {"id": "convert", "group": "projects", "text": "Averiguar por qué una web no consigue contactos", "seen": ["2026-12-25"], "agent": "experto-conversion", "wait": null},
-    {"id": "sell", "group": "projects", "text": "Responder a un cliente o preparar una propuesta", "seen": ["2026-12-25", "2026-12-25"], "agent": "experto-ventas", "wait": null},
-    {"id": "check-text", "group": "projects", "text": "Comprobar un texto antes de publicarlo", "seen": ["2026-12-25", "2026-12-25"], "agent": "verificador-publicacion", "wait": null},
-    {"id": "secure", "group": "projects", "text": "Buscar riesgos de seguridad y privacidad", "seen": ["2026-12-25"], "agent": "experto-seguridad", "wait": null},
-    {"id": "judge-design", "group": "projects", "text": "Juzgar el diseño y el uso de una web", "seen": ["2026-12-25"], "agent": "experto-diseno", "wait": null},
-    {"id": "find-business", "group": "projects", "text": "Buscar y comprobar oportunidades de negocio", "seen": ["2026-12-25", "2026-12-25"], "agent": null, "wait": null},
-    {"id": "write-content", "group": "projects", "text": "Escribir artículos y contenido", "seen": ["2026-12-25", "2026-12-25"], "agent": null, "wait": "El propietario aprueba antes cada tema"},
-    {"id": "read-results", "group": "projects", "text": "Interpretar visitas, contactos y ventas", "seen": ["2026-12-25"], "agent": null, "wait": "Cuando haya datos suficientes"},
-    {"id": "advertise", "group": "projects", "text": "Preparar y seguir campañas de anuncios", "seen": [], "agent": null, "wait": "Cuando haya campañas"},
-    {"id": "serve-customers", "group": "projects", "text": "Atender a clientes", "seen": [], "agent": null, "wait": "Cuando haya clientes a los que atender"}
+    {"id": "research-tools", "group": "orchestrator", "stage": "notice", "text": "Buscar novedades y sistemas para mejorar DVS", "agent": "schedule", "wait": null, "look_again": null},
+    {"id": "find-gaps", "group": "orchestrator", "stage": "criticise", "text": "Buscar qué le falta a DVS y a cada proyecto", "agent": "critico", "wait": null, "look_again": null},
+    {"id": "prepare-task", "group": "orchestrator", "stage": "plan", "text": "Preparar o revisar un encargo", "agent": "preparador-encargos", "wait": null, "look_again": null},
+    {"id": "write-code", "group": "orchestrator", "stage": "build", "text": "Programar un encargo de la cola", "agent": "executor", "wait": null, "look_again": null},
+    {"id": "review-code", "group": "orchestrator", "stage": "review", "text": "Revisar un cambio de código", "agent": "revisor-codigo", "wait": null, "look_again": null},
+    {"id": "daily-cycle", "group": "orchestrator", "stage": "repeat", "text": "Poner en marcha el ciclo cada día y comprobar lo anterior", "agent": "schedule", "wait": null, "look_again": null},
+    {"id": "find-business", "group": "projects", "stage": "find", "text": "Buscar y comprobar oportunidades de negocio", "agent": "schedule", "wait": null, "look_again": null},
+    {"id": "grow", "group": "projects", "stage": "attract", "text": "Decidir cómo conseguir más clientes que pagan", "agent": "experto-crecimiento", "wait": null, "look_again": null},
+    {"id": "rank", "group": "projects", "stage": "attract", "text": "Aparecer en Google y en respuestas con IA", "agent": "experto-seo", "wait": null, "look_again": null},
+    {"id": "write-content", "group": "projects", "stage": "attract", "text": "Escribir artículos y contenido", "agent": null, "wait": "El propietario aprueba antes cada tema", "look_again": "2027-01-25"},
+    {"id": "advertise", "group": "projects", "stage": "attract", "text": "Preparar y seguir campañas de anuncios", "agent": null, "wait": "Cuando haya campañas", "look_again": "2027-01-25"},
+    {"id": "convert", "group": "projects", "stage": "convert", "text": "Averiguar por qué una web no consigue contactos", "agent": "experto-conversion", "wait": null, "look_again": null},
+    {"id": "judge-design", "group": "projects", "stage": "convert", "text": "Juzgar el diseño y el uso de una web", "agent": "experto-diseno", "wait": null, "look_again": null},
+    {"id": "sell", "group": "projects", "stage": "sell", "text": "Responder a un cliente o preparar una propuesta", "agent": "experto-ventas", "wait": null, "look_again": null},
+    {"id": "collect", "group": "projects", "stage": "collect", "text": "Llevar un «sí» hasta el cobro y la entrega", "agent": "operaciones-cliente", "wait": null, "look_again": null},
+    {"id": "keep", "group": "projects", "stage": "keep", "text": "Seguimiento, opiniones y continuidad de un cliente", "agent": "operaciones-cliente", "wait": null, "look_again": null},
+    {"id": "support", "group": "projects", "stage": "keep", "text": "Atender dudas y averías de clientes", "agent": null, "wait": "Cuando haya clientes a los que atender", "look_again": "2027-02-15"},
+    {"id": "check-text", "group": "projects", "stage": "protect", "text": "Comprobar un texto antes de publicarlo", "agent": "verificador-publicacion", "wait": null, "look_again": null},
+    {"id": "secure", "group": "projects", "stage": "protect", "text": "Buscar riesgos de seguridad y privacidad", "agent": "experto-seguridad", "wait": null, "look_again": null},
+    {"id": "read-results", "group": "projects", "stage": "measure", "text": "Interpretar visitas, contactos y ventas", "agent": null, "wait": "Cuando haya datos suficientes", "look_again": "2027-01-25"}
   ]
 }

@@ -193,7 +193,7 @@ def _refused(chrome, fresh, form, found):
         raise browser.Unavailable("the form could not be filled in again")
     chrome.refusing.set()
     try:
-        thanked = _click(view, form["submit"]) and _shown(view, form["success"], 1)
+        thanked = _click(view, form["submit"]) and _shown(view, form["success"])
         view.settle(0.3)
         refused = any(r["method"] == "POST" and r["status"] == 500 for r in view.http())
     finally:

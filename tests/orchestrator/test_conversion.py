@@ -45,6 +45,8 @@ CASES = {
     # The server fails and the page still says thanks, or only counts it.
     "ignores_refusal": (GOOD.replace("if (!r.ok) return;", ""), {
         "cro.form_works": FAIL, "analytics.event_once": FAIL}),
+    "late_thanks": (GOOD.replace("if (!r.ok) return;", "await new Promise(d => setTimeout(d, 1800));"), {
+        "cro.form_works": FAIL, "analytics.event_once": FAIL}),
     "counts_refusal": (GOOD.replace("if (!r.ok) return;", "if (!r.ok) { dataLayer.push({event: 'lead'}); return; }"),
                        {"analytics.event_once": FAIL}),
     "covered": (GOOD.replace("<p id", "<div style='position:fixed;inset:0'></div><p id"), {

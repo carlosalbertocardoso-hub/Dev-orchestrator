@@ -9,6 +9,8 @@
 | Agente con notebook | Vía API/CLI | El [servidor MCP](https://github.com/googlecolab/colab-mcp) exige cliente y navegador locales |
 | Pendiente | Verificar teléfono e identidad para Benchmarks | Leer la FAQ y condiciones (no accesibles desde esta sesión) y confirmar si la cuenta gratuita admite la CLI |
 
+**Aviso (25/12/2026).** Las [condiciones de Kaggle](https://www.kaggle.com/terms) limitan su uso a fines propios, personales y no comerciales, y no en beneficio de terceros. Desde ahora no se lanza allí nada para un negocio o un cliente hasta que el propietario lo aclare con Kaggle. Sirve para aprender y para exámenes públicos. Lo pequeño se entrena en la sesión, con CPU. Lo que sigue es la recomendación anterior, sujeta a este aviso.
+
 **Recomendación:** Kaggle como cómputo por defecto. Colab aporta como segunda opción manual cuando Kaggle no tenga cuota o haga falta otra GPU: se probaría desde el ordenador del propietario, sin guardar credenciales de Google en ningún ejecutor. Nada de datos personales en ninguno de los dos.
 
 ## IA para proyectos digitales

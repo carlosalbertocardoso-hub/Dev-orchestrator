@@ -72,7 +72,11 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 
 ## Kaggle
 
-Actions → *Kaggle connection diagnostic*: sin marcar `evaluate`, solo lee estado, cuotas y modelos; marcado, ejecuta una única evaluación sintética (bloqueada hoy, ver la matriz). *Kaggle compute pilot* solo se lanza a mano. CPU por defecto; GPU/TPU solo para datos públicos o sintéticos que lo aprovechen. Nunca hosting, endpoints ni CI.
+Actions → *Kaggle connection diagnostic*: sin marcar `evaluate`, solo lee estado, cuotas y modelos; marcado, ejecuta una única evaluación sintética (bloqueada hoy, ver la matriz). *Kaggle compute pilot* solo se lanza a mano. CPU por defecto; GPU/TPU solo para datos públicos o sintéticos que lo aprovechen. Nunca hosting, endpoints ni CI. Sus condiciones no permiten un uso comercial ([detalle](computo-e-ia.md)).
+
+## Propuestas de mejora
+
+`python3 -m orchestrator.radar` muestra qué le falta a DVS, hasta tres propuestas listas y qué queda por investigar ([radar.md](radar.md)).
 
 ## Alcance por proyecto
 

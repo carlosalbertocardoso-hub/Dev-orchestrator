@@ -1,0 +1,190 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}, {\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 60}, {\"name\": \"verdict\", \"runner\": \"ubuntu-slim\", \"seconds\": 5}]",
+        "name": "sum",
+        "stdout": [
+          "{\"by_name\": {\"unit\": 3.0, \"verdict\": 0.33}, \"minutes\": 3.33, \"unknown_jobs\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}, {\"name\": \"late\", \"runner\": \"ubuntu-24.04\", \"seconds\": null}]",
+        "name": "unknown",
+        "stdout": [
+          "{\"by_name\": {\"unit\": 2.0}, \"minutes\": 2.0, \"unknown_jobs\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}, {\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}, {\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}]",
+        "name": "thirds",
+        "stdout": [
+          "{\"by_name\": {\"v\": 1.0}, \"minutes\": 1.0, \"unknown_jobs\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"name\": \"skipped\", \"runner\": \"ubuntu-24.04\", \"seconds\": 0}]",
+        "name": "zero",
+        "stdout": [
+          "{\"by_name\": {\"skipped\": 0.0}, \"minutes\": 0.0, \"unknown_jobs\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"name\": \"unit\", \"runner\": \"SENTINEL-DO-NOT-ECHO\", \"seconds\": 61}]",
+        "name": "runner"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": -1}]",
+        "name": "negative"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": true}]",
+        "name": "bool"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61, \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[{\"name\": \" \", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}]",
+        "name": "blank"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.actions_minutes",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/capabilities.py": "721cb80fa14045ae0ae89a4b4b3cbdc9481e13bc67785802f5889ae596fa0f5e"
+  },
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 500,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/actions_minutes.py",
+    "tests/orchestrator/test_actions_minutes.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a list of dicts with exactly the keys name, runner and seconds; an extra or missing key is refused",
+      "name is a non-blank string; runner is one of ubuntu-24.04 (weight 1) and ubuntu-slim (weight one third); any other runner is refused",
+      "seconds is a non-negative int or None; a bool, a float, a negative or another type is refused",
+      "The minutes of a job are its seconds divided by 60, rounded up to a whole number, times the weight of its runner; 0 seconds are 0 minutes",
+      "It returns a dict with exactly the keys minutes (the total), unknown_jobs (how many have seconds None) and by_name (name to minutes, only for names with a known job)",
+      "A job with seconds None is counted in unknown_jobs and never as zero minutes; the sums use unrounded values and each reported figure is a float rounded to 2 decimals at the end",
+      "An empty list gives 0.0 minutes, 0 unknown_jobs and an empty by_name",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.actions_minutes, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/actions_minutes.py",
+      "tests/orchestrator/test_actions_minutes.py",
+      "orchestrator/capabilities.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e79fc6db7609415a513974f64f8f792c5e6c1b0",
+    "branch": "orch/u-minutes-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "GitHub bills every job rounded up to a whole minute. The queue must stay within the included minutes.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/actions_minutes.py, tests/orchestrator/test_actions_minutes.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Count the billed GitHub minutes of a list of finished jobs, by name and in total",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "u-minutes-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "u-minutes-1"
+}

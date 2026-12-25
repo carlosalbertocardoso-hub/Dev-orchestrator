@@ -30,4 +30,6 @@ Una entrada lleva `phase`, `covers` y `brief` (el formato breve de `prepare.py`,
 
 ## Estado
 
-[Pruebas] Con la cola vacía, en una copia local del repositorio, encola el siguiente encargo y el código del ejecutor lo acepta. [Pendiente] Verlo en real. Nada lo lanza solo: necesita una sesión o una tarea programada.
+[Real] 25/12/2026: con la cola vacía encoló cuatro encargos; el ejecutor los hizo encadenados y los cuatro salieron bien a la primera (PR 124 a 127). Pasaron casi tres horas entre encolar y el primer resultado, por el retraso del horario de GitHub; una vez en marcha, unos dos minutos y medio por encargo. [Pendiente] Nada lo lanza solo: necesita una sesión o una tarea programada. El archivo de encargos está vacío: los hechos se quitan al anotarlos.
+
+El ejecutor los toma por orden alfabético, no por el del archivo. Si uno necesita a otro, se escribe en `after`.

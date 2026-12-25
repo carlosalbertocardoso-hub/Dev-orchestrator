@@ -23,7 +23,7 @@ No instala, no lanza, no gasta y no publica. Aceptar una propuesta autoriza su p
 
 1. **Detectar.** Las carencias salen de los registros de DVS: necesidades anotadas en cada registro, fichas de oportunidad, aciertos del buscador, siguiente paso de `improve`, fuentes de datos que no se pueden usar y capacidades sin acreditar.
 2. **Investigar.** Lo hace una sesión en internet; el programa no tiene red ni modelo. Las carencias sin propuesta forman la lista de búsqueda.
-3. **Filtrar.** Una propuesta no llega al propietario si falta alguna prueba, si nadie ha buscado qué hay en contra, si las condiciones de uso prohíben el fin comercial o no se han leído en 90 días, si no se conoce el coste, si faltan los datos o si usaría datos personales.
+3. **Filtrar.** Una propuesta no llega al propietario si falta alguna prueba, si nadie ha buscado qué hay en contra, si las condiciones de uso prohíben el fin comercial (solo para los proyectos: DVS no es comercial) o no se han leído en 90 días, si no se conoce el coste, si faltan los datos o si usaría datos personales.
 4. **Ordenar.** Impacto por confianza, dividido entre esfuerzo. Se enseñan tres como máximo.
 5. **Decidir.** El propietario acepta o descarta. Lo descartado no vuelve antes de su fecha. Una prueba aceptada termina en `adopted` si cumple la regla que se escribió antes, o en `rejected`.
 

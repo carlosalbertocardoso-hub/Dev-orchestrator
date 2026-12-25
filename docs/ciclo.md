@@ -32,5 +32,5 @@ Todos los de Claude vieron que faltaba captar clientes y que nadie arrancaba el 
 
 - **Decisiones y críticas:** otro modelo de Claude, sin ver la conversación.
 - **Modelo abierto en la sesión:** gratis y sin enviar datos fuera, pero lento (un minuto o más por respuesta) y mucho peor. No se usa para decidir ni para trabajar con clientes. Se probó uno solo, con poco razonamiento; otro mayor podría dar más.
-- **Kaggle:** para entrenar y comparar modelos con datos públicos, y solo para mejorar DVS por dentro ([límite de uso](computo-e-ia.md)). No aporta a esta crítica: el modelo abierto ya corre en la sesión. Cada experimento nuevo toca un workflow y necesita el sí del propietario.
+- **Kaggle:** para entrenar y comparar modelos con datos públicos, para mejorar DVS, que no es un desarrollo comercial ([condiciones](computo-e-ia.md)). No aporta a esta crítica: el modelo abierto ya corre en la sesión. Cada experimento nuevo toca un workflow y necesita el sí del propietario.
 - **Codex:** revisor de código cuando recupere la cuota.

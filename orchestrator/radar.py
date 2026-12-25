@@ -177,7 +177,11 @@ def decide(register, name, status, reason, today, again=None):
     require(entry["status"] in ("open", "accepted") or comes_back(entry, today), "already_decided")
     require(status in allowed, "not_the_next_step")
     if status == "accepted":  # not even with a yes: first the hole is closed in the record
-        why = blockers(entry, {entry["need"]}, today)
+        need = entry["need"]
+        # What DVS measures of itself is its own; any other need out of the register is taken as of a project.
+        area = {n["id"]: n["area"] for n in register["needs"]}.get(
+            need, "dvs" if need.startswith(("measure:", "connector:", "capability:")) else "project")
+        why = blockers(entry, {need: area}, today)
         require(not why, "not_ready_" + "_".join(why))
     entry.update(status=status, decision={"at": today.isoformat(), "reason": reason, "again": again})
     return check(register)
@@ -236,7 +240,7 @@ def confidence(entry):
 
 
 def blockers(entry, needs, today, unmeasured=()):
-    """Everything that keeps a proposal away from the owner; empty means ready."""
+    """Everything that keeps a proposal away from the owner; empty means ready. `needs` is {id: area}."""
     terms, data, found = entry["terms"], entry["data"], []
     # What was not measured this time is not known to be solved.
     if entry["need"] not in needs and entry["need"] not in unmeasured:
@@ -245,7 +249,9 @@ def blockers(entry, needs, today, unmeasured=()):
         found.append("no_evidence")
     if not entry["counterevidence"]:
         found.append("no_counterevidence")
-    if terms["commercial"] in ("forbidden", "unknown"):
+    # DVS is a tool of its owner and is not sold: only what a project sells, or an income, needs the commercial use.
+    own = needs.get(entry["need"], "dvs") == "dvs" and entry["moves"] != "income"
+    if terms["commercial"] == "unknown" or (terms["commercial"] == "forbidden" and not own):
         found.append(f"terms_{terms['commercial']}")
     if terms["read_at"] is not None and terms["commercial"] in ("allowed", "forbidden"):
         age = (today - parse_date(terms["read_at"])).days

@@ -49,7 +49,7 @@ class RadarTest(unittest.TestCase):
         for changes, code in (
                 ({"need": "other"}, "unknown_need"), ({"evidence": []}, "no_evidence"),
                 ({"counterevidence": []}, "no_counterevidence"),
-                ({"terms": {**terms, "commercial": "forbidden"}}, "terms_forbidden"),
+                ({"terms": {**terms, "commercial": "forbidden"}, "moves": "income"}, "terms_forbidden"),
                 ({"terms": {"commercial": "unknown", "url": None, "read_at": None}}, "terms_unknown"),
                 ({"terms": {**terms, "read_at": "2026-09-25"}}, "terms_stale"),
                 ({"monthly_cost_eur": None}, "cost_unknown"),
@@ -74,10 +74,25 @@ class RadarTest(unittest.TestCase):
 
     def test_a_blocked_proposal_cannot_be_accepted(self):
         data = register(proposal(terms={**proposal()["terms"], "commercial": "forbidden"}))
+        data["needs"][0]["area"] = "project"
         with self.assertRaisesRegex(ValueError, "not_ready_terms_forbidden"):
             radar.decide(data, "one", "accepted", "Sí.", TODAY)
         self.assertEqual(data["proposals"][0]["status"], "open")
         radar.decide(data, "one", "rejected", "No se puede.", TODAY)
+
+    def test_dvs_is_not_commercial_and_the_projects_are(self):
+        forbidden = {**proposal()["terms"], "commercial": "forbidden"}
+        for area, moves, expected in (("dvs", "quality", []), ("dvs", "income", ["terms_forbidden"]),
+                                      ("project", "quality", ["terms_forbidden"]), ("new", "quality", ["terms_forbidden"])):
+            data = register(proposal(terms=forbidden, moves=moves))
+            data["needs"][0]["area"] = area
+            with self.subTest(area=area, moves=moves):
+                self.assertEqual(expected, radar.blockers(data["proposals"][0], {"need-one": area}, TODAY))
+                if not expected:
+                    radar.decide(data, "one", "accepted", "Sí.", TODAY)
+        card = register(proposal(terms=forbidden, need="a-card"))
+        with self.assertRaisesRegex(ValueError, "terms_forbidden"):
+            radar.decide(card, "one", "accepted", "Sí.", TODAY)
 
     def test_what_was_not_measured_is_not_called_solved(self):
         data = register(proposal(need="measure:improve"))
@@ -190,9 +205,10 @@ class RadarTest(unittest.TestCase):
         data = radar.check(json.loads(radar.REGISTER.read_text(encoding="utf-8")))
         page = radar.text(radar.review(data, TODAY, {"questions": 30, "right": 16}))
         self.assertNotIn("None", page)
-        # The first real catch: the terms of Kaggle do not allow a commercial use.
+        # The terms of Kaggle do not allow a commercial use: fine for DVS, not for a project that sells.
         exam = next(p for p in data["proposals"] if p["id"] == "kaggle-model-exam")
-        self.assertIn("terms_forbidden", radar.blockers(exam, {exam["need"]}, TODAY))
+        self.assertEqual([], radar.blockers(exam, {exam["need"]: "dvs"}, TODAY))
+        self.assertEqual(["terms_forbidden"], radar.blockers(exam, {exam["need"]: "project"}, TODAY))
 
     def test_the_three_areas_share_filters_and_one_order(self):
         needs = [{**NEED, "id": f"need-{area}", "area": area} for area in radar.AREAS]

@@ -68,7 +68,7 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 
 ## Skills y herramientas
 
-`python3 -m orchestrator.toolbox CATEGORÍA SUPERFICIE` devuelve como máximo dos skills aceptadas; cargar solo esas. Decisiones y motivos en [inventory.md](inventory.md). No instalar plugins ni hooks de terceros sin aprobar versión y alcance.
+`python3 -m orchestrator.toolbox CATEGORÍA SUPERFICIE` devuelve como máximo dos skills aceptadas; cargar solo esas. Decisiones y motivos en [inventory.md](inventory.md). `debugging-method` y `web-checklist` no se instalan: son [depurar.md](metodos/depurar.md) y [revisar-web.md](metodos/revisar-web.md), copiados de terceros con su licencia. No instalar plugins ni hooks de terceros sin aprobar versión y alcance.
 
 ## Kaggle
 

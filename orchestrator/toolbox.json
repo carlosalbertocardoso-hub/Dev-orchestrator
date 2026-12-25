@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.1",
+ "version": "2026-12-25.1",
  "skills": [
   {
    "id": "prompt-contract",
@@ -71,8 +71,8 @@
    "license": "MIT",
    "runs_code": true,
    "reason": "Plugin completo con hook de arranque; duplica planificación y revisión",
-   "evidence": "#1600: ~3.315 tokens de arranque (2026-05, cerrada); #1152 sigue abierta (consumo); #1953 sin benchmark controlado",
-   "checked": "2026-12-23"
+   "evidence": "#1600: ~3.315 tokens de arranque (2026-05, cerrada); #1152 sigue abierta (consumo); #1953 sin benchmark controlado; prueba externa con modelos Codex (2026-12): dos de tres resuelven menos tareas y todos tardan más",
+   "checked": "2026-12-25"
   },
   {
    "id": "systematic-debugging",
@@ -83,14 +83,32 @@
     "codex"
    ],
    "origin": "community",
-   "decision": "evaluate",
+   "decision": "discard",
    "source": "https://github.com/obra/superpowers",
    "version": "7.1.0",
    "license": "MIT",
-   "runs_code": "unchecked",
-   "reason": "Candidato aislado; sin comparación propia con/sin skill",
-   "evidence": "README; no auditado el contenido",
-   "checked": "2026-12-23"
+   "runs_code": false,
+   "reason": "Se prefiere debugging-method, más centrado en reproducir antes de suponer",
+   "evidence": "SKILL.md leído; sin comparación propia con/sin skill",
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "debugging-method",
+   "category": "debugging",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "adopt",
+   "source": "docs/metodos/depurar.md",
+   "version": "mattpocock/skills 688f28b",
+   "license": "MIT",
+   "runs_code": false,
+   "reason": "Método corto copiado y adaptado; nada que instalar",
+   "evidence": "texto leído entero; sin comparación propia con/sin método",
+   "checked": "2026-12-25"
   },
   {
    "id": "claude-debug",
@@ -194,6 +212,24 @@
    "checked": "2026-12-23"
   },
   {
+   "id": "agentic-actions-auditor",
+   "category": "security",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "evaluate",
+   "source": "https://github.com/trailofbits/skills",
+   "version": "c8b8821",
+   "license": "CC BY-SA 4.0",
+   "runs_code": false,
+   "reason": "Útil al cambiar workflows con IA; no se copia porque obliga a compartir igual",
+   "evidence": "lectura rápida de los workflows propios sin hallazgos",
+   "checked": "2026-12-25"
+  },
+  {
    "id": "codex-security",
    "category": "security",
    "surfaces": [
@@ -225,6 +261,42 @@
    "reason": "Solo instrucciones",
    "evidence": "archivo y LICENSE revisados en esta sesión",
    "checked": "2026-12-23"
+  },
+  {
+   "id": "web-checklist",
+   "category": "frontend",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "adopt",
+   "source": "docs/metodos/revisar-web.md",
+   "version": "vercel-labs/web-interface-guidelines 434b7f9 + impeccable acb4cfe",
+   "license": "MIT y Apache-2.0",
+   "runs_code": false,
+   "reason": "Lista corta copiada y adaptada; nada que instalar",
+   "evidence": "una página ficticia revisada: un fallo que los controles no veían; mismo autor, sin comparación a ciegas",
+   "checked": "2026-12-25"
+  },
+  {
+   "id": "impeccable",
+   "category": "frontend",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "community",
+   "decision": "discard",
+   "source": "https://github.com/pbakaus/impeccable",
+   "version": "4.9.1 (acb4cfe)",
+   "license": "Apache-2.0",
+   "runs_code": true,
+   "reason": "Descarga un binario, actúa tras cada edición y pregunta mucho; se copia solo su lista",
+   "evidence": "código leído; binario no ejecutado",
+   "checked": "2026-12-25"
   },
   {
    "id": "xlsx",

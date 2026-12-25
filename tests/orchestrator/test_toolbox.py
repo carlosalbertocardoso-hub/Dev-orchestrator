@@ -26,7 +26,7 @@ class SkillSelectionTests(unittest.TestCase):
     def test_the_planner_names_skills_and_the_smallest_accelerator(self):
         self.assertEqual(["codex-review"], assign({"kind": "review"})["skills"])
         front = assign({"kind": "implementation", "category": "frontend", "surface": "claude-code-cloud"})
-        self.assertEqual(["frontend-design"], front["skills"])
+        self.assertEqual(["frontend-design", "web-checklist"], front["skills"])
         base = {"kind": "ml_experiment", "data": "synthetic"}
         self.assertEqual("cpu", assign(base)["accelerator"])
         self.assertEqual("gpu", assign(dict(base, traits=["gpu"]))["accelerator"])

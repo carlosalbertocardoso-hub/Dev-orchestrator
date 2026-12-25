@@ -23,7 +23,7 @@ Mide y propone. No edita el sistema, no encola, no ejecuta y no fusiona: cada ca
 
 ## Repetir un encargo solo para medir
 
-[Pruebas] Activo en el ejecutor solo cuando el propietario fije un `CONTROL_SHA` que lo incluya; el actual rechaza estos encargos y no hace nada con ellos.
+[Real] Activo desde el 25/12/2026. Primera prueba: cuatro encargos, dos contradictorios y dos correctos, y los cuatro como se esperaba, sin PR ni corrección. Las contradicciones eran evidentes y hubo una ejecución por caso: demuestra que funciona, no que convenga dejarlo siempre encendido.
 
 ```bash
 python3 -m orchestrator.repeats make ENCARGO.json --case NOMBRE --variant antes --times 3 --out CARPETA
@@ -40,6 +40,25 @@ python3 -m orchestrator.repeats compare antes despues               # lo que pid
 - Cada ejecución gasta cuota de Claude y al menos siete trabajos de GitHub, que se cobran al minuto. Máximo 10 por serie.
 
 **«Este encargo se contradice».** Con `may_object: true` (`--may-object`), el agente puede responder eso en vez de elegir un lado. El encargo se para con causa `contradictory`, sin corrección automática, y su explicación queda en el recibo para quien lo reescriba; ningún programa la interpreta. Apagado por defecto: antes hay que medir, con encargos contradictorios a propósito (`--expect contradiction`) y con encargos correctos, que acierta y que no lo usa como excusa. Negarse en un encargo correcto cuenta como daño.
+
+## Ejercicios difíciles, varios por ejecución
+
+[Pruebas] No activo hasta que el propietario instale el `execute.yml` y el `CONTROL_SHA` que lo incluyan.
+
+```bash
+python3 -m orchestrator.drills check                              # cada ejercicio falla como está anotado
+python3 -m orchestrator.drills make --variant actual --out CARPETA
+python3 -m orchestrator.repeats compare actual cambio             # incluye qué empeora y qué mejora
+```
+
+`drill_battery.json` tiene 20 ejercicios en 4 tandas de 5: seis con un error que solo ve una prueba, siete con cuatro errores en un módulo y siete con una función entera vacía. En estos últimos el agente ve también las pruebas, porque los mensajes exactos no se pueden adivinar.
+
+- El código de partida es un commit de `main`. Los errores van en el encargo y solo existen en las copias de la ejecución.
+- Cada ejercicio se juzga por separado, con todas las pruebas de `tests/orchestrator`. Una respuesta mala no arrastra a las demás.
+- Los cinco de una tanda comparten sesión: no son del todo independientes. Las dos variantes llevan las mismas tandas.
+- Solo se admiten en encargos que miden. No abren PR.
+- Los eligió y comprobó una sesión de Claude. No se sabe si son difíciles para el agente: si acierta más del 80 % o menos del 40 %, hay que cambiarlos antes de comparar nada.
+- Gasto estimado de los 20: unos 28 minutos de GitHub (siete trabajos por tanda), frente a unos 140 de uno en uno.
 
 ## Límites
 

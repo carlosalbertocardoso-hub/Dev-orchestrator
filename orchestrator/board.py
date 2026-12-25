@@ -169,7 +169,8 @@ def build(data):
                 measured = dispatch.measured(task_id)
                 if (task_id, record["run_id"]) not in recorded and not measured:
                     row["flags"].append("SIN_ANOTAR")
-                found = (None if record["state"] == "verified"
+                graded = record["verification"]["status"] == dispatch.DRILL_KEY  # each exercise has its own result
+                found = (None if record["state"] == "verified" or (measured and graded)
                          else failures.classify(receipt["text"], task and task["manifest"]))
                 if measured and (found is None or found["cause"] in failures.ANSWERED):
                     row.update(state="MEDIDA", reason=found and found["cause"])

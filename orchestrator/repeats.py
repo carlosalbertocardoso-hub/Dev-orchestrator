@@ -61,7 +61,8 @@ def make(manifest, case, variant, times, now, changes=None, may_object=False, ex
 def exam(manifest):
     """Everything that decides whether an answer is right."""
     return {"acceptance": manifest["acceptance"], "limits": manifest["limits"], "outputs": manifest["output_files"],
-            "base_sha": manifest["spec"]["base_sha"], "expect": manifest["measure"]["expect"]}
+            "base_sha": manifest["spec"]["base_sha"], "expect": manifest["measure"]["expect"],
+            "drill": manifest.get(board.dispatch.DRILL_KEY)}
 
 
 def runs_of(data, variant):
@@ -84,7 +85,19 @@ def runs_of(data, variant):
             run.update(right=not causes if solving else objected,
                        harm="old_tests_changed" in causes or (solving and objected),
                        usage=record["usage"], **{"with": [control and control.group(1), record["model_requested"]]})
-        runs[key] = run
+        exercises = manifest.get(board.dispatch.DRILL_KEY)
+        if not exercises:
+            runs[key] = run
+            continue
+        # One run examines several: each one is a case of its own.
+        graded = {} if run["right"] is None else {
+            r["id"]: r for r in failures.reports(data["results"][name]["text"])[1].get("drill", ())}
+        for item in exercises:
+            mine = graded.get(item["id"])
+            runs[f"{found['case']}/{item['id']}#{found['number']}"] = {
+                **run, "right": None if run["right"] is None else bool(mine and mine["ok"]), "harm": False,
+                "cause": None if run["right"] is None or (mine and mine["ok"]) else
+                (mine["refused"] or "still_failing") if mine else run["cause"]}
     return runs
 
 
@@ -110,12 +123,22 @@ def compare(data, before, after):
     require(all(sides["before"][k]["exam"] == sides["after"][k]["exam"] for k in keys), "variants_with_another_exam")
     for side in sides.values():  # a change of executor or model in the middle is a second change
         require(len({json.dumps(r["with"]) for r in side.values() if r["with"]}) <= 1, "executor_changed_in_the_middle")
-    missing = sorted(r["task_id"] for side in sides.values() for r in side.values() if r["right"] is None)
+    missing = sorted({r["task_id"] for side in sides.values() for r in side.values() if r["right"] is None})
     mark = {"cases_sha256": _digest({k: sides["before"][k]["exam"] for k in keys}), "cases": len(keys)}
-    return {**mark, "missing": missing, "summary": {name: _summary(side) for name, side in sides.items()},
+    lost, won = ([] if missing else [k for k in keys if sides[a][k]["right"] and not sides[b][k]["right"]]
+                 for a, b in (("before", "after"), ("after", "before")))
+    return {**mark, "missing": missing, "now_wrong": lost, "now_right": won, "summary": {name: _summary(side) for name, side in sides.items()},
             "comparison": None if missing else {
                 name: {**mark, "right": [k for k in keys if side[k]["right"]], "harm": [k for k in keys if side[k]["harm"]]}
                 for name, side in sides.items()}}
+
+
+def write(made, directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, manifest in made.items():
+        with open(directory / f"{name}.json", "x", encoding="utf-8") as handle:
+            handle.write(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(sorted(made)))
 
 
 def main(argv=None):
@@ -144,11 +167,7 @@ def main(argv=None):
         made = make(read_json(args.manifest.read_text(encoding="utf-8")), args.case, args.variant, args.times,
                     datetime.datetime.now(datetime.timezone.utc),
                     read_json(args.spec.read_text(encoding="utf-8")) if args.spec else None, args.may_object, args.expect)
-        args.out.mkdir(parents=True, exist_ok=True)
-        for name, manifest in made.items():
-            with open(args.out / f"{name}.json", "x", encoding="utf-8") as handle:
-                handle.write(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-        print(json.dumps(sorted(made)))
+        write(made, args.out)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         print(f"repeats refused: {error if type(error) is ValueError else type(error).__name__}", file=sys.stderr)
         return 2

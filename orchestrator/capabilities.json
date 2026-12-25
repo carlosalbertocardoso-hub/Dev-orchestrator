@@ -198,7 +198,7 @@
    "status": "verified",
    "evidence": "Run 51272799022: el notebook privado del run 51050905159 terminó COMPLETE en GPU (2 Tesla T4).",
    "quota": "Semanal (`kaggle quota`). 2026-12-23: GPU 22,63 h libres de 30; TPU 20 de 20; renueva el 2026-12-26.",
-   "restrictions": "Sus condiciones (https://www.kaggle.com/terms, leídas el 2026-12-25) limitan el uso a fines propios, personales y no comerciales: no usar para un negocio ni para clientes sin aclararlo antes. Sin hosting, endpoints LLM, generación de imágenes como servicio, CI genérica ni evasión de cuotas",
+   "restrictions": "Sus condiciones (https://www.kaggle.com/terms, leídas el 2026-12-25) limitan el uso a fines propios, personales y no comerciales: sirve para mejorar DVS, que no es un desarrollo comercial (propietario, 2026-12-26); no para un proyecto que vende ni para clientes. Sin hosting, endpoints LLM, generación de imágenes como servicio, CI genérica ni evasión de cuotas",
    "incremental_cost_eur": 0,
    "compatible_with": [],
    "risks": "Colas largas: el primer intento siguió en cola tras el sondeo. Solo acreditado con el benchmark piloto.",

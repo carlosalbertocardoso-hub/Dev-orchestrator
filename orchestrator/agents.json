@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "agents": [
+    {"name": "experto-seo", "group": "projects", "method": "docs/seo-metodo.md",
+     "tools": ["Read", "Write", "Bash", "Grep", "Glob", "WebSearch", "WebFetch"], "exam": null,
+     "unexamined_because": "In use since 2026-12-25, before the exam existed; tried on one real site"},
+    {"name": "revisor-codigo", "group": "orchestrator", "method": "docs/revisor-metodo.md",
+     "tools": ["Read", "Grep", "Glob", "Bash"],
+     "exam": {"date": "2026-12-25", "model": "sonnet", "key": 6,
+              "key_sha256": "b39af69688eb757c8ebbf4f79329f966651c2d150cb6b9143a84465e5bba2365",
+              "with": [{"found": 4, "false_alarms": 0}, {"found": 3, "false_alarms": 0}],
+              "without": [{"found": 3, "false_alarms": 0}, {"found": 3, "false_alarms": 0}]}},
+    {"name": "experto-conversion", "group": "projects", "method": "docs/conversion-metodo.md",
+     "tools": ["Read", "Grep", "Glob", "Bash", "WebFetch"],
+     "exam": {"date": "2026-12-25", "model": "sonnet", "key": 6,
+              "key_sha256": "b39af69688eb757c8ebbf4f79329f966651c2d150cb6b9143a84465e5bba2365",
+              "with": [{"found": 6, "false_alarms": 0}, {"found": 6, "false_alarms": 0}],
+              "without": [{"found": 5, "false_alarms": 0}, {"found": 5, "false_alarms": 0}]}},
+    {"name": "verificador-publicacion", "group": "projects", "method": null, "tools": [],
+     "exam": {"date": "2026-12-25", "model": "sonnet", "key": 6,
+              "key_sha256": "b39af69688eb757c8ebbf4f79329f966651c2d150cb6b9143a84465e5bba2365",
+              "with": [{"found": 3, "false_alarms": 0}, {"found": 4, "false_alarms": 0}],
+              "without": [{"found": 5, "false_alarms": 0}, {"found": 4, "false_alarms": 0}]}}
+  ]
+}

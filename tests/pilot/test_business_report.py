@@ -69,6 +69,26 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("Medir", self.section("2. Dónde trabajar ahora"))
         self.assertIn("¿Paramos **taller-demo**?", self.section("4. Decisiones que te tocan"))
 
+    def test_each_project_gets_one_recommendation(self):
+        entry = next(p for p in self.portfolio["projects"] if p["card"]["project"] == "taller-demo")
+        asked = lambda: [line for line in self.section("4. Decisiones que te tocan").splitlines()  # noqa: E731
+                         if "taller-demo" in line]
+        entry["last_activity"] = "2026-01-05"
+        line, = asked()
+        self.assertIn("¿Continúa, se pausa o se cierra", line)
+        self.case["blocker"] = "legal"
+        line, = asked()
+        self.assertIn("¿Paramos", line)
+        for blocker in ("legal", None):
+            self.case["blocker"], entry["exit_met"] = blocker, True
+            line, = asked()
+            self.assertIn("¿Cierro", line)
+
+    def test_an_unknown_break_even_is_not_told_as_reached(self):
+        self.case["book"]["payments"] = None
+        self.assertIn("No se sabe cuántos clientes hacen falta", self.page())
+        self.assertNotIn("sin dato clientes", self.page())
+
     def test_good_figures_do_not_push_to_reactivate_a_project(self):
         card = next(p["card"] for p in self.portfolio["projects"] if p["card"]["project"] == "taller-demo")
         card["status"] = "frozen"

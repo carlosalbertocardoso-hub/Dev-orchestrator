@@ -76,7 +76,8 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(out, '{"by_name": {"build": 1.0}, "minutes": 1.0, "unknown_jobs": 0}\n')
 
     def test_bad_content(self):
-        for data in (b"SENTINEL", b"\xffSENTINEL", b"[" * 100000,
+        repeated = b'[{"name": "SENTINEL", "runner": "ubuntu-24.04", "seconds": 600, "seconds": 0}]'
+        for data in (repeated, b"SENTINEL", b"\xffSENTINEL", b"[" * 100000,
                      json.dumps([job(runner="SENTINEL")]).encode(),
                      json.dumps([{**job(), "SENTINEL": 1}]).encode()):
             with self.subTest(data=data[:40]):

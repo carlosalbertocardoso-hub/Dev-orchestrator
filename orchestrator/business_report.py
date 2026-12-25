@@ -178,8 +178,14 @@ def _questions(review, cases):
     asked = [f"¿Cierro **{a['project']}**? Recomiendo que sí: {_ALERTS[a['type']]}."
              for a in review["alerts"] if a["level"] == "stop"]
     status = {p["project"]: p["status"] for p in review["projects"]}
+    stopping = _stopping(cases)
+    # One question per project: closing it wins, then a case that says stop, then the alert that doubts of it.
+    closing = {a["project"] for a in review["alerts"] if a["level"] == "stop"}
+    doubted = {a["project"] for a in review["alerts"] if a["level"] == "question"} - closing - stopping
     for case in cases:
         chosen = case["decision"]
+        if case["project"] in closing | doubted:
+            continue
         if status[case["project"]] != "active" and chosen["decision"] != "stop":
             # Only the owner reactivates it, so its figures must not read as a push to do so.
             asked.append(f"**{case['project']}** está {_STATUS[status[case['project']]]}. ¿Lo dejas así? Recomiendo que "
@@ -192,10 +198,10 @@ def _questions(review, cases):
                   "gather": "¿Esperamos a tener más datos de **{}**? Recomiendo que sí."}[chosen["decision"]]
         asked.append(advice.format(case["project"]))
     # Asking to pause what section 2 says to work on would contradict the page.
-    chosen = {s["project"] for s in (review["focus"]["main"], review["focus"]["validation"]) if s} - _stopping(cases)
+    chosen = {s["project"] for s in (review["focus"]["main"], review["focus"]["validation"]) if s}
     asked += [f"¿Continúa, se pausa o se cierra **{a['project']}**? {_ALERTS[a['type']].capitalize()}. Recomiendo "
               + ("dar solo el paso del punto 2 y volver a decidir." if a["project"] in chosen else "pausarlo.")
-              for a in review["alerts"] if a["level"] == "question"]
+              for a in review["alerts"] if a["level"] == "question" and a["project"] in doubted]
     if any(c["decision"]["criteria_status"] == "proposed" for c in cases):
         asked.append("¿Apruebas los límites con los que se decide? Son una propuesta; están al final.")
     return [f"{n}. {text}" for n, text in enumerate(asked, 1)]
@@ -250,6 +256,8 @@ def _case(case):
         f"{' contando' if full else ' sin contar'} tus horas. Conseguir un cliente cuesta "
         f"{_eur(money['cac_full_eur'] if full else money['cac_eur'])}. "
         + ("Vende por debajo de lo que cuesta." if money["break_even_possible"] is False else
+           "No se sabe cuántos clientes hacen falta para cubrir los gastos fijos."
+           if money["break_even_customers"] is None else
            f"Cubre sus gastos fijos con {_count(money['break_even_customers'])} clientes; tiene "
            f"{_count(money['active_customers'])}."),
         f"- **Lección:** se guarda esta decisión con sus motivos hasta el {_date(case['lesson']['expires_at'])}, "

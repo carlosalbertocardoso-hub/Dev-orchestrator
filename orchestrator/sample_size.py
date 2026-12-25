@@ -6,7 +6,8 @@ INPUT.json; `per_week` is the trials in a week, or null when it is unknown:
 
     {"stop_below": 0.05, "continue_from": 0.2, "per_week": 5}
 
-The sample is for 5 % one-sided error and 80 % power. Exit code: 0 accepted, 2 refused.
+The sample aims at 5 % one-sided error and 80 % power with the usual normal approximation. With few trials the exact
+power is lower: 22 trials for the example above give about 67 %. Take it as a minimum. Exit code: 0 accepted, 2 refused.
 """
 
 import argparse

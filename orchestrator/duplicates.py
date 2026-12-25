@@ -7,6 +7,8 @@ import json
 import sys
 import warnings
 
+from .data_contract import read_json
+
 MIN_STATEMENTS = 3
 
 
@@ -70,7 +72,7 @@ def main(argv):
         if len(argv) != 1:
             raise ValueError("expected one file")
         with open(argv[0], encoding="utf-8") as handle:
-            sources = json.load(handle)
+            sources = read_json(handle.read())
         result = find(sources)
     except (OSError, ValueError, RecursionError, MemoryError):
         print("duplicate check refused", file=sys.stderr)

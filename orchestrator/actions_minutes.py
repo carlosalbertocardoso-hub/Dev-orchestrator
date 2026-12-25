@@ -7,6 +7,8 @@ import json
 import sys
 from fractions import Fraction
 
+from .data_contract import read_json
+
 FIELDS = {"name", "runner", "seconds"}
 WEIGHTS = {"ubuntu-24.04": Fraction(1), "ubuntu-slim": Fraction(1, 3)}
 
@@ -61,8 +63,8 @@ def main(argv=None):
     except ValueError:
         return _fail("error: the file is not valid UTF-8 or the path is invalid")
     try:
-        jobs = json.loads(text)
-    except (ValueError, RecursionError):
+        jobs = read_json(text)
+    except ValueError:
         return _fail("error: invalid JSON")
     try:
         result = count(jobs)

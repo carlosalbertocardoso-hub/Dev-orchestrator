@@ -41,6 +41,10 @@ class JudgeTest(unittest.TestCase):
         self.expect({})
         self.assertEqual(judge(), judge())
 
+    def test_the_root_with_or_without_its_slash_is_the_same_page(self):
+        bare = ROOT.rstrip("/")
+        self.expect({}, first=page(canonical=[bare]), files={"/sitemap.xml": sitemap(bare, ROOT + "dos.html")})
+
     def test_one_problem_at_a_time(self):
         hidden = {"seo.indexable": "fail", "seo.sitemap": "fail"}
         cases = [

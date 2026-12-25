@@ -44,6 +44,32 @@ def public(root, path):
     return urljoin(root, path[:-len("index.html")] if path.endswith("/index.html") else path)
 
 
+def sitemap_addresses(text):
+    """The addresses a sitemap lists; none if it cannot be read safely."""
+    if "<!doctype" in text.lower() or "<!entity" in text.lower():
+        return []
+    try:
+        found = ET.fromstring(text).findall("{*}url/{*}loc")
+    except ET.ParseError:
+        return []
+    return [_rooted(loc.text.strip()) for loc in found if loc.text and loc.text.strip()]
+
+
+def join(base, href):
+    """`urljoin`, with nothing for an address so badly written that it cannot be read."""
+    try:
+        url = urljoin(base, href.strip())
+        urlsplit(url).hostname
+        return url
+    except ValueError:
+        return ""
+
+
+def _rooted(url):
+    """https://example.test and https://example.test/ are the same page."""
+    return url + "/" if re.fullmatch(r"https?://[^/?#]+", url, re.I) else url
+
+
 def blocked(robots, path, agent="googlebot"):
     """Does robots.txt forbid this path? Longest rule wins and a tie allows, as RFC 9309 says."""
     groups, names, rules = {}, [], None
@@ -138,7 +164,7 @@ def judge(pages, files, root, responses=None, private=()):
 
     def target(page, path, href):
         """The file behind a link: a path, None if outside, or a reason to doubt."""
-        url = urljoin(public(root, path), href).split("#")[0]
+        url = _rooted(join(public(root, path), href).split("#")[0])
         if not url.lower().startswith(("http:", "https:")) or urlsplit(url).netloc.lower() != urlsplit(root).netloc:
             return None, url
         url = url.split("?")[0]
@@ -217,7 +243,7 @@ def _sitemap(found, files, shown, root):
     if any(c["status"] != "pass" for c in checks[:2]):
         found.failed["seo.sitemap"].append("invalid sitemap.xml")
         return checks
-    listed = {unquote(loc.text.strip()) for loc in ET.fromstring(text).findall(".//{*}loc")}
+    listed = {unquote(url) for url in sitemap_addresses(text)}
     wanted = {public(root, path) for path in shown}
     found.failed["seo.sitemap"] += [f"{urlsplit(u).path} listed but not a page to index" for u in sorted(listed - wanted)]
     found.failed["seo.sitemap"] += [f"{urlsplit(u).path} not listed" for u in sorted(wanted - listed)]

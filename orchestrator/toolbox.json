@@ -514,6 +514,24 @@
    "reason": "Skills bajo demanda, disable-model-invocation y compactación",
    "evidence": "documentación oficial",
    "checked": "2026-12-23"
+  },
+  {
+   "id": "seo-expert",
+   "category": "seo",
+   "surfaces": [
+    "claude-code-cloud",
+    "claude-code-cli",
+    "codex"
+   ],
+   "origin": "own",
+   "decision": "adopt",
+   "source": "orchestrator/seo_expert.py + docs/seo-metodo.md",
+   "version": "repo",
+   "license": "propio",
+   "runs_code": true,
+   "reason": "Revisa todas las palancas con fuente oficial, exige pruebas y ordena qué hacer",
+   "evidence": "pruebas en CI y rastreo real de 64 páginas el 2026-12-25; efecto en visitas sin medir",
+   "checked": "2026-12-25"
   }
  ]
 }

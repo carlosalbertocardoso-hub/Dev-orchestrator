@@ -109,6 +109,8 @@ Forma parte del informe único cuando el objetivo indica `address`, la direcció
 
 `seo.indexable` y `seo.canonical` son obligatorias en webs; las demás avisan. Un canónico que señala a otra página se marca siempre, aunque a veces sea intencionado. Pasar significa que nada lo impide, no que Google la vaya a indexar. No juzga la calidad del texto ni si los datos estructurados son ciertos.
 
+Para una web ya publicada y para todo lo que no es técnico, usar el [experto en SEO](seo.md).
+
 ## Formulario y medición
 
 Se activa con `form` en el objetivo: qué escribir, qué botón pulsar, qué mensaje debe aparecer y qué evento debe contarse. Usa siempre datos inventados. El envío recibe una respuesta simulada y no sale de la máquina: prueba la página, no el servicio que hay detrás. Una de las pruebas simula que el servidor falla (error 500 en un envío `POST`); no simula una conexión cortada. En el doble clic, los dos llegan antes de la respuesta.

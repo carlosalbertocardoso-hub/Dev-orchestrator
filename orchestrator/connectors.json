@@ -31,7 +31,7 @@
    "data_classes": ["internal"],
    "personal_data": false,
    "retention_days": 90,
-   "authorization": null,
+   "authorization": "El propietario pidió el 25/12/2026 que un agente haga esta lectura; solo lectura, ver docs/seo.md",
    "verified_at": null,
    "evidence": null,
    "status": "pending",

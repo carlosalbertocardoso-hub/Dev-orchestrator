@@ -122,7 +122,8 @@ class Import(Base):
         self.refused("empty_table", Queries="")
 
     def test_meta(self):
-        self.refused("real_data_not_authorized", meta={**META, "kind": "real"})
+        with self.assertRaisesRegex(ValueError, "^real_data_not_authorized$"):
+            gsc.build({**META, "kind": "real"}, self.export(), {gsc.CONNECTOR: {"authorization": None}})
         self.refused("meta_kind", meta={**META, "kind": "estimated"})
         self.refused("meta_keys", meta={})
         self.refused("meta_period", meta={**META, "period_end": "2026-10-01"})

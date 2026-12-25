@@ -218,6 +218,14 @@ class Searched(unittest.TestCase):
         self.assertEqual(found["seen"], ["«marketing dental»: 300 impresiones en la posición 12.0"])
         self.assertEqual(result("search.no_clicks", search=data)["status"], "unknown")
 
+    def test_a_site_far_from_the_first_page_is_not_doing_well(self):
+        data = {"query": dataset("query", [("marketing dental", 0, 300, 90.0), ("marca", 1, 4, 1.0)]),
+                "page": dataset("page", [(ROOT, 0, 300, 76.0)])}
+        for name in ("search.near", "search.no_clicks"):
+            self.assertEqual(result(name, search=data)["status"], "not_applicable")
+        data = {"query": dataset("query", [("marca", 90, 300, 1.0)])}
+        self.assertEqual(result("search.near", search=data)["status"], "good")
+
     def test_without_the_export_nothing_is_said(self):
         for name in seo_expert.SEARCH:
             self.assertEqual(result(name)["status"], "unknown")

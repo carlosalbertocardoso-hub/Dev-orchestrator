@@ -29,7 +29,7 @@ Solo lee: una petición GET cada vez, con pausa, dentro del dominio indicado, ob
 
 ## Límites
 
-- No sabe en qué posición está una web: eso lo dice Search Console, y las exportaciones reales siguen rechazadas hasta que el propietario autorice `gsc-export`.
+- No sabe en qué posición está una web: eso lo dice Search Console, que hoy se lee desde el navegador del propietario, con su sesión abierta y sin cambiar nada. El propietario pidió el 25/12/2026 que lo haga un agente. Hay una cuenta de servicio con acceso, sin conectar a estas sesiones.
 - Impacto y esfuerzo son estimaciones. Que una fuente oficial recomiende algo no dice cuánto moverá esta web.
 - Los límites de más de 3 pulsaciones, 50 palabras, la mitad del texto repetido, un año sin revisar y 1 % de clics son propuestas, no reglas de Google.
 - Una página que necesita programas para mostrarse se ve vacía y sale como fallo; Google puede llegar a leerla.

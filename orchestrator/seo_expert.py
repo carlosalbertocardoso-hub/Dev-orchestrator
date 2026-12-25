@@ -399,6 +399,9 @@ def _near(site, now, before):
     if "query" not in now:
         return "unknown", ["la exportación no trae consultas"]
     rows = search_console.report(now)["near_first_page"]
+    if not rows and not any(r["impressions"] >= search_console.MIN_IMPRESSIONS and r["position"] < search_console.NEAR[0]
+                            for r in search_console._by(now["query"], "query").values()):
+        return "not_applicable", ["ninguna búsqueda con bastantes apariciones está cerca de la primera página"]
     return _found([f"«{r['query']}»: {_count(r['impressions'])} impresiones en la posición {r['position']:.1f}" for r in rows])
 
 
@@ -411,8 +414,11 @@ def _pages(site, now):
 def _no_clicks(site, now, before):
     if "page" not in now:
         return "unknown", ["la exportación no trae páginas"]
-    rows = [(path, r) for path, r in _pages(site, now).items() if r["impressions"] >= search_console.MIN_IMPRESSIONS
-            and r["position"] <= FIRST_PAGE and r["clicks"] / r["impressions"] < LOW_CTR]
+    first = [(path, r) for path, r in _pages(site, now).items()
+             if r["impressions"] >= search_console.MIN_IMPRESSIONS and r["position"] <= FIRST_PAGE]
+    if not first:
+        return "not_applicable", ["ninguna página con bastantes apariciones está en la primera página"]
+    rows = [(path, r) for path, r in first if r["clicks"] / r["impressions"] < LOW_CTR]
     return _found([f"{path}: {_count(r['impressions'])} impresiones, {_count(r['clicks'])} clics, posición {r['position']:.1f}"
                    for path, r in sorted(rows, key=lambda row: -row[1]["impressions"])])
 

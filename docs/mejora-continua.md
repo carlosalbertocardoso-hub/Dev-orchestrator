@@ -43,7 +43,7 @@ python3 -m orchestrator.repeats compare antes despues               # lo que pid
 
 ## Ejercicios difíciles, varios por ejecución
 
-[Pruebas] No activo hasta que el propietario instale el `execute.yml` y el `CONTROL_SHA` que lo incluyan.
+[Real] En uso desde el 25/12/2026, con `CONTROL_SHA` 9fb024e.
 
 ```bash
 python3 -m orchestrator.drills check                              # cada ejercicio falla como está anotado
@@ -57,7 +57,9 @@ python3 -m orchestrator.repeats compare actual cambio             # incluye qué
 - Cada ejercicio se juzga por separado, con todas las pruebas de `tests/orchestrator`. Una respuesta mala no arrastra a las demás.
 - Los cinco de una tanda comparten sesión: no son del todo independientes. Las dos variantes llevan las mismas tandas.
 - Solo se admiten en encargos que miden. No abren PR.
-- Los eligió y comprobó una sesión de Claude. No se sabe si son difíciles para el agente: si acierta más del 80 % o menos del 40 %, hay que cambiarlos antes de comparar nada.
+- Los eligió y comprobó una sesión de Claude. Si el agente acierta más del 80 % o menos del 40 %, hay que cambiarlos antes de comparar nada.
+- [Real] Primera pasada, 25/12/2026: 18 de 20 (5 de 6 con un error, 6 de 7 con cuatro, 7 de 7 reconstruidos). Demasiado fáciles: **no sirven todavía para comparar**. Los dos fallos (`one-portfolio` y `several-cashflow`) cambian una constante (14 días, 4 decimales) cuyo valor correcto no se ve en lo que recibe el agente. Es probable que midan adivinar, no programar; el recibo no guardaba la respuesta y no se puede confirmar.
+- [Pruebas] El recibo guarda la respuesta de cada ejercicio fallado. Es texto del modelo: sirve para leerlo una persona o una sesión, y ningún programa lo interpreta.
 - Gasto estimado de los 20: unos 28 minutos de GitHub (siete trabajos por tanda), frente a unos 140 de uno en uno.
 
 ## Límites

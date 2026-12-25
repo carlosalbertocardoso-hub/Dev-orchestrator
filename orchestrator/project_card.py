@@ -42,11 +42,17 @@ def _check_due(value):
     datetime.date.fromisoformat(value)
 
 
-def validate(card):
+def validate(card, as_of=None):
     """Check a project card and report its missing fields and margin.
 
+    With ``as_of`` (YYYY-MM-DD) the result also says whether the next action
+    is overdue on that date, or None if it has no due date.
     Raises ValueError for invalid input.
     """
+    try:
+        _check_due(as_of)
+    except ValueError:
+        raise ValueError("as_of must be None or a YYYY-MM-DD date") from None
     if not isinstance(card, dict) or set(card) != CARD_KEYS:
         raise ValueError("card must be a dict with exactly the card keys")
     project = card["project"]
@@ -84,17 +90,27 @@ def validate(card):
     margin = None
     if cash is not None and cost is not None:
         margin = round(cash - cost, 2)
-    return {"project": project, "missing": sorted(missing), "margin_eur": margin}
+    result = {
+        "project": project, "missing": sorted(missing), "margin_eur": margin,
+    }
+    if as_of is not None:
+        due = action["due"]
+        # Both are checked YYYY-MM-DD strings, so they sort as dates.
+        result["overdue"] = None if due is None else due < as_of
+    return result
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     try:
+        as_of = None
+        if len(args) == 3 and args[0] == "--as-of":
+            as_of, args = args[1], args[2:]
         if len(args) != 1:
             raise ValueError("expected one file")
         with open(args[0], encoding="utf-8") as handle:
             card = json.load(handle, object_pairs_hook=_unique_object)
-        output = json.dumps(validate(card), sort_keys=True)
+        output = json.dumps(validate(card, as_of), sort_keys=True)
     except (OSError, ValueError, RecursionError):
         print("project card refused", file=sys.stderr)
         return 2

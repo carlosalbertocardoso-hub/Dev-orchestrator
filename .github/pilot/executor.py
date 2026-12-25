@@ -104,6 +104,8 @@ def check_sources(manifest, clone):
                         and core.git(tree, "ls-files", "--stage", "--", name).startswith("100644 ")
                         and core.sha256(path) == digest, "context_mismatch")
             dispatch.check_base(manifest, tree)
+            for item in manifest.get(dispatch.DRILL_KEY, ()):  # later it would fail on every start, unreserved
+                dispatch.drill(manifest).faulty(tree, item)
         finally:
             core.git(clone, "worktree", "remove", "--force", tree)
     if dispatch.MEASURE_KEY not in manifest:  # a measurement publishes nothing, so main may have moved

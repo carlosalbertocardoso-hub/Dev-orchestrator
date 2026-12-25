@@ -506,11 +506,29 @@ class JourneyTests(unittest.TestCase):
                                    {"path": three, "edits": [{"old": "number / 2", "new": "number + number"}]}])
         self.assertEqual([(False, None), (False, "not_python"), (True, None)],
                          [(r["ok"], r["refused"]) for r in failures.reports(text)[1]["drill"]])
+        self.assertEqual([[{"old": "/ 2", "new": "/ 3"}], None],
+                         [failures.reports(text)[1]["drill"][n]["answer"] for n in (0, 2)])
 
-    def test_an_answer_without_the_shape_is_a_result_too(self):
-        one, *_ = self.exercises()
-        text = self.run_exercises([{"path": one, "content": "x = 1\n"}])
+    def test_an_entry_without_edits_only_loses_its_own_exercise(self):
+        one, two, three = self.exercises()
+        good = [{"old": "/ 2", "new": "* 2"}]
+        text = self.run_exercises([{"path": one, "content": "x = 1\n"}, {"path": two, "edits": good},
+                                   {"path": three, "edits": good}, {"path": three, "edits": good}])
+        self.assertEqual([(False, "edit_count"), (True, None), (False, "edit_count")],
+                         [(r["ok"], r["refused"]) for r in failures.reports(text)[1]["drill"]])
+
+    def test_an_answer_about_other_files_is_a_result_too(self):
+        self.exercises()
+        text = self.run_exercises([{"path": "orchestrator/other.py", "edits": []}])
         self.assertEqual("proposal_invalid", failures.classify(text, self.manifest)["cause"])
+
+    def test_an_exercise_that_does_not_match_its_module_never_blocks_the_queue(self):
+        self.exercises()
+        merged = str(self.dir / "merged")
+        executor.check_sources(self.manifest, merged)
+        self.manifest["drill"][2]["view_sha256"] = "0" * 64
+        with self.assertRaisesRegex(dispatch.Refused, "drill_view"):
+            executor.check_sources(self.manifest, merged)
 
     def test_exercises_only_exist_in_measurements_and_match_their_modules(self):
         self.exercises()
@@ -531,6 +549,9 @@ class JourneyTests(unittest.TestCase):
         refused("update_schema", lambda m: m.pop("edit_format"))
         refused("acceptance_schema", lambda m: m["acceptance"].update(cli=[
             {"name": "a", "args": [], "input": None, "exit": 0}]))
+        for key in ("suite", "sandbox_paths"):
+            refused("acceptance_schema", lambda m: m["acceptance"].pop(key))
+            refused("acceptance_schema", lambda m: m["acceptance"].update({key: []}))
         self.manifest["drill"][0]["view_sha256"] = "0" * 64
         import drill_run
         with self.assertRaisesRegex(dispatch.Refused, "drill_view"):

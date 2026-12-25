@@ -95,4 +95,4 @@ Rechaza el caso si sus piezas se contradicen: más pagos de prueba que clientes 
 python3 -m orchestrator.business_report docs/ejemplos/negocio/cartera.json --case docs/ejemplos/negocio/caso.json
 ```
 
-Escribe en español lo que respondieron la cartera y los casos: qué ha cambiado, dónde trabajar, qué parar, qué decide el propietario con una recomendación, qué datos faltan y el detalle de cada caso. Si un caso recomienda parar, no propone trabajo en él; si el proyecto está en pausa o congelado, no empuja a reactivarlo. No decide nada por su cuenta. Las listas largas se cortan y dicen cuánto dejan fuera. Lo simulado lleva el aviso arriba.
+Escribe en español lo que respondieron la cartera y los casos: qué ha cambiado, dónde trabajar, qué parar, qué decide el propietario con una recomendación, qué datos faltan y el detalle de cada caso. Si un caso recomienda parar, no propone trabajo en él; si el proyecto está en pausa o congelado, no empuja a reactivarlo. Aun así, dice si no se conoce su dinero. No decide nada por su cuenta. Las listas largas se cortan y dicen cuánto dejan fuera. Lo simulado lleva el aviso arriba.

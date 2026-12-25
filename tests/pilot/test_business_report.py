@@ -46,6 +46,16 @@ class ReportTest(unittest.TestCase):
         self.assertNotIn("tienda-demo", self.section("3. Qué parar"))
         self.assertIn("dinero cobrado", self.section("5. Datos que faltan"))
 
+    def test_unknown_money_of_a_stopped_project_is_missing_data(self):
+        card = self.portfolio["projects"][1]["card"]
+        for status in ("paused", "frozen"):
+            card.update(status=status, cash_collected_eur=None, cost_eur=None)
+            self.assertIn("**tienda-demo**: dinero cobrado y coste.", self.section("5. Datos que faltan"))
+            card["cost_eur"] = 0
+            self.assertIn("**tienda-demo**: dinero cobrado.", self.section("5. Datos que faltan"))
+            card["cash_collected_eur"] = 0
+            self.assertNotIn("tienda-demo", self.section("5. Datos que faltan"))
+
     def test_it_does_not_ask_to_pause_what_it_says_to_work_on(self):
         self.assertIn("**tienda-demo**", self.section("2. Dónde trabajar ahora"))
         self.assertIn("dar solo el paso del punto 2", self.section("4. Decisiones que te tocan"))

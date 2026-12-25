@@ -33,8 +33,9 @@ No crear una página por cada variante de una búsqueda, ciudad o especialidad s
 
 1. Buscar el nombre del negocio y ver quién habla de él. Pedir el informe «Enlaces» de Search Console.
 2. Mirar de dónde salen los enlaces de los competidores pequeños que ya aparecen: directorios del sector, asociaciones, prensa local, proveedores.
-3. Preparar algo que merezca un enlace antes de pedirlo.
-4. Si el cliente es local, la ficha de Google pesa tanto como la web: categoría, servicios, fotos, reseñas y respuestas.
+3. Buscar «mejores [servicio] en [ciudad]»: apuntar qué listas salen, quién las publica, con qué criterio y qué competidores incluyen. Muchas las escribe un competidor; decirlo.
+4. Preparar algo que merezca un enlace antes de pedirlo.
+5. Si el cliente es local, la ficha de Google pesa tanto como la web: categoría, servicios, fotos, reseñas y respuestas.
 
 Nunca: comprar enlaces, intercambiarlos en masa, inventar reseñas, casos o menciones, ni pagar por aparecer sin decirlo.
 

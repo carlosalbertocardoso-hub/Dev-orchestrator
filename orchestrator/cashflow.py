@@ -166,7 +166,8 @@ def _time(owner, name):
 
 
 def _losses(customers, months):
-    """(customers lost, customer-months observed), counting who was there at the start of each month."""
+    """(customers lost, customer-months observed): who was there at the start of each month, and who came and
+    left before it ended, who would otherwise never count as lost."""
     if customers is None:
         return None, None
     present = lost = 0
@@ -176,6 +177,9 @@ def _losses(customers, months):
             if row["since"] <= first and (row["until"] is None or row["until"] > first):
                 present += 1
                 lost += row["until"] is not None and row["until"] <= following
+            elif first < row["since"] < following and row["until"] is not None and row["until"] <= following:
+                present += 1
+                lost += 1
     return lost, present
 
 

@@ -90,6 +90,15 @@ class FiguresTest(unittest.TestCase):
         figures = cashflow.compute(book(customers=fresh))
         self.assertEqual((figures["monthly_churn"], figures["customer_months"]), (None, 0))
 
+    def test_who_comes_and_leaves_within_a_month_is_lost_too(self):
+        steady = [customer("c1"), customer("c2"), customer("c3")]
+        brief = cashflow.compute(book(customers=[*steady, customer("c4", "2026-01-10", "2026-01-20")]))
+        self.assertEqual((brief["customer_months"], brief["monthly_churn"]), (7, 0.1429))  # one of 4 + 3
+        boundary = cashflow.compute(book(customers=[*steady, customer("c4", "2026-01-10", "2026-02-01")]))
+        self.assertEqual(boundary["monthly_churn"], 0.1429)
+        stays = cashflow.compute(book(customers=[*steady, customer("c4", "2026-01-10", "2026-02-02")]))
+        self.assertEqual(stays["monthly_churn"], 0.1429)  # there on 1 February and lost in February, once
+
     def test_a_customer_leaving_on_the_first_of_a_month_is_lost_once(self):
         def churn(until):
             rows = [customer("c1", until=until), customer("c2"), customer("c3")]

@@ -14,7 +14,7 @@ En Dev-orchestrator, el propietario autoriza ramas, commits, PR draft, comentari
 ## Desarrollo y aceptación
 - Preferir cambios acotados, reutilizar contratos existentes, pruebas proporcionales y coste incremental cero. Sin motores nuevos ni refactors ajenos.
 - Cada tarea de código: una PR draft, CI verde, revisión Codex del SHA final exacto (desde el 24/12/2026, mientras Codex no tenga cuota, Claude continúa sin esperarla: revisa el diff final y declara en la PR que no hubo revisión independiente); máximo dos rondas de corrección, después replantear. Revisar diffs y riesgos residuales; CI verde no acredita seguridad absoluta. No ejecutar código generado con credenciales.
-- Continuar trabajo independiente mientras CI o Codex están pendientes. No declarar completo sin evidencia. Notificar solo PR lista, decisión del propietario o cola terminada; máximo 10 líneas con enlaces. Parar al terminar la cola.
+- Continuar trabajo independiente mientras CI o Codex están pendientes. No declarar completo sin evidencia. Notificar solo PR lista, decisión del propietario o cola terminada; máximo 10 líneas con enlaces. Al vaciarse la cola, rellenarla solo con [`orchestrator.refill`](docs/relleno-de-cola.md), que se detiene en sus límites; si pide encargos nuevos, prepararlos en `orchestrator/backlog.json` con una PR.
 - Los comandos históricos de despacho y configuración de [dispatch.md](docs/dispatch.md) son referencias, no permiso. La ruta privilegiada está suspendida hasta resolver D1 y recibir autorización específica.
 
 Referencias: [manual](docs/manual.md), [matriz de evidencia](docs/closure.md), [inventario](docs/inventory.md).

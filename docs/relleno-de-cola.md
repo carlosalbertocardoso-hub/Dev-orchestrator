@@ -1,0 +1,33 @@
+# Relleno de la cola
+
+```bash
+python3 -m orchestrator.refill            # qué encolaría y por qué no el resto; no cambia nada
+python3 -m orchestrator.refill --apply    # lo encola
+```
+
+Cuando la cola se vacía, toma los siguientes encargos de `orchestrator/backlog.json`, en su orden, cuenta las pruebas de `main`, los prepara con las reglas de siempre y los encola en un solo commit. El ejecutor los recoge en su siguiente turno.
+
+**No inventa trabajo.** Cada encargo del archivo dice qué fase (P0 a P6) y qué parte del mandato cubre, y solo cuenta lo que ya está fusionado en `main`. Cuando quedan menos de cuatro, la respuesta lleva `write_more: true`: una sesión tiene que redactar más y subirlos en una PR.
+
+## Cuándo no encola
+
+| Motivo (`reason`) | Qué significa |
+|---|---|
+| `queue_has_work` | Aún hay encargos esperando |
+| `merges_pending` | Hay cuatro encargos terminados sin fusionar |
+| `monthly_limit` | Ya entraron 50 encargos en 30 días, contando mediciones |
+| `quota`, `executor_paused`, `failure_untreated` | Cuota sin confirmar, dos fallos hoy o un fallo que `orchestrator.loop` no ha tratado |
+| `main_ci_…`, `github_unreadable` | `main` no está en verde o GitHub no contesta |
+| `backlog_empty`, `nothing_ready` | No queda nada, o nada puede entrar todavía |
+
+Un encargo suelto se salta, sin frenar a los demás, si espera a otro (`after`), si una PR abierta u otro encargo toca sus archivos, si la preparación lo rechaza o si deja algún aviso: aquí nadie lo leería.
+
+El tope de 50 sale del gasto: un encargo cuesta unos 17 minutos de GitHub. Cinco de su PR están medidos el 25/12/2026; los siete del ejecutor y los cuatro o cinco de `main` son estimación. Los límites son constantes del código y cambiarlos lo decide el propietario.
+
+## Añadir encargos
+
+Una entrada lleva `phase`, `covers` y `brief` (el formato breve de `prepare.py`, sin `baseline_tests`), y puede llevar `after`, `cli`, `never_echo` y `max_turns`. No puede tocar archivos que decide el propietario. Antes de subirla, comprobar los casos de `cli` con una implementación de referencia propia, que no se publica.
+
+## Estado
+
+[Pruebas] Con la cola vacía, en una copia local del repositorio, encola el siguiente encargo y el código del ejecutor lo acepta. [Pendiente] Verlo en real. Nada lo lanza solo: necesita una sesión o una tarea programada.

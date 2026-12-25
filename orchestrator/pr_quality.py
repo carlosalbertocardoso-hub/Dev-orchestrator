@@ -36,12 +36,12 @@ _CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->")
 _SHA = re.compile(r"[0-9a-f]{40}")
 _TASK = re.compile(r"orch/([a-z0-9][a-z0-9-]{0,39})")
 # Permissions, security, workflows, agent rules and the executor's control code: the owner decides. So does he on
-# this gate and on the limits of the repair loop, which would otherwise loosen themselves, and on what runs with
-# the Kaggle credential.
+# this gate and on the limits of the repair loop and of the refill, which would otherwise loosen themselves, and on
+# what runs with the Kaggle credential.
 _SENSITIVE = re.compile(
     r"(^|/)\.|^executor/|(^|/)(AGENTS|CLAUDE)\.md$|auth|security|secret|credential|deploy"
     r"|^orchestrator/(policies|selection|model_policy|router|task_spec|task_preflight|prompt_compiler"
-    r"|redaction|ledger|critic|planner|pr_quality|quality_gate|loop)\.py$|^kaggle/.*\.py$"
+    r"|redaction|ledger|critic|planner|pr_quality|quality_gate|loop|refill)\.py$|^kaggle/.*\.py$"
     r"|^orchestrator/(projects|catalog)\.json$", re.I)
 _TEST = re.compile(r"([+-])\s*(?:async\s+)?def (test\w*)\(")
 _SKIP = re.compile(r"\+.*(\bskip(Test|If|Unless)?\(|SkipTest|expectedFailure)")

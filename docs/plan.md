@@ -4,7 +4,7 @@ Desde el 24/12/2026 el propietario encarga a Claude continuar y terminar el proy
 
 | Fase | Construido y probado con datos inventados | Falta | Depende del propietario |
 |---|---|---|---|
-| P0 Circuito | En real: horario, encadenado, cambio de un archivo existente y 12 de 20 encargos seguidos sin errores del ejecutor (24/12). En pruebas: tablero, diagnóstico y bucle de corrección | Un fallo real corregido por el bucle; los 8 encargos restantes; el bucle se lanza desde una sesión, no solo | Pegar `execute.yml` si cambia el control |
+| P0 Circuito | En real: horario, encadenado, cambio de un archivo existente, 17 de 20 encargos seguidos sin errores del ejecutor (25/12) y un fallo provocado y corregido. En pruebas: relleno de la cola | Los 3 encargos restantes de 20; ver en real el [relleno de la cola](relleno-de-cola.md) y la corrección lanzada por el ejecutor | Pegar `execute.yml` si cambia el control |
 | P1 Calidad | [Controles](calidad.md) de código, HTML, cabeceras, accesibilidad, velocidad de laboratorio, SEO técnico y formularios; veredicto en cada PR, que informa y no bloquea | Usarlos en una web real | Permiso para auditar una web; revisión humana |
 | P2 Datos | [Contratos](datos-y-ml.md) de conectores y datos; lectura de exportaciones de Search Console | Una exportación real; hoy ningún conector es utilizable | Autorizar cada fuente |
 | P3 Crecimiento | [Experimentos, dinero y regla de decisión](negocio.md) | Aplicarlos a un negocio | Elegir el negocio; aprobar los límites |

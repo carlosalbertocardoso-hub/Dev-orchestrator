@@ -1,4 +1,5 @@
 import copy
+import datetime
 import json
 import sys
 import tempfile
@@ -72,17 +73,33 @@ class AgentsTest(unittest.TestCase):
         noisy["without"][0]["false_alarms"] = 3
         self.assertEqual("reject", self.look({**role, "exam": noisy})[0])
 
-    def test_a_repeated_job_without_agent_is_proposed(self):
-        def jobs(**changes):
-            job = {"id": "x", "group": "projects", "text": "x", "seen": ["2026-12-24", "2026-12-25"], "agent": None,
-                   "wait": None, **changes}
-            return agents.missing({"agents": [AGENT], "jobs": [job]})
-        self.assertEqual(1, len(jobs()))
-        for changes in ({"seen": ["2026-12-25"]}, {"wait": "no data"}, {"agent": "one"}, {"agent": "executor"}):
-            self.assertEqual([], jobs(**changes))
-        for bad in ({"agent": "nobody"}, {"group": "x"}, {"seen": ["x"]}, {"agent": "one", "wait": "x"}):
+    def test_what_the_objective_needs_and_nobody_covers_is_proposed(self):
+        everything = [{"id": f"{group}-{stage}", "group": group, "stage": stage, "text": "x", "agent": "one", "wait": None,
+                       "look_again": None} for group, stages in agents.STAGES.items() for stage in stages]
+
+        def missing(**changes):
+            jobs = [{**everything[0], **changes}, *everything[1:]]
+            return [m["id"] for m in agents.missing({"agents": [AGENT], "jobs": jobs}, datetime.date(2026, 12, 25))]
+        first = everything[0]["id"]
+        self.assertEqual([], missing())
+        self.assertEqual([], missing(agent="executor"))
+        self.assertEqual([first], missing(agent=None))
+        self.assertEqual([], missing(agent=None, wait="x", look_again="2026-12-26"))
+        self.assertEqual([first], missing(agent=None, wait="x", look_again="2026-12-25"))
+        for bad in ({"agent": "nobody"}, {"group": "x"}, {"stage": "x"}, {"wait": "x", "look_again": "2026-12-26"},
+                    {"agent": None, "wait": "x"}, {"agent": None, "wait": "x", "look_again": "x"},
+                    {"agent": None, "wait": "", "look_again": "2026-12-26"}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                jobs(**bad)
+                missing(**bad)
+        failed = {**AGENT, "exam": exam(2)}  # it failed and left, but the register still names it
+        self.assertEqual(len(everything), len(agents.missing({"agents": [failed], "jobs": everything},
+                                                             datetime.date(2026, 12, 25))))
+        with self.assertRaises(ValueError):
+            agents.missing({"agents": [AGENT], "jobs": [*everything, everything[0]]}, datetime.date(2026, 12, 25))
+        # Growth was never in the register because nobody had done it: a stage with no job shows by itself.
+        no_growth = [job for job in everything if job["stage"] != "attract"]
+        self.assertEqual(["projects-attract"], [m["id"] for m in agents.missing(
+            {"agents": [AGENT], "jobs": no_growth}, datetime.date(2026, 12, 25))])
 
     def test_the_permissions_are_those_registered(self):
         self.assertEqual(["tools_differ"], self.look(text=TEXT.replace("Bash", "Bash, Write"))[1])

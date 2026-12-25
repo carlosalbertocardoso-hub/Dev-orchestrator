@@ -1,0 +1,36 @@
+# El ciclo diario
+
+DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha si el propietario no escribía. Este ciclo las une. Lo arranca una tarea programada, no el propietario.
+
+1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Sin eso no se empieza nada nuevo.
+2. **Medir.** `board`, `improve`, `agents` y `radar`, más los datos reales de cada proyecto. Lo desconocido se dice.
+3. **Criticar.** Cada siete días, o si no queda nada que hacer hoy; el programa avisa: el agente `critico` parte del objetivo, con un modelo distinto del que hizo el trabajo. A diario basta con los programas.
+4. **Elegir una cosa.** Primero lo que frena ingresos, después lo que quita autonomía y después la calidad. Dentro de cada grupo, lo que el propietario ya tuvo que recordar.
+5. **Hacerla** con el especialista que toque, dentro de los permisos. Lo que decide el propietario va en una sola pregunta, y mientras se avanza en otra cosa.
+6. **Comprobar.** Pruebas, revisor con contexto nuevo y fecha para mirar el resultado. Nada se cierra sin prueba.
+7. **Aprender.** Si el propietario tuvo que recordar algo, se anota, se busca por qué DVS no lo vio y se corrige esa causa.
+
+**Cómo se sabe si DVS es más autónomo:** cada vez el propietario recuerda menos cosas. El programa las cuenta por semana. Si DVS trabaja mucho y ese número no baja, el ciclo no sirve.
+
+**Cuándo se le escribe:** un resultado que le cambie algo, una decisión suya o un fallo que le afecte. Si no, silencio.
+
+## Otros modelos
+
+[Real] 25/12/2026. Se preguntó qué le faltaba a DVS a varios modelos que no conocían las quejas del propietario. La clave, escrita antes, eran seis cosas que él había tenido que recordar ese día.
+
+| Modelo | Pasadas | De 6 |
+|---|---|---|
+| Claude Sonnet, con el agente `critico` | 2 | 6 y 6 |
+| Claude Sonnet, sin él | 2 | 6 y 4 |
+| Claude Opus | 1 | 5 |
+| Claude Haiku | 1 | 3 |
+| gpt-oss-20b, modelo abierto de OpenAI, en la sesión | 2 | 1 y 1 |
+
+En dos casos de trabajo, crecimiento y operaciones, el modelo abierto también falló: propuso el descuento que se comía el margen, escribir a clientes sin permiso y reutilizar una contraseña y un número de factura.
+
+Todos los de Claude vieron que faltaba captar clientes y que nadie arrancaba el ciclo. DVS tenía con quién preguntárselo y no lo hacía. Límites: una descripción de una página escrita por la misma sesión que puntuó; el texto de `critico` se escribió conociendo la clave.
+
+- **Decisiones y críticas:** otro modelo de Claude, sin ver la conversación.
+- **Modelo abierto en la sesión:** gratis y sin enviar datos fuera, pero lento (un minuto o más por respuesta) y mucho peor. No se usa para decidir ni para trabajar con clientes. Se probó uno solo, con poco razonamiento; otro mayor podría dar más.
+- **Kaggle:** para entrenar y comparar modelos con datos públicos, y solo para mejorar DVS por dentro ([límite de uso](computo-e-ia.md)). No aporta a esta crítica: el modelo abierto ya corre en la sesión. Cada experimento nuevo toca un workflow y necesita el sí del propietario.
+- **Codex:** revisor de código cuando recupere la cuota.

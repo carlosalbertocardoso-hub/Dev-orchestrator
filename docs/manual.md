@@ -80,6 +80,8 @@ Actions → *Kaggle connection diagnostic*: sin marcar `evaluate`, solo lee esta
 
 `python3 -m orchestrator.radar` muestra qué le falta a DVS, hasta tres propuestas listas y qué queda por investigar ([radar.md](radar.md)).
 
+`python3 -m orchestrator.cycle REGISTRO.json` ordena lo que falta y dice la única cosa que toca hoy ([ciclo.md](ciclo.md)).
+
 ## Alcance por proyecto
 
 Los encargos de otros repos siguen congelados, incluido `ibf-lead-lines-1`, aunque `status` lo muestre como `prepared`. Excepción: iClínicas está descongelado solo para actividad comercial y medición, sin modificar su repo, contactar clientes ni fijar precios sin autorización. Hasta Reyes: lista de 30 clínicas y 10 diagnósticos públicos, contactos existentes; entrega privada, no GitHub. Prospección desde 07/01/2027 solo autorizada; evaluación a final de mes.

@@ -1,16 +1,18 @@
-"""Harder exercises to measure the orchestrator with: modules of this repository with faults put in on purpose.
+"""Harder exercises to measure the orchestrator with: modules of this repository to be rebuilt.
 
     python3 -m orchestrator.drills make --variant NAME --times 1 --out DIR [--spec CHANGES.json]
     python3 -m orchestrator.drills check        # every exercise fails as it stands and has a solution
 
 Each batch of drill_battery.json is one run of the executor with up to five exercises, each judged alone by the
-whole suite. The base is a commit of main and the faults never reach it. `make` writes measuring tasks for
-`coordinator.py enqueue`; `orchestrator.repeats compare` reads them. The three kinds are one fault that a single test
-sees, four faults in one module, and a function whose body is gone (its test file is shown, because its exact
-messages cannot be guessed). How hard they are for the model is unknown until they run.
+whole suite. The base is a commit of main and the emptied modules never reach it. `make` writes measuring tasks for
+`coordinator.py enqueue`; `orchestrator.repeats compare` reads them. In each exercise every function
+body of one module is gone: names, constants, docstrings and comments outside the bodies stay. The agent also sees
+the module's tests, the other tests that fail without it and the modules it imports, so nothing has to be guessed.
+How hard they are for the model is unknown until they run.
 """
 
 import argparse
+import ast
 import datetime
 import json
 import re
@@ -25,14 +27,14 @@ from .data_contract import read_json, require
 BATTERY = Path(__file__).with_name("drill_battery.json")
 TEMPLATE = board.ROOT / ".github/pilot/tasks/r-priority-1.json"
 ROUTING = ("route_evidence_run", "manifest_version")
-MAX_TURNS = 10
+TURNS_BEYOND_READING, MAX_TURNS = 4, 20  # each file read has cost one turn
 dispatch = board.dispatch
 TEST_ID = re.compile(r"test_\w+\.\w+\.test_\w+")
 
 
 def load(path=BATTERY):
     battery = read_json(path.read_text(encoding="utf-8"))
-    require(set(battery) == {"schema", "base_sha", "baseline_tests", "batches"} and battery["schema"] == 1, "battery")
+    require(set(battery) == {"schema", "base_sha", "baseline_tests", "batches"} and battery["schema"] == 2, "battery")
     names = [e["id"] for batch in battery["batches"] for e in batch]
     require(len(set(names)) == len(names), "repeated_exercise")
     return battery
@@ -42,6 +44,23 @@ def original(clone, commit, path):
     return board.git(clone, "show", f"{commit}:{path}")
 
 
+def emptied(text):
+    """The one replacement that takes every function body out of a module; `old` starts at the first of them."""
+    lines, bodies = text.splitlines(keepends=True), []
+    for node in ast.parse(text).body:
+        for function in node.body if isinstance(node, ast.ClassDef) else [node]:
+            if isinstance(function, ast.FunctionDef):
+                body = function.body[1:] if ast.get_docstring(function) is not None else function.body
+                if body and body[0].lineno > function.lineno:
+                    bodies.append((body[0].lineno - 1, function.end_lineno, body[0].col_offset))
+    require(bodies, "nothing_to_empty")
+    left = lines[:]
+    for start, end, indent in reversed(bodies):
+        left[start:end] = [" " * indent + "raise NotImplementedError\n"]
+    first = bodies[0][0]
+    return [{"old": "".join(lines[first:]), "new": "".join(left[first:])}]
+
+
 def manifest_of(battery, batch, clone=board.ROOT):
     """An ordinary task manifest for one batch; `repeats.make` turns it into the measuring runs of a variant."""
     template, commit = json.loads(TEMPLATE.read_text(encoding="utf-8")), battery["base_sha"]
@@ -49,8 +68,9 @@ def manifest_of(battery, batch, clone=board.ROOT):
     names = outputs + sorted({name for e in batch for name in e["shown"]})
     sources = {name: original(clone, commit, name) for name in names}
     context = {name: dispatch.sha256(raw) for name, raw in sources.items()}
-    spec = {**template["spec"], "base_sha": commit, "allowed_paths": names, "max_turns": MAX_TURNS,
-            "objective": "Correct independent faults in existing modules of the project",
+    spec = {**template["spec"], "base_sha": commit, "allowed_paths": names, 
+            "max_turns": min(len(names) + TURNS_BEYOND_READING, MAX_TURNS),
+            "objective": "Rebuild the function bodies missing from existing modules of the project",
             "context": "Maintenance of existing modules. Each file is a separate correction.",
             "expected_result": "Only corrections in: " + ", ".join(outputs),
             "acceptance_criteria": [
@@ -59,6 +79,7 @@ def manifest_of(battery, batch, clone=board.ROOT):
                 "Each correction removes the cause and does not special-case the tests",
                 "No file other than the listed modules changes"],
             "restrictions": ["Change only what each correction needs", "Do not change dependencies", "No network access"]}
+    faults = {p: emptied(sources[p].decode()) for p in outputs}
     return {**{k: template[k] for k in ROUTING}, "task_id": template["task_id"], "expires_at": template["expires_at"],
             "spec": spec, "context_files": context, "output_files": outputs,
             "update_files": {p: context[p] for p in outputs}, "edit_format": dispatch.EDIT_FORMAT,
@@ -66,8 +87,9 @@ def manifest_of(battery, batch, clone=board.ROOT):
                        "baseline_tests": battery["baseline_tests"], "min_new_tests": 1},
             "acceptance": {"module": "orchestrator", "suite": "tests/orchestrator", "never_echo": [], "cli": [],
                            "sandbox_paths": ["orchestrator", "tests"]},
-            "drill": [{**{k: e[k] for k in ("id", "path", "faults", "failing")}, "view_sha256": dispatch.sha256(
-                dispatch.replace_exact(sources[e["path"]].decode(), e["faults"]).encode())} for e in batch]}
+            "drill": [{"id": e["id"], "path": e["path"], "faults": faults[e["path"]], "failing": e["failing"],
+                       "view_sha256": dispatch.sha256(dispatch.replace_exact(
+                           sources[e["path"]].decode(), faults[e["path"]]).encode())} for e in batch]}
 
 
 def make(battery, variant, times, now, changes=None, clone=board.ROOT):
@@ -101,7 +123,7 @@ def check(battery, clone=board.ROOT):
             path = Path(tree, exercise["path"])
             clean = path.read_text(encoding="utf-8")
             before = failing(tree, exercise)
-            path.write_text(dispatch.replace_exact(clean, exercise["faults"]), encoding="utf-8")
+            path.write_text(dispatch.replace_exact(clean, emptied(clean)), encoding="utf-8")
             if before or failing(tree, exercise) != exercise["failing"]:
                 wrong.append(exercise["id"])
             path.write_text(clean, encoding="utf-8")

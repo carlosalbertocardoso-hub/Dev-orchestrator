@@ -43,7 +43,7 @@ python3 -m orchestrator.repeats compare antes despues               # lo que pid
 
 ## Ejercicios difíciles, varios por ejecución
 
-[Real] En uso desde el 25/12/2026, con `CONTROL_SHA` 9fb024e.
+[Real] La ejecución de ejercicios está en uso desde el 25/12/2026, con `CONTROL_SHA` 9fb024e. La batería actual aún no se ha ejecutado.
 
 ```bash
 python3 -m orchestrator.drills check                              # cada ejercicio falla como está anotado
@@ -51,16 +51,16 @@ python3 -m orchestrator.drills make --variant actual --out CARPETA
 python3 -m orchestrator.repeats compare actual cambio             # incluye qué empeora y qué mejora
 ```
 
-`drill_battery.json` tiene 20 ejercicios en 4 tandas de 5: seis con un error que solo ve una prueba, siete con cuatro errores en un módulo y siete con una función entera vacía. En estos últimos el agente ve también las pruebas, porque los mensajes exactos no se pueden adivinar.
+`drill_battery.json` tiene 18 ejercicios en 4 tandas. En cada uno hay que reconstruir un módulo entero: se quitan los cuerpos de todas sus funciones y quedan nombres, constantes, documentación y comentarios de fuera. El agente ve las pruebas del módulo, las demás pruebas que fallan sin él y los módulos que importa, para que nada haya que adivinarlo. [Pruebas] Preparados, sin ejecutar todavía.
 
 - El código de partida es un commit de `main`. Los errores van en el encargo y solo existen en las copias de la ejecución.
 - Cada ejercicio se juzga por separado, con todas las pruebas de `tests/orchestrator`. Una respuesta mala no arrastra a las demás.
-- Los cinco de una tanda comparten sesión: no son del todo independientes. Las dos variantes llevan las mismas tandas.
+- Los de una tanda comparten sesión: no son del todo independientes. Las dos variantes llevan las mismas tandas.
 - Solo se admiten en encargos que miden. No abren PR.
 - Los eligió y comprobó una sesión de Claude. Si el agente acierta más del 80 % o menos del 40 %, hay que cambiarlos antes de comparar nada.
-- [Real] Primera pasada, 25/12/2026: 18 de 20 (5 de 6 con un error, 6 de 7 con cuatro, 7 de 7 reconstruidos). Demasiado fáciles: **no sirven todavía para comparar**. Los dos fallos (`one-portfolio` y `several-cashflow`) cambian una constante (14 días, 4 decimales) cuyo valor correcto no se ve en lo que recibe el agente. Es probable que midan adivinar, no programar; el recibo no guardaba la respuesta y no se puede confirmar.
+- [Real] Primera batería, 25/12/2026 (20 ejercicios más sencillos, ya sustituidos): 18 de 20 (5 de 6 con un error, 6 de 7 con cuatro, 7 de 7 reconstruidos). Demasiado fáciles: **no servían para comparar**. Los dos fallos (`one-portfolio` y `several-cashflow`) cambian una constante (14 días, 4 decimales) cuyo valor correcto no se ve en lo que recibe el agente. Es probable que midan adivinar, no programar; el recibo no guardaba la respuesta y no se puede confirmar.
 - [Pruebas] El recibo guarda la respuesta de cada ejercicio fallado. Es texto del modelo: sirve para leerlo una persona o una sesión, y ningún programa lo interpreta.
-- Gasto estimado de los 20: unos 28 minutos de GitHub (siete trabajos por tanda), frente a unos 140 de uno en uno.
+- Gasto estimado de una pasada: unos 28 minutos de GitHub (siete trabajos por tanda).
 
 ## Límites
 

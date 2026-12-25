@@ -72,8 +72,8 @@ The owner has already approved and dispatched this task: the rules above about d
 and escalation do not stop you from implementing it.
 Read each of these files once, all in your first turn, and no other file:
 {listing}
-Each module below has one or more faults, or a function whose body is gone. They are independent of each other.
-Correct each one so that the listed tests pass and every other test of the project still passes:
+Each module below has one or more faults, or functions whose bodies are gone. They are independent of each other.
+Correct or rebuild each one so that the listed tests pass and every other test of the project still passes:
 {work}
 You cannot run or write anything. Answer only with the structured output: one entry per module, with "edits" and
 not "content"; each "old" is copied exactly from the file you read and occurs only once in it, "new" replaces it,

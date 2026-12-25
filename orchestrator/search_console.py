@@ -38,7 +38,8 @@ _TABLES = {"day": ("date", "fecha"), "query": ("top queries", "consultas princip
            "device": ("device", "dispositivo")}
 _FIRST = {name: table for table, names in _TABLES.items() for name in names}
 _METRICS = {("clicks", "impressions", "ctr", "position"), ("clics", "impresiones", "ctr", "posición")}
-_FILTERS = {("filter", "value"), ("filtro", "valor")}
+_FILTERS = {("filter", "value"), ("filtro", "valor"), ("filtrar", "valor")}
+_WEB = ("web", "web (basada en texto)")  # what a real export says, besides the plain name
 _PERIOD_FILTERS, _TYPE_FILTERS = ("date", "fecha"), ("search type", "tipo de búsqueda")
 _META = {"project", "kind", "period_start", "period_end", "collected_at"}
 _COUNT = re.compile(r"[0-9]{1,12}")
@@ -97,6 +98,8 @@ def _measures(cells):
     """(clicks, impressions, position) of one row, with its CTR checked against them."""
     clicks, impressions = _count(cells[0]), _count(cells[1])
     require(clicks <= impressions, "more_clicks_than_impressions")
+    if not impressions and cells[2:4] == ["", ""]:
+        return clicks, impressions, None  # a day nobody saw the site comes with these two cells empty
     require(cells[2].endswith("%"), "unexpected_ctr")
     shown, digits = _decimal(cells[2][:-1].strip())
     real = 100 * clicks / impressions if impressions else 0.0
@@ -145,7 +148,7 @@ def _shared_limits(filters, meta):
         limits.append("filters_unknown")
     else:
         kinds = [value for name, value in filters if name in _TYPE_FILTERS]
-        require(all(kind == "web" for kind in kinds), "only_web_search")
+        require(all(kind in _WEB for kind in kinds), "only_web_search")
         if any(name not in _PERIOD_FILTERS + _TYPE_FILTERS for name, _ in filters):
             limits.append("filtered_export")
     end = contract.parse_date(meta["period_end"], "meta_period")

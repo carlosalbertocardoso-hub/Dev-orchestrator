@@ -14,7 +14,7 @@ from .router import load_catalog
 
 CATALOG = Path(__file__).with_name("toolbox.json")
 CATEGORIES = ("prompt", "context", "planning", "debugging", "qa", "security", "frontend", "data",
-              "research", "media")
+              "research", "media", "seo")
 SURFACES = ("dispatcher", "claude-code-cloud", "claude-code-cli", "codex", "github")
 DECISIONS = ("adopt", "adapt", "on_demand", "evaluate", "discard")
 FIELDS = {"id", "category", "surfaces", "origin", "decision", "source", "version", "license",

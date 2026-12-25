@@ -1,0 +1,474 @@
+{
+ "version": 1,
+ "tasks": [
+  {
+   "phase": "P5",
+   "covers": "Aprendizaje: recuperar solo lecciones vigentes del mismo proyecto",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "own",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-12-25\"}, {\"task\": \"t-2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Not yours\", \"project\": \"other\"}, {\"task\": \"t-3\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"No project\"}]",
+     "exit": 0,
+     "stdout": [
+      "{\"lessons\": [\"Read the caller first\"], \"project\": \"demo\"}"
+     ]
+    },
+    {
+     "name": "expired",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-12-24\"}, {\"task\": \"t-2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \" Kept \", \"project\": \"demo\", \"expires\": null, \"model\": \"sonnet\"}]",
+     "exit": 0,
+     "stdout": [
+      "{\"lessons\": [\"Kept\"], \"project\": \"demo\"}"
+     ]
+    },
+    {
+     "name": "none",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[]",
+     "exit": 0,
+     "stdout": [
+      "{\"lessons\": [], \"project\": \"demo\"}"
+     ]
+    },
+    {
+     "name": "date",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-02-30\"}]",
+     "exit": 2
+    },
+    {
+     "name": "blank",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \" \"}]",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+     "exit": 2
+    },
+    {
+     "name": "model",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"model\": \" \"}]",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [
+      "--project",
+      "demo",
+      "--today",
+      "2026-12-25"
+     ],
+     "input": "{",
+     "exit": 2
+    },
+    {
+     "name": "old",
+     "args": [],
+     "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2020-01-01\"}]",
+     "exit": 0,
+     "stdout": [
+      "{\"cost_cents_total\": 0, \"failed\": 1, \"lessons\": [\"Read the caller first\"], \"pass_rate\": 0.0, \"passed\": 0, \"total\": 1, \"turns_total\": 3, \"unknown\": 0}"
+     ]
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "u-experience-recall-1",
+    "class": "maintenance",
+    "module": "orchestrator.experience",
+    "min_new_tests": 4,
+    "objective": "Let a recorded lesson say its project, its model and until when it holds, and recall only the valid lessons of one project",
+    "context": "orchestrator.ledger_experience calls summarize() with records of exactly the six current keys and must keep working unchanged.",
+    "context_files": [
+     "orchestrator/ledger_experience.py"
+    ],
+    "update_files": [
+     "orchestrator/experience.py"
+    ],
+    "output_files": [
+     "orchestrator/experience.py",
+     "tests/orchestrator/test_experience_recall.py"
+    ],
+    "criteria": [
+     "experience.KEYS keeps exactly its six current names; a record may also have the optional keys project, model and expires, each of which may be None, and no other extra key",
+     "project and model are None or a non-blank string without secrets; expires is None or a real calendar date written YYYY-MM-DD; anything else raises ValueError",
+     "summarize() accepts the optional keys and returns exactly the same result as without them",
+     "The new function recall(records, project, today) applies the same checks as summarize() to all the records, repeated (task, sha) pairs included, and returns a dict with exactly the keys project and lessons",
+     "lessons is the sorted list, without repetitions, of the non-blank stripped lessons of the records whose project equals the one asked for and whose expires is None or not earlier than today; a record without project belongs to no project; an empty list of records gives an empty lessons",
+     "The project asked for is a non-blank string and today is a real calendar date written YYYY-MM-DD; anything else raises ValueError",
+     "The command line keeps its current behaviour with one file; with --project NAME --today YYYY-MM-DD before the file it prints the result of recall() as one line of JSON with sorted keys and exits 0; one option without the other, an unreadable file, invalid JSON or refused input exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.experience, and cover recall, the unchanged summary and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P3",
+   "covers": "Experimentos: decidir antes de empezar cuánta muestra hace falta",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "usual",
+     "args": [],
+     "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 10}",
+     "exit": 0,
+     "stdout": [
+      "{\"sample\": 22, \"weeks\": 3}"
+     ]
+    },
+    {
+     "name": "close",
+     "args": [],
+     "input": "{\"stop_below\": 0.02, \"continue_from\": 0.03, \"per_week\": 100}",
+     "exit": 0,
+     "stdout": [
+      "{\"sample\": 1398, \"weeks\": 14}"
+     ]
+    },
+    {
+     "name": "unknown",
+     "args": [],
+     "input": "{\"stop_below\": 0.1, \"continue_from\": 0.5, \"per_week\": null}",
+     "exit": 0,
+     "stdout": [
+      "{\"sample\": 6, \"weeks\": null}"
+     ]
+    },
+    {
+     "name": "order",
+     "args": [],
+     "input": "{\"stop_below\": 0.3, \"continue_from\": 0.2, \"per_week\": 10}",
+     "exit": 2
+    },
+    {
+     "name": "equal",
+     "args": [],
+     "input": "{\"stop_below\": 0.2, \"continue_from\": 0.2, \"per_week\": 10}",
+     "exit": 2
+    },
+    {
+     "name": "zero",
+     "args": [],
+     "input": "{\"stop_below\": 0, \"continue_from\": 0.2, \"per_week\": 10}",
+     "exit": 2
+    },
+    {
+     "name": "week",
+     "args": [],
+     "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 0}",
+     "exit": 2
+    },
+    {
+     "name": "bool",
+     "args": [],
+     "input": "{\"stop_below\": 0.05, \"continue_from\": true, \"per_week\": 10}",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [],
+     "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 10, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "u-sample-size-1",
+    "class": "feature",
+    "objective": "Say how many trials an experiment needs before its two thresholds can be told apart, and for how long it must run",
+    "context": "orchestrator.experiment asks for min_sample, stop_below and continue_from; today min_sample is chosen by eye.",
+    "context_files": [
+     "orchestrator/experiment.py"
+    ],
+    "module": "orchestrator.sample_size",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/sample_size.py",
+     "tests/orchestrator/test_sample_size.py"
+    ],
+    "criteria": [
+     "The input is a dict with exactly the keys stop_below, continue_from and per_week; an extra or missing key is refused",
+     "stop_below (a) and continue_from (b) are finite numbers above 0 and below 1, not bools, with a less than b; anything else is refused",
+     "per_week is a positive int, not a bool, or None when it is unknown; 0 is refused",
+     "sample is ((1.6449 * sqrt(a * (1 - a)) + 0.8416 * sqrt(b * (1 - b))) / (b - a)) squared, rounded up to a whole number: 5 % one-sided error and 80 % power",
+     "weeks is sample divided by per_week, rounded up to a whole number, or None when per_week is None",
+     "It returns a dict with exactly the keys sample and weeks",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.sample_size, and cover the results and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P1",
+   "covers": "Calidad de código: medir la duplicación, que hoy nadie mide",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "same",
+     "args": [],
+     "input": "{\"a.py\": \"def one(a):\\n    '''Text.'''\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"import os\\ndef two(a):\\n    b = a\\n    c = b\\n    return c\\n\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"groups\": [[\"a.py:one\", \"b.py:two\"]], \"repeated_functions\": 1}"
+     ]
+    },
+    {
+     "name": "short",
+     "args": [],
+     "input": "{\"a.py\": \"def f(a):\\n    return a\\n\", \"b.py\": \"def f(a):\\n    return a\\n\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"groups\": [], \"repeated_functions\": 0}"
+     ]
+    },
+    {
+     "name": "async",
+     "args": [],
+     "input": "{\"a.py\": \"def f(a):\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"async def f(a):\\n    b = a\\n    c = b\\n    return c\\n\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"groups\": [], \"repeated_functions\": 0}"
+     ]
+    },
+    {
+     "name": "method",
+     "args": [],
+     "input": "{\"a.py\": \"def f(a):\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"class C:\\n    def f(a):\\n        b = a\\n        c = b\\n        return c\\n\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"groups\": [], \"repeated_functions\": 0}"
+     ]
+    },
+    {
+     "name": "empty",
+     "args": [],
+     "input": "{}",
+     "exit": 0,
+     "stdout": [
+      "{\"groups\": [], \"repeated_functions\": 0}"
+     ]
+    },
+    {
+     "name": "syntax",
+     "args": [],
+     "input": "{\"a.py\": \"def SENTINEL-DO-NOT-ECHO\"}",
+     "exit": 2
+    },
+    {
+     "name": "type",
+     "args": [],
+     "input": "{\"a.py\": 1}",
+     "exit": 2
+    },
+    {
+     "name": "list",
+     "args": [],
+     "input": "[\"SENTINEL-DO-NOT-ECHO\"]",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "u-duplicates-1",
+    "class": "feature",
+    "objective": "Find functions with the same body in several Python sources, so that repeated code can be merged",
+    "context": "Several modules of this repository carry the same small helpers under the same or another name.",
+    "context_files": [
+     "orchestrator/html_basics.py"
+    ],
+    "module": "orchestrator.duplicates",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/duplicates.py",
+     "tests/orchestrator/test_duplicates.py"
+    ],
+    "criteria": [
+     "The input is a dict from path to Python source text; another type, a source that is not a string or a source that does not parse is refused with exit 2",
+     "Only functions defined at the top level of a source count, async ones included; methods and nested functions do not",
+     "Two functions are the same when both are async or both are not, and their arguments and their bodies have the same syntax tree without the docstring; names of the functions, comments, blank lines and decorators do not matter",
+     "Functions whose body has fewer than 3 top-level statements, not counting the docstring, are ignored",
+     "It returns a dict with exactly the keys groups and repeated_functions",
+     "groups is a sorted list of sorted lists of 'path:function', one per set of at least 2 equal functions, also when they are in the same source; repeated_functions is the sum over the groups of their size minus 1",
+     "The sources are only parsed with ast; they are never executed or imported",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.duplicates, and cover the results and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P0",
+   "covers": "Consumo: saber cuántos minutos de GitHub gasta cada parte sin ver la factura",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "sum",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}, {\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 60}, {\"name\": \"verdict\", \"runner\": \"ubuntu-slim\", \"seconds\": 5}]",
+     "exit": 0,
+     "stdout": [
+      "{\"by_name\": {\"unit\": 3.0, \"verdict\": 0.33}, \"minutes\": 3.33, \"unknown_jobs\": 0}"
+     ]
+    },
+    {
+     "name": "unknown",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}, {\"name\": \"late\", \"runner\": \"ubuntu-24.04\", \"seconds\": null}]",
+     "exit": 0,
+     "stdout": [
+      "{\"by_name\": {\"unit\": 2.0}, \"minutes\": 2.0, \"unknown_jobs\": 1}"
+     ]
+    },
+    {
+     "name": "thirds",
+     "args": [],
+     "input": "[{\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}, {\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}, {\"name\": \"v\", \"runner\": \"ubuntu-slim\", \"seconds\": 1}]",
+     "exit": 0,
+     "stdout": [
+      "{\"by_name\": {\"v\": 1.0}, \"minutes\": 1.0, \"unknown_jobs\": 0}"
+     ]
+    },
+    {
+     "name": "zero",
+     "args": [],
+     "input": "[{\"name\": \"skipped\", \"runner\": \"ubuntu-24.04\", \"seconds\": 0}]",
+     "exit": 0,
+     "stdout": [
+      "{\"by_name\": {\"skipped\": 0.0}, \"minutes\": 0.0, \"unknown_jobs\": 0}"
+     ]
+    },
+    {
+     "name": "runner",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"SENTINEL-DO-NOT-ECHO\", \"seconds\": 61}]",
+     "exit": 2
+    },
+    {
+     "name": "negative",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": -1}]",
+     "exit": 2
+    },
+    {
+     "name": "bool",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": true}]",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [],
+     "input": "[{\"name\": \"unit\", \"runner\": \"ubuntu-24.04\", \"seconds\": 61, \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+     "exit": 2
+    },
+    {
+     "name": "blank",
+     "args": [],
+     "input": "[{\"name\": \" \", \"runner\": \"ubuntu-24.04\", \"seconds\": 61}]",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "u-minutes-1",
+    "class": "feature",
+    "objective": "Count the billed GitHub minutes of a list of finished jobs, by name and in total",
+    "context": "GitHub bills every job rounded up to a whole minute. The queue must stay within the included minutes.",
+    "context_files": [
+     "orchestrator/capabilities.py"
+    ],
+    "module": "orchestrator.actions_minutes",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/actions_minutes.py",
+     "tests/orchestrator/test_actions_minutes.py"
+    ],
+    "criteria": [
+     "The input is a list of dicts with exactly the keys name, runner and seconds; an extra or missing key is refused",
+     "name is a non-blank string; runner is one of ubuntu-24.04 (weight 1) and ubuntu-slim (weight one third); any other runner is refused",
+     "seconds is a non-negative int or None; a bool, a float, a negative or another type is refused",
+     "The minutes of a job are its seconds divided by 60, rounded up to a whole number, times the weight of its runner; 0 seconds are 0 minutes",
+     "It returns a dict with exactly the keys minutes (the total), unknown_jobs (how many have seconds None) and by_name (name to minutes, only for names with a known job)",
+     "A job with seconds None is counted in unknown_jobs and never as zero minutes; the sums use unrounded values and each reported figure is a float rounded to 2 decimals at the end",
+     "An empty list gives 0.0 minutes, 0 unknown_jobs and an empty by_name",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.actions_minutes, and cover the results and the rejected inputs"
+    ]
+   }
+  }
+ ]
+}

@@ -42,6 +42,8 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 5. `materialize --publish`: sube la rama nueva, abre la PR en borrador y pide la revisión de Codex. Sin `--publish` solo confirma en local. Corregir solo hallazgos fundados.
 6. **Propietario:** fusiona.
 
+**Cola vacía:** `python3 -m orchestrator.refill` muestra qué encolaría y por qué no el resto; con `--apply` lo encola. [Detalle](relleno-de-cola.md).
+
 **Encargos de la cola D1:** `python3 -m orchestrator.loop` muestra qué haría con cada fallo sin tratar; con `--apply` encola la corrección y guarda la decisión en `dvs-queue:decisions/ID.json`, en el mismo commit.
 
 - Repara solo causas reparables, con el diagnóstico en el encargo nuevo: `ID-r1` y `ID-r2` como máximo. Si la causa se repite, para antes. Una cuenta de pruebas mal hecha se corrige una vez (`ID-n1`) y no gasta ronda.

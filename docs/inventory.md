@@ -1,8 +1,10 @@
-# Inventario de skills, plugins y herramientas (2026-12-23)
+# Inventario de skills, plugins y herramientas (2026-12-25)
 
 Fuente de verdad: `orchestrator/toolbox.json` (skills) y `orchestrator/capabilities.json` (servicios). Decisiones: `adopt` usar; `on_demand` cargar solo si la tarea lo pide; `adapt` tomar el método; `evaluate` no usar sin auditar y comparar; `discard` no usar.
 
 Revisión **estática**: repositorios, documentación y archivos presentes en la sesión. No se ejecutó ningún script, hook ni MCP de terceros, ni se hizo comparación con/sin skill; ninguna decisión afirma ahorro o calidad medidos.
+
+Lo que se copia de terceros vive en [metodos/](metodos/), con autor, versión y licencia: [depurar un fallo](metodos/depurar.md) y [revisar una web](metodos/revisar-web.md). El ejecutor nunca lo recibe.
 
 | Id | Categoría | Decisión | Versión · licencia | Código | Motivo |
 |---|---|---|---|---|---|
@@ -10,15 +12,19 @@ Revisión **estática**: repositorios, documentación y archivos presentes en la
 | `claude-api` | prompt | on_demand | Claude Code 2.1.357 · con Claude Code | no | Solo al construir sobre la API de Claude |
 | `planner` | planning | adopt | repo · propio | no | Reparto determinista; evita una segunda planificación por LLM |
 | `superpowers` | planning | discard | 7.1.0 · MIT | sí | Plugin completo con hook de arranque; duplica planificación y revisión |
-| `systematic-debugging` | debugging | evaluate | 7.1.0 · MIT | sin auditar | Candidato aislado; sin comparación propia con/sin skill |
+| `systematic-debugging` | debugging | discard | 7.1.0 · MIT | no | Se prefiere debugging-method, más centrado en reproducir antes de suponer |
+| `debugging-method` | debugging | adopt | mattpocock/skills 688f28b · MIT | no | Método corto copiado y adaptado; nada que instalar |
 | `claude-debug` | debugging | on_demand | Claude Code 2.1.357 · con Claude Code | no | Nativa, sin instalar nada |
 | `code-review` | qa | adopt | Claude Code 2.1.357 · con Claude Code | no | Revisión previa local; Codex sigue siendo la revisión independiente |
 | `codex-review` | qa | adopt | servicio · suscripción | no | Revisor independiente del autor |
 | `pr-review-toolkit` | qa | discard | c9308d8 (repo) · por plugin | sin auditar | Duplica code-review y Codex |
 | `webapp-testing` | qa | on_demand | 719bc4d (repo) · Apache-2.0 (según repo) | sí | Pruebas de interfaz con Playwright; incluye scripts |
 | `security-review` | security | adopt | Claude Code 2.1.357 · con Claude Code | no | Nativa, para cambios sensibles hechos en sesión |
+| `agentic-actions-auditor` | security | evaluate | c8b8821 · CC BY-SA 4.0 | no | Útil al cambiar workflows con IA; no se copia porque obliga a compartir igual |
 | `codex-security` | security | evaluate | 0.16.0 (7c21213) · no vista | sin auditar | Sin licencia visible ni auditoría |
 | `frontend-design` | frontend | adopt | SKILL.md sha256 42404e3879f2 · Apache-2.0 | no | Solo instrucciones |
+| `web-checklist` | frontend | adopt | vercel-labs/web-interface-guidelines 434b7f9 + impeccable acb4cfe · MIT y Apache-2.0 | no | Lista corta copiada y adaptada; nada que instalar |
+| `impeccable` | frontend | discard | 4.9.1 (acb4cfe) · Apache-2.0 | sí | Descarga un binario, actúa tras cada edición y pregunta mucho; se copia solo su lista |
 | `xlsx` | data | on_demand | 719bc4d (repo) · Apache-2.0 | sí | Hojas de cálculo; ejecuta scripts |
 | `data-plugin` | data | on_demand | sincronizado · no vista | sin auditar | Ya instalado en la cuenta; cargar solo la skill concreta |
 | `deep-research` | research | on_demand | sincronizado · no vista | no | Cara en turnos: solo si una búsqueda dirigida no basta |

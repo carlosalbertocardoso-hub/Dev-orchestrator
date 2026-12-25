@@ -62,7 +62,7 @@ El propietario ha pedido que el ejecutor trabaje solo y escriba en este reposito
 python3 .github/pilot/coordinator.py enqueue DIR/TASK_ID.json   # lo deja en la rama dvs-queue
 ```
 
-1. Cada dos horas, el ejecutor lee `dvs-queue:tasks/` y toma el primer encargo válido. Los no válidos se anotan y se saltan.
+1. Cada hora (cada dos en la versión instalada hasta que el propietario copie la nueva), el ejecutor lee `dvs-queue:tasks/` y toma el primer encargo válido. Los no válidos se anotan y se saltan.
 2. Reglas, fijadas en el commit de control y no en la cola: solo Dev-orchestrator, riesgo bajo, reversible, uno o dos archivos no protegidos, base ya fusionada en `main`, contexto y originales que coinciden, un intento por ID y digest, y pausa hasta el día siguiente tras dos fallos.
 3. Verifica como siempre y guarda el recibo en `dvs-queue:results/ID.txt`, también si falla.
 4. Si está verificado, sube `orch/ID`, abre la PR en borrador y pide la revisión de Codex. No fusiona.
@@ -73,15 +73,15 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 
 **Riesgo aceptado:** el token de entrega dura una hora como máximo y se revoca al acabar, pero podría escribir en cualquier rama, incluida `main`, porque no hay protección. El código solo sube `orch/ID` y `dvs-queue`; no es una barrera de GitHub. La cola la pueden escribir los agentes: las reglas limitan qué pueden pedir, y la revisión y la fusión siguen siendo necesarias.
 
-**Encadenado** (en uso desde el 24/12/2026): tras un encargo verificado y entregado, el trabajo `chain` lanza este mismo workflow con `workflow_dispatch` y el token del propio repositorio (`actions: write`, sin secretos ni código de terceros). El arranque encadenado llega como `github-actions[bot]`, exige `AUTO_ENABLED` y solo puede tomar de la cola. Un fallo corta la cadena; el horario sigue como respaldo, con la misma pausa tras dos fallos, la misma reserva y un encargo a la vez. La cadena acaba cuando no queda cola. Borrar `AUTO_ENABLED` impide el siguiente eslabón. Gasta la cuota incluida de Claude más deprisa: si se agota, falla el encargo en curso, que no se reintenta solo.
+**Encadenado** (en uso desde el 24/12/2026): tras un encargo verificado y entregado, el trabajo `chain` lanza este mismo workflow con `workflow_dispatch` y el token del propio repositorio (`actions: write`, sin secretos ni código de terceros). El arranque encadenado llega como `github-actions[bot]`, exige `AUTO_ENABLED` y solo puede tomar de la cola. Si la respuesta no pasa las pruebas, la cadena sigue solo después de contar el fallo: al segundo del día, el siguiente arranque ya encuentra la pausa. Si Claude no contesta o se acaba la cuota, se corta ([Pruebas]; en la versión instalada cualquier fallo la corta). El horario sigue como respaldo, con la misma pausa tras dos fallos, la misma reserva y un encargo a la vez. La cadena acaba cuando no queda cola. Borrar `AUTO_ENABLED` impide el siguiente eslabón. Gasta la cuota incluida de Claude más deprisa: si se agota, falla el encargo en curso, que no se reintenta solo.
 
 **Mediciones** (en uso desde el 25/12/2026): un encargo `m-…` con el campo `measure` se ejecuta y se verifica igual, pero solo guarda el recibo: ni PR ni corrección. Una respuesta mala no cuenta como fallo del día; cuota, entorno o aislamiento, sí. No cambia el workflow, los permisos ni las credenciales. Uso en `docs/mejora-continua.md`. Los ejercicios (`drill`, hasta cinco por ejecución; en uso desde el 25/12/2026) sí cambian una línea del workflow: el máximo de archivos de la respuesta pasa de 2 a 5. Los encargos reales siguen limitados a dos, por código.
 
-**Corrección tras un fallo** (preparada; no activa hasta que el propietario fije un `CONTROL_SHA` que la incluya): después de guardar un recibo fallido, `deliver` hace una pasada de `orchestrator.loop` con el token que ya tiene. Encola la corrección en `dvs-queue` o anota por qué se detiene. No cambia el workflow, los permisos ni las credenciales. Máximo dos correcciones por encargo; cuota, entorno, aislamiento o causa desconocida no se reintentan. No arranca nada: la corrección espera al siguiente horario y respeta la pausa tras dos fallos y `AUTO_ENABLED`. Si la pasada falla, el recibo ya está guardado y solo queda un aviso.
+**Corrección tras un fallo** (preparada; no activa hasta que el propietario fije un `CONTROL_SHA` que la incluya): después de guardar un recibo fallido, `deliver` hace una pasada de `orchestrator.loop` con el token que ya tiene. Encola la corrección en `dvs-queue` o anota por qué se detiene. No cambia el workflow, los permisos ni las credenciales. Máximo dos correcciones por encargo; cuota, entorno, aislamiento o causa desconocida no se reintentan. La corrección la recoge la cadena o, si está cortada, el siguiente horario, y respeta la pausa tras dos fallos y `AUTO_ENABLED`. Si la pasada falla, el recibo ya está guardado y solo queda un aviso.
 
 **Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta. El límite real es la cuota incluida de Claude.
 
-**Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes). Comprobar la cuota incluida en el plan.
+**Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes cada dos horas; cada hora y con `prepare` en `ubuntu-slim`, a un tercio de precio, unos 240). Comprobar la cuota incluida en el plan.
 
 ### Activación (propietario)
 

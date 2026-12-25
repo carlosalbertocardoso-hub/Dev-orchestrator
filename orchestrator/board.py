@@ -26,8 +26,8 @@ import dispatch  # noqa: E402
 import executor  # noqa: E402
 
 UTC, HOUR = datetime.timezone.utc, datetime.timedelta(hours=1)
-SLOT_MINUTE, SLOT_EVERY = 23, 2  # the cron of executor/execute.yml, in UTC; a test compares them
-LATE = 2 * HOUR  # GitHub delivered a real scheduled run 1 h 22 min late; that is not a failure
+SLOT_MINUTE, SLOT_EVERY = 23, 1  # the cron of executor/execute.yml, in UTC; a test compares them
+LATE = 3 * HOUR  # GitHub delivered real scheduled runs 1 h 22 min and 2 h 27 min late; that is not a failure
 SILENT_SLOTS = 2
 EXPIRES_SOON, READY_TOO_LONG, STALE_DAYS = 48 * HOUR, 24 * HOUR, 30
 CODEX_ID = 199175422

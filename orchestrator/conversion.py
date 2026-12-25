@@ -1,8 +1,8 @@
 """Fill in the form of a local page as a visitor would, and watch what the page then says about it.
 
 It is used through `orchestrator.quality`. Every value is invented and every other server is out of
-reach: submissions get a made-up "received" answer, so this tests the page and never the service
-behind it. Events are read from `dataLayer`, the queue that Google's tags use.
+reach: submissions get a made-up "received" answer, and once an error, so this tests the page and
+never the service behind it. Events are read from `dataLayer`, the queue that Google's tags use.
 """
 
 import json
@@ -181,6 +181,28 @@ def _examine(chrome, page, form, found):
             found["analytics.event_once"].append(("fail", f"counted {count} times with {clicks} click(s)"))
         found["analytics.no_personal_data"] += [("fail", f"a typed value appears in {place}") for place in _leaks(view, values)]
         view.close()
+    _refused(chrome, fresh, form, found)
+
+
+def _refused(chrome, fresh, form, found):
+    """The server fails: a page that still says thanks loses the contact and nobody notices."""
+    view = fresh()
+    if "consent" in form and not _click(view, form["consent"]):
+        raise browser.Unavailable("the consent button cannot be used")
+    if _fill(view, form["fields"]):
+        raise browser.Unavailable("the form could not be filled in again")
+    chrome.refusing.set()
+    try:
+        thanked = _click(view, form["submit"]) and _shown(view, form["success"])
+        view.settle(0.3)
+        refused = any(r["method"] == "POST" and r["status"] == 500 for r in view.http())
+    finally:
+        chrome.refusing.clear()
+    if refused and thanked:
+        found["cro.form_works"].append(("fail", "says it was received when the server fails"))
+    if refused and form["event"] in _names(view.said):
+        found["analytics.event_once"].append(("fail", "counted when the server fails"))
+    view.close()
 
 
 def _report(found):

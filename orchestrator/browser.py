@@ -60,21 +60,23 @@ def read_site(folder):
     return site
 
 
-def _server(site, answering):
+def _server(site, answering, refusing):
     class Handler(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
         def do_POST(self):
-            """A form is answered as if it had been received; nothing is stored or sent on."""
+            """A form is answered as if it had been received, or refused; nothing is stored or sent on."""
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             answering.wait(HOLD)
-            if unquote(urlsplit(self.path).path) in site:
+            refused = refusing.is_set()
+            if not refused and unquote(urlsplit(self.path).path) in site:
                 return self.do_GET()
-            self.send_response(200)
+            body = b'{"ok": false}' if refused else b'{"ok": true}'
+            self.send_response(500 if refused else 200)
             self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", "12")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(b'{"ok": true}')
+            self.wfile.write(body)
 
         def do_GET(self):
             answering.wait(HOLD)
@@ -107,6 +109,7 @@ class Browser:
         self.site, self.timeout = site, timeout
         self.answering = threading.Event()  # cleared for a moment, it makes the local server slow to answer
         self.answering.set()
+        self.refusing = threading.Event()  # set, the local server answers every form with an error
         self.executable = executable or find()
         self.next_id, self.replies, self.events, self.buffer = 0, {}, [], b""
         self.process = self.server = self.profile = None
@@ -124,7 +127,7 @@ class Browser:
         return self
 
     def _start(self):
-        self.server = _server(self.site, self.answering)
+        self.server = _server(self.site, self.answering, self.refusing)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         port = self.server.server_address[1]
         self.origin = f"http://127.0.0.1:{port}"

@@ -13,7 +13,7 @@ GOOD = """<!doctype html><html lang="es"><title>T</title><body><form id="f">
 <script>
 window.dataLayer = window.dataLayer || []; let sent = false;
 f.addEventListener('submit', async e => { e.preventDefault(); if (sent) return; sent = true;
-  await fetch('/api/lead', {method: 'POST', body: new FormData(f)}); /*DONE*/ thanks.hidden = false;
+  const r = await fetch('/api/lead', {method: 'POST', body: new FormData(f)}); if (!r.ok) return; /*DONE*/ thanks.hidden = false;
   dataLayer.push({event: 'lead', kind: t.value.length}); });
 /*LOAD*/
 </script></body></html>"""
@@ -42,6 +42,13 @@ CASES = {
                {"cro.error_messages": FAIL}),
     "tracks_first": (GOOD.replace("/*LOAD*/", "new Image().src = 'https://other.invalid/p'"), {"analytics.consent": FAIL}),
     "cookie_first": (GOOD.replace("/*LOAD*/", "document.cookie = 'id=1'"), {"analytics.consent": FAIL}),
+    # The server fails and the page still says thanks, or only counts it.
+    "ignores_refusal": (GOOD.replace("if (!r.ok) return;", ""), {
+        "cro.form_works": FAIL, "analytics.event_once": FAIL}),
+    "late_thanks": (GOOD.replace("if (!r.ok) return;", "await new Promise(d => setTimeout(d, 1800));"), {
+        "cro.form_works": FAIL, "analytics.event_once": FAIL}),
+    "counts_refusal": (GOOD.replace("if (!r.ok) return;", "if (!r.ok) { dataLayer.push({event: 'lead'}); return; }"),
+                       {"analytics.event_once": FAIL}),
     "covered": (GOOD.replace("<p id", "<div style='position:fixed;inset:0'></div><p id"), {
         "cro.form_works": FAIL, **dict.fromkeys(conversion.IDS[1:], UNKNOWN)}),
     "already_shown": (GOOD.replace(" hidden>", ">"), dict.fromkeys(conversion.IDS, UNKNOWN)),

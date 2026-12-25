@@ -1,0 +1,187 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"a.py\": \"def one(a):\\n    '''Text.'''\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"import os\\ndef two(a):\\n    b = a\\n    c = b\\n    return c\\n\"}",
+        "name": "same",
+        "stdout": [
+          "{\"groups\": [[\"a.py:one\", \"b.py:two\"]], \"repeated_functions\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"a.py\": \"def f(a):\\n    return a\\n\", \"b.py\": \"def f(a):\\n    return a\\n\"}",
+        "name": "short",
+        "stdout": [
+          "{\"groups\": [], \"repeated_functions\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"a.py\": \"def f(a):\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"async def f(a):\\n    b = a\\n    c = b\\n    return c\\n\"}",
+        "name": "async",
+        "stdout": [
+          "{\"groups\": [], \"repeated_functions\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"a.py\": \"def f(a):\\n    b = a\\n    c = b\\n    return c\\n\", \"b.py\": \"class C:\\n    def f(a):\\n        b = a\\n        c = b\\n        return c\\n\"}",
+        "name": "method",
+        "stdout": [
+          "{\"groups\": [], \"repeated_functions\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{}",
+        "name": "empty",
+        "stdout": [
+          "{\"groups\": [], \"repeated_functions\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"a.py\": \"def SENTINEL-DO-NOT-ECHO\"}",
+        "name": "syntax"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"a.py\": 1}",
+        "name": "type"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "[\"SENTINEL-DO-NOT-ECHO\"]",
+        "name": "list"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.duplicates",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/html_basics.py": "2039f427efefc140f50c43ed161add6d76c2b3a3150cacbbbf3b29ef2388e08c"
+  },
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 500,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/duplicates.py",
+    "tests/orchestrator/test_duplicates.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a dict from path to Python source text; another type, a source that is not a string or a source that does not parse is refused with exit 2",
+      "Only functions defined at the top level of a source count, async ones included; methods and nested functions do not",
+      "Two functions are the same when both are async or both are not, and their arguments and their bodies have the same syntax tree without the docstring; names of the functions, comments, blank lines and decorators do not matter",
+      "Functions whose body has fewer than 3 top-level statements, not counting the docstring, are ignored",
+      "It returns a dict with exactly the keys groups and repeated_functions",
+      "groups is a sorted list of sorted lists of 'path:function', one per set of at least 2 equal functions, also when they are in the same source; repeated_functions is the sum over the groups of their size minus 1",
+      "The sources are only parsed with ast; they are never executed or imported",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.duplicates, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/duplicates.py",
+      "tests/orchestrator/test_duplicates.py",
+      "orchestrator/html_basics.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e79fc6db7609415a513974f64f8f792c5e6c1b0",
+    "branch": "orch/u-duplicates-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Several modules of this repository carry the same small helpers under the same or another name.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/duplicates.py, tests/orchestrator/test_duplicates.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Find functions with the same body in several Python sources, so that repeated code can be merged",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "u-duplicates-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "u-duplicates-1"
+}

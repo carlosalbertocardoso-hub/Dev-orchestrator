@@ -1,0 +1,228 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 0,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-12-25\"}, {\"task\": \"t-2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Not yours\", \"project\": \"other\"}, {\"task\": \"t-3\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"No project\"}]",
+        "name": "own",
+        "stdout": [
+          "{\"lessons\": [\"Read the caller first\"], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 0,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-12-24\"}, {\"task\": \"t-2\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \" Kept \", \"project\": \"demo\", \"expires\": null, \"model\": \"sonnet\"}]",
+        "name": "expired",
+        "stdout": [
+          "{\"lessons\": [\"Kept\"], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 0,
+        "input": "[]",
+        "name": "none",
+        "stdout": [
+          "{\"lessons\": [], \"project\": \"demo\"}"
+        ]
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 2,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2026-02-30\"}]",
+        "name": "date"
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 2,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \" \"}]",
+        "name": "blank"
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 2,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+        "name": "extra"
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 2,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"model\": \" \"}]",
+        "name": "model"
+      },
+      {
+        "args": [
+          "--project",
+          "demo",
+          "--today",
+          "2026-12-25"
+        ],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "[{\"task\": \"t-1\", \"sha\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"outcome\": \"failed\", \"turns\": 3, \"cost_cents\": 0, \"lesson\": \"Read the caller first\", \"project\": \"demo\", \"expires\": \"2020-01-01\"}]",
+        "name": "old",
+        "stdout": [
+          "{\"cost_cents_total\": 0, \"failed\": 1, \"lessons\": [\"Read the caller first\"], \"pass_rate\": 0.0, \"passed\": 0, \"total\": 1, \"turns_total\": 3, \"unknown\": 0}"
+        ]
+      }
+    ],
+    "module": "orchestrator.experience",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/experience.py": "e686c8fb5ca73736e25a2b1e123448a5e46bdcf1c1726bce7d858138a3dc7fbe",
+    "orchestrator/ledger_experience.py": "2cfccd3487355b0fbaaf8c531923d418b3c911e98c03a7beacc36f2276bee7bc"
+  },
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 500,
+    "max_file_bytes": 16000,
+    "max_total_bytes": 32000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/experience.py",
+    "tests/orchestrator/test_experience_recall.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "experience.KEYS keeps exactly its six current names; a record may also have the optional keys project, model and expires, each of which may be None, and no other extra key",
+      "project and model are None or a non-blank string without secrets; expires is None or a real calendar date written YYYY-MM-DD; anything else raises ValueError",
+      "summarize() accepts the optional keys and returns exactly the same result as without them",
+      "The new function recall(records, project, today) applies the same checks as summarize() to all the records, repeated (task, sha) pairs included, and returns a dict with exactly the keys project and lessons",
+      "lessons is the sorted list, without repetitions, of the non-blank stripped lessons of the records whose project equals the one asked for and whose expires is None or not earlier than today; a record without project belongs to no project; an empty list of records gives an empty lessons",
+      "The project asked for is a non-blank string and today is a real calendar date written YYYY-MM-DD; anything else raises ValueError",
+      "The command line keeps its current behaviour with one file; with --project NAME --today YYYY-MM-DD before the file it prints the result of recall() as one line of JSON with sorted keys and exits 0; one option without the other, an unreadable file, invalid JSON or refused input exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.experience, and cover recall, the unchanged summary and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/experience.py",
+      "tests/orchestrator/test_experience_recall.py",
+      "orchestrator/ledger_experience.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e79fc6db7609415a513974f64f8f792c5e6c1b0",
+    "branch": "orch/u-experience-recall-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "orchestrator.ledger_experience calls summarize() with records of exactly the six current keys and must keep working unchanged.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/experience.py, tests/orchestrator/test_experience_recall.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Let a recorded lesson say its project, its model and until when it holds, and recall only the valid lessons of one project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "In existing files change only what the objective needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "u-experience-recall-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "u-experience-recall-1",
+  "update_files": {
+    "orchestrator/experience.py": "e686c8fb5ca73736e25a2b1e123448a5e46bdcf1c1726bce7d858138a3dc7fbe"
+  }
+}

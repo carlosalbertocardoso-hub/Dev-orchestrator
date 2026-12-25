@@ -1,0 +1,214 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 3}",
+        "name": "slow",
+        "stdout": [
+          "{\"days_left\": 23, \"expected_sample\": 9, \"needed_per_day\": 1, \"on_track\": false}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6}",
+        "name": "close",
+        "stdout": [
+          "{\"days_left\": 23, \"expected_sample\": 19, \"needed_per_day\": 1, \"on_track\": false}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-10\", \"min_sample\": 20, \"sample\": 0}",
+        "name": "before",
+        "stdout": [
+          "{\"days_left\": 33, \"expected_sample\": null, \"needed_per_day\": 1, \"on_track\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": null}",
+        "name": "unknown",
+        "stdout": [
+          "{\"days_left\": 23, \"expected_sample\": null, \"needed_per_day\": null, \"on_track\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-03-01\", \"min_sample\": 20, \"sample\": 6}",
+        "name": "over",
+        "stdout": [
+          "{\"days_left\": 0, \"expected_sample\": 6, \"needed_per_day\": null, \"on_track\": false}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 25}",
+        "name": "reached",
+        "stdout": [
+          "{\"days_left\": 23, \"expected_sample\": 82, \"needed_per_day\": 0, \"on_track\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-01-01\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6}",
+        "name": "order"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-02-30\", \"min_sample\": 20, \"sample\": 6}",
+        "name": "date"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-10\", \"min_sample\": 20, \"sample\": 6}",
+        "name": "early"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": -1}",
+        "name": "negative"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": true}",
+        "name": "bool"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.experiment_pace",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6"
+  },
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 578,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/experiment_pace.py",
+    "tests/orchestrator/test_experiment_pace.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a dict with exactly the keys start, end, today, min_sample and sample; an extra or missing key is refused",
+      "start, end and today are real calendar dates written YYYY-MM-DD, with start not later than end; min_sample is a positive int; sample is a non-negative int, or None when it is unknown; bools are refused; a sample above 0 with today before start is refused",
+      "The experiment lasts from start to end, both included. The elapsed days are those from start to today, both included: 0 before start and never more than the whole duration. days_left is the duration minus the elapsed days",
+      "expected_sample is sample times the duration divided by the elapsed days, rounded down to an int; it is None when sample is None or no day has elapsed",
+      "needed_per_day is 0 when sample is at least min_sample; otherwise what is missing divided by days_left, rounded up to an int, or None when days_left is 0; it is None when sample is None",
+      "on_track is whether expected_sample is at least min_sample, and None when expected_sample is None",
+      "It returns a dict with exactly the keys days_left, expected_sample, needed_per_day and on_track",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.experiment_pace, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/experiment_pace.py",
+      "tests/orchestrator/test_experiment_pace.py",
+      "orchestrator/experiment.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "branch": "orch/v-experiment-pace-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "It never judges the result of the experiment: orchestrator.experiment does that when it ends.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/experiment_pace.py, tests/orchestrator/test_experiment_pace.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Say, while an experiment runs, whether its minimum sample will be reached at the current pace",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "v-experiment-pace-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "v-experiment-pace-1"
+}

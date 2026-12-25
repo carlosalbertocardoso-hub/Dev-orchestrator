@@ -30,7 +30,7 @@ Lee la carpeta o el `.zip` que descarga Search Console, en español o inglés, s
 - Elimina y cuenta las filas con datos de contacto; declara filtros, límite de 1000 filas y días aún provisionales.
 - Los datos reales se rechazan si `gsc-export` no tiene autorización del propietario en `connectors.json`.
 
-**Límite.** Probado con exportaciones sintéticas y, el 25/12/2026, con tablas reales copiadas de la pantalla de Search Console; no con el archivo que descarga su botón Exportar. Si Google cambia o traduce de otro modo una cabecera, se rechazará.
+**Límite.** Probado con exportaciones sintéticas y, el 25/12/2026, con una exportación real en español, que obligó a admitir tres formas nuevas; no con una real en inglés. Si Google cambia o traduce de otro modo una cabecera, se rechazará.
 
 ## Contratos de Machine Learning y datos sintéticos
 

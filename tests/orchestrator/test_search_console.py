@@ -102,6 +102,15 @@ class Import(Base):
         self.assertIn("rows_removed_for_privacy: 2", built["query"]["limits"])
         self.assertNotIn("ana@", json.dumps(built))
 
+    def test_a_real_export_in_spanish(self):
+        # Shapes seen in an export of 25/12/2026; the numbers here are invented.
+        chart = days().replace("Date,", "Fecha,").replace(HEAD, CABECERA).replace("2026-11-02,2,50,4.00%,10", "2026-11-02,0,0,,")
+        built = gsc.build(META, self.export(Chart=chart, Filters="Filtrar,Valor\nTipo de búsqueda,Web (basada en texto)\n"
+                                            "Fecha,Últimos 28 días", Look=f"Aparición en búsquedas,{CABECERA}"))
+        self.assertEqual(built["total"]["limits"], [])
+        self.assertEqual(data_contract.totals(built["total"])["impressions"], 27 * 50)
+        self.refused("unexpected_ctr", Chart=chart.replace("2026-11-02,0,0,,", "2026-11-02,0,5,,"))
+
     def test_refuses_instead_of_guessing(self):
         def query(text):
             return f"Top queries,{HEAD}\n{text}"

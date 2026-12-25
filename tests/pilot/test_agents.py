@@ -62,6 +62,28 @@ class AgentsTest(unittest.TestCase):
         self.assertEqual(("unexamined", ["exam_needed"]), self.look({**AGENT, "exam": None}))
         self.assertEqual(("unregistered", ["not_registered"]), self.look(None))
 
+    def test_a_role_without_method_needs_the_plain_model_to_do_the_job(self):
+        role = {**AGENT, "method": None}
+        self.assertEqual(("role", []), self.look(role))
+        weak = copy.deepcopy(EXAM)
+        weak["without"][0]["found"] = 2
+        self.assertEqual(("reject", ["in_use_without_passing"]), self.look({**role, "exam": weak}))
+        noisy = copy.deepcopy(EXAM)
+        noisy["without"][0]["false_alarms"] = 3
+        self.assertEqual("reject", self.look({**role, "exam": noisy})[0])
+
+    def test_a_repeated_job_without_agent_is_proposed(self):
+        def jobs(**changes):
+            job = {"id": "x", "group": "projects", "text": "x", "seen": ["2026-12-24", "2026-12-25"], "agent": None,
+                   "wait": None, **changes}
+            return agents.missing({"agents": [AGENT], "jobs": [job]})
+        self.assertEqual(1, len(jobs()))
+        for changes in ({"seen": ["2026-12-25"]}, {"wait": "no data"}, {"agent": "one"}, {"agent": "executor"}):
+            self.assertEqual([], jobs(**changes))
+        for bad in ({"agent": "nobody"}, {"group": "x"}, {"seen": ["x"]}, {"agent": "one", "wait": "x"}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                jobs(**bad)
+
     def test_the_permissions_are_those_registered(self):
         self.assertEqual(["tools_differ"], self.look(text=TEXT.replace("Bash", "Bash, Write"))[1])
         self.assertEqual(["tool_not_allowed"],

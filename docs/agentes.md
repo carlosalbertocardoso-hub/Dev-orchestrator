@@ -6,11 +6,21 @@ Un agente es una sesión de Claude con un método escrito y pocos permisos. Si l
 
 | Agente | Grupo | Qué entrega | Estado el 25/12/2026 |
 |---|---|---|---|
-| programador ([ejecutor](d1-ejecutor.md)) | Metaorquestador | Código y pruebas de un encargo | En uso; vive en `dvs-executor`, fuera de este registro |
-| [revisor-codigo](../.claude/agents/revisor-codigo.md) | Metaorquestador | Fallos reproducidos de un cambio ajeno | Examen superado por poco |
-| [experto-seo](../.claude/agents/experto-seo.md) | Proyectos | Palancas de posicionamiento por orden | En uso, sin examen |
-| [experto-conversion](../.claude/agents/experto-conversion.md) | Proyectos | Dónde se pierden los contactos | Examen superado |
-| verificador de textos | Proyectos | Frases sin prueba y obligaciones | **Suspendido: no se instala** |
+| programador ([ejecutor](d1-ejecutor.md)) | Metaorquestador | Código y pruebas de un encargo | En uso, fuera de este registro |
+| revisor-codigo | Metaorquestador | Fallos reproducidos de un cambio ajeno | Con método; pasa por poco |
+| preparador-encargos | Metaorquestador | Huecos y contradicciones antes de encolar | Perfil sin método |
+| experto-seo | Proyectos | Palancas de posicionamiento por orden | En uso, sin examen |
+| experto-conversion | Proyectos | Dónde se pierden los contactos | Con método; pasa |
+| experto-ventas | Proyectos | Propuestas y respuestas para que las envíe el propietario | Con método; pasa |
+| experto-seguridad | Proyectos | Riesgos de seguridad y privacidad | Perfil sin método |
+| experto-diseno | Proyectos | Problemas de uso, con capturas | Perfil sin método |
+| verificador-publicacion | Proyectos | Frases sin prueba y datos legales | Perfil sin método |
+
+**Perfil sin método:** el modelo solo ya hace bien ese trabajo y nuestras instrucciones no lo mejoraron. El agente aporta el momento de usarlo, el formato de entrega y los permisos justos, no más acierto.
+
+## Quién propone el siguiente
+
+El propietario no tiene que pedirlo. [agents.json](../orchestrator/agents.json) guarda los trabajos que se hacen y las fechas en que se han hecho a mano. Con dos veces sin agente y sin motivo para esperar, `orchestrator.agents` lo propone y el [radar](radar.md) lo incluye entre las carencias. Quien termine un trabajo sin agente anota la fecha. DVS elige el perfil, escribe la definición y lo examina sin preguntar; instalarlo sí necesita permiso.
 
 ## Cómo se pasan el trabajo
 
@@ -26,17 +36,24 @@ En paralelo solo van trabajos independientes. Repartir uno que va por pasos suel
 1. Reunir fallos reales ya conocidos y guardar la clave **antes** de empezar.
 2. Mismo modelo y mismo encargo, dos pasadas con el método y dos sin él, sin ver historial ni clave.
 3. Contar aciertos y falsas alarmas, comprobando cada afirmación dudosa.
-4. Se instala solo si encuentra más y no suma más de una falsa alarma. Empatar no basta.
+4. El **método** se queda solo si encuentra más y no suma más de una falsa alarma. Empatar no basta.
+5. Sin método, el **perfil** se queda si el modelo solo encontró al menos la mitad de los fallos, con una falsa alarma por pasada como mucho.
 
-| Primer examen (Sonnet, 6 fallos por agente) | Con método | Sin método | Resultado |
-|---|---|---|---|
-| Revisor de código | 4 y 3 | 3 y 3 | Pasa |
-| Experto en conversión | 6 y 6 | 5 y 5 | Pasa |
-| Verificador de textos | 3 y 4 | 5 y 4 | No pasa |
+La regla 5 se añadió después de ver los resultados: tres métodos empataron y uno restó, pero el trabajo hacía falta. No convierte un empate en una mejora.
 
-**Qué no demuestra.** Son dos pasadas: un acierto de diferencia puede ser casualidad. Quien escribió los métodos conocía la clave. En código, las carpetas eran versiones distintas del mismo proyecto; dos pasadas, una de cada grupo, vieron en una más nueva la corrección de fallos de la clave. Las falsas alarmas se comprobaron por muestreo y no apareció ninguna. Nadie independiente puntuó.
+| Examen (Sonnet, dos pasadas por columna) | Clave | Con método | Sin método | Resultado |
+|---|---|---|---|---|
+| Revisor de código | 6 | 4 y 3 | 3 y 3 | Con método |
+| Experto en conversión | 6 | 6 y 6 | 5 y 5 | Con método |
+| Verificador de textos | 6 | 3 y 4 | 5 y 4 | Perfil sin método |
+| Experto en ventas | 10 | 9 y 9 | 7 y 7 | Con método |
+| Preparador de encargos | 8 | 8 y 8 | 8 y 8 | Perfil sin método |
+| Seguridad y privacidad | 5 | 3 y 3 | 3 y 3 | Perfil sin método |
+| Diseño y uso | 9 | 9 y 9 | 9 y 9 | Perfil sin método |
 
-**Qué encontró de más.** Los cuatro revisores, con método o sin él, vieron un fallo que nadie conocía: el tablero daba por lista una PR con fallos abiertos de Codex. Lo que más aporta es mirar con ojos nuevos; el método suma poco. Ninguno vio dos de la clave: una prueba quitada (uno la dejó como sospecha) y un «no falta nada» con dinero desconocido.
+**Qué no demuestra.** Son dos pasadas: un acierto de diferencia puede ser casualidad. En los tres primeros, quien escribió los métodos conocía la clave; en los cuatro siguientes, el método se escribió antes. Diseño y ventas usaron casos inventados por la misma persona, y encargos y diseño salieron demasiado fáciles para distinguir nada. Los cuatro de encargos pararon uno que ya se había ejecutado bien: cuenta como falsa alarma. Los cuatro de seguridad pasaron por alto dos fallos: la contraseña en la dirección si el navegador no había cargado el código, y un QR desactivado que seguía valiendo. En código, las carpetas eran versiones distintas del mismo proyecto; dos pasadas, una de cada grupo, vieron en una más nueva la corrección de fallos de la clave. Las falsas alarmas se comprobaron por muestreo y no apareció ninguna. Lo examinado fue el modelo solo: las definiciones cortas de los perfiles sin método se escribieron después, con lo aprendido, y no se han examinado. Nadie independiente puntuó.
+
+**Qué encontró de más.** Los cuatro revisores de código, con método o sin él, vieron un fallo que nadie conocía: el tablero daba por lista una PR con fallos abiertos de Codex. Lo que más aporta es mirar con ojos nuevos; el método suma poco. Dos de la clave no los confirmó nadie: una prueba quitada (uno la dejó como sospecha) y un «no falta nada» con dinero desconocido.
 
 ## Permisos
 
@@ -47,4 +64,4 @@ En paralelo solo van trabajos independientes. Repartir uno que va por pasos suel
 
 ## Añadir otro
 
-Primero un trabajo real que se repita y que hoy salga mal o cueste mucho. Después el método, corto; el examen; el registro en [agents.json](../orchestrator/agents.json) y la definición. Si no pasa, se guarda el resultado y no se instala. Si se cambia un método, se examina otra vez con casos nuevos.
+Primero, un trabajo que se repita o que hoy salga mal. Después, el examen, el registro en [agents.json](../orchestrator/agents.json) y la definición, de 30 líneas como máximo. Si no pasa, se guarda el resultado y no se instala. Si se cambia un método, se examina otra vez con casos nuevos.

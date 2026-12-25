@@ -23,7 +23,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import capabilities, data_contract, knowledge_eval, opportunity, priority
+from . import agents, capabilities, data_contract, knowledge_eval, opportunity, priority
 from .data_contract import has_personal_data, is_number, is_slug, is_text, parse_date, read_json, require
 from .opportunity import _host
 from .redaction import has_secret
@@ -210,6 +210,9 @@ def gaps(register, today, search=None, improve=None, cards=()):
         step = improve.get("next") if type(improve) is dict else None
         require(type(step) is dict and is_text(step.get("text")), "improve_report")
         found.append({"id": "measure:improve", "area": "dvs", "text": step["text"], "from": "measure"})
+    for job in agents.missing(agents.load()):
+        found.append({"id": f"agent:{job['id']}", "area": "dvs" if job["group"] == "orchestrator" else "project",
+                      "from": "agent", "text": f"Trabajo que se repite sin un agente propio: {job['text']}."})
     known = capabilities.load()
     for row in data_contract.availability(data_contract.load_connectors(known=known), today):
         if not row["usable"]:

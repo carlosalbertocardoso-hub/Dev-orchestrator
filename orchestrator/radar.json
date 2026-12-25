@@ -3,36 +3,42 @@
  "needs": [
   {
    "id": "lost-contacts",
+   "area": "new",
    "text": "Una web puede dejar de entregar contactos sin que nadie se entere.",
    "source": "Ronda de oportunidades; Carlos eligió prepararla",
    "date": "2026-12-25"
   },
   {
    "id": "unanswered-visitors",
+   "area": "new",
    "text": "Las webs no responden preguntas de los visitantes ni recogen sus datos fuera de horario.",
    "source": "Ejemplo de Carlos: un asistente con IA",
    "date": "2026-12-25"
   },
   {
    "id": "assistant-trust",
+   "area": "dvs",
    "text": "DVS no sabe decir si un asistente con IA es fiable antes de publicarlo.",
    "source": "Investigación de usos de IA",
    "date": "2026-12-25"
   },
   {
    "id": "demand-forecast",
+   "area": "dvs",
    "text": "No se detecta pronto una caída de visitas ni se prevé la demanda de una web.",
    "source": "Informe de usos de Machine Learning",
    "date": "2026-12-25"
   },
   {
    "id": "model-choice",
+   "area": "dvs",
    "text": "DVS usa un solo modelo y no sabe si otro lo haría igual por menos.",
    "source": "Medición de mejora continua",
    "date": "2026-12-25"
   },
   {
    "id": "new-income",
+   "area": "new",
    "text": "Falta un producto con datos que otros no aprovechen bien.",
    "source": "Carlos: buscar nuevas formas de ingreso",
    "date": "2026-12-25"

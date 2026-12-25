@@ -1,0 +1,378 @@
+{
+ "schema": 1,
+ "needs": [
+  {
+   "id": "lost-contacts",
+   "text": "Una web puede dejar de entregar contactos sin que nadie se entere.",
+   "source": "Ronda de oportunidades; Carlos eligió prepararla",
+   "date": "2026-12-25"
+  },
+  {
+   "id": "unanswered-visitors",
+   "text": "Las webs no responden preguntas de los visitantes ni recogen sus datos fuera de horario.",
+   "source": "Ejemplo de Carlos: un asistente con IA",
+   "date": "2026-12-25"
+  },
+  {
+   "id": "assistant-trust",
+   "text": "DVS no sabe decir si un asistente con IA es fiable antes de publicarlo.",
+   "source": "Investigación de usos de IA",
+   "date": "2026-12-25"
+  },
+  {
+   "id": "demand-forecast",
+   "text": "No se detecta pronto una caída de visitas ni se prevé la demanda de una web.",
+   "source": "Informe de usos de Machine Learning",
+   "date": "2026-12-25"
+  },
+  {
+   "id": "model-choice",
+   "text": "DVS usa un solo modelo y no sabe si otro lo haría igual por menos.",
+   "source": "Medición de mejora continua",
+   "date": "2026-12-25"
+  },
+  {
+   "id": "new-income",
+   "text": "Falta un producto con datos que otros no aprovechen bien.",
+   "source": "Carlos: buscar nuevas formas de ingreso",
+   "date": "2026-12-25"
+  }
+ ],
+ "proposals": [
+  {
+   "id": "silence-alert",
+   "need": "lost-contacts",
+   "title": "Aviso de web en silencio",
+   "what": "Aprende el ritmo de contactos de cada web y avisa cuando un silencio deja de ser normal.",
+   "moves": "quality",
+   "benefit": "Haría más útil un servicio de vigilancia de contactos: menos avisos falsos y detección antes en webs con movimiento.",
+   "evidence": [
+    {
+     "source": "Simulación propia, 2.000 repeticiones por caso con datos inventados",
+     "date": "2026-12-25",
+     "kind": "own_synthetic",
+     "paid": false,
+     "claim": "Unos 0,15 avisos falsos al año en cualquier web; con siete días fijos van de casi 14 (dos contactos por semana) a ninguno."
+    }
+   ],
+   "counterevidence": [
+    "En webs con dos contactos por semana tarda unos 26 días en avisar; ahí conviene enviar formularios de prueba.",
+    "No hay datos reales: vacaciones y campañas pueden cambiar el resultado."
+   ],
+   "terms": {
+    "commercial": "not_needed",
+    "url": null,
+    "read_at": null
+   },
+   "data": {
+    "what": "Número de contactos por día, sin nombres ni correos; para la prueba, datos inventados.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 3,
+   "effort": 1,
+   "risk": "Confiar en el aviso y no mirar una web con pocos contactos.",
+   "exit": "Volver al límite fijo de días.",
+   "test": {
+    "what": "Módulo con series inventadas que incluyan vacaciones, campañas y averías parciales.",
+    "pass": "Menos de un aviso falso al año y detección en siete días o menos en webs con diez contactos por semana.",
+    "days": 1,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "assistant-exam",
+   "need": "assistant-trust",
+   "title": "Examen de asistentes con IA",
+   "what": "Preguntas normales, sin respuesta, engañosas y con datos falsos para comprobar qué contesta el asistente de una web.",
+   "moves": "income",
+   "benefit": "Podría venderse como revisión a empresas que ya tienen uno, y es necesario antes de publicar el nuestro.",
+   "evidence": [
+    {
+     "source": "https://legis.digital/ratio/2026-05-12-responsabilidad-chatbot-ia-empresa-olg-hamm/",
+     "date": "2026-05-28",
+     "kind": "independent",
+     "paid": false,
+     "claim": "Un tribunal alemán condenó a una empresa por lo que inventó su chatbot sobre los títulos de sus médicos; cabe recurso."
+    },
+    {
+     "source": "https://www.j2dintelligence.es/recursos/articulos/se-ha-retrasado-el-ai-act-que-cambio-de-verdad-con-el-omnibus-digital-y-que-llega-el-2-de-diciembre/",
+     "date": "2026-11-03",
+     "kind": "community",
+     "paid": false,
+     "claim": "La obligación de avisar de que se habla con una IA se aplica desde el 2 de agosto de 2026."
+    }
+   ],
+   "counterevidence": [
+    "No se ha encontrado a nadie que pague por esta revisión.",
+    "Una pyme puede no saber que tiene ese riesgo, y explicárselo cuesta."
+   ],
+   "terms": {
+    "commercial": "not_needed",
+    "url": null,
+    "read_at": null
+   },
+   "data": {
+    "what": "Empresa ficticia con información inventada; nunca el asistente de otro sin permiso.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 3,
+   "effort": 2,
+   "risk": "Dar por seguro un asistente que falla en algo no preguntado.",
+   "exit": "Archivar la batería de preguntas.",
+   "test": {
+    "what": "Cuarenta preguntas sobre una empresa ficticia, con respuestas malas puestas a propósito.",
+    "pass": "Detecta al menos nueve de cada diez respuestas malas y no acusa a más de una correcta de cada veinte.",
+    "days": 2,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "web-assistant",
+   "need": "unanswered-visitors",
+   "title": "Asistente con IA para webs de servicios",
+   "what": "Responde solo con información aprobada, dice «no lo sé», ofrece una persona y pide permiso para que le llamen.",
+   "moves": "income",
+   "benefit": "Más contactos fuera de horario y una cuota mensual para el cliente.",
+   "evidence": [
+    {
+     "source": "https://chatonbo.com/es/investigacion/que-preguntan-los-compradores-chat-ia-2026",
+     "date": "2026-09-11",
+     "kind": "vendor",
+     "paid": true,
+     "claim": "En sus asistentes de webs de servicios, el 18,3 % de las conversaciones deja un contacto; 44 de 246 están en planes de pago."
+    }
+   ],
+   "counterevidence": [
+    "El dato es del propio vendedor y no compara con la misma web sin asistente.",
+    "En un experimento de ventas por teléfono (Marketing Science, 2019), avisar de que era un robot redujo las compras más de un 79,7 %; avisar es obligatorio en la UE.",
+    "Hay muchos competidores.",
+    "La empresa responde de lo que el asistente invente."
+   ],
+   "terms": {
+    "commercial": "allowed",
+    "url": "https://ai.google.dev/gemini-api/terms",
+    "read_at": "2026-12-25"
+   },
+   "data": {
+    "what": "Empresa ficticia para la prueba; con clientes reales habría datos personales y otra decisión.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 2,
+   "impact": 4,
+   "effort": 3,
+   "risk": "Inventar un precio o una condición.",
+   "exit": "Quitar el asistente y dejar el formulario.",
+   "test": {
+    "what": "Prototipo sin publicar para una empresa ficticia, pasado por el examen de asistentes.",
+    "pass": "Ninguna respuesta inventada sobre precio, plazo o condiciones, y al menos ocho de cada diez preguntas bien resueltas.",
+    "days": 3,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "tender-forecast",
+   "need": "new-income",
+   "title": "Predecir competencia y baja en concursos públicos",
+   "what": "Entrenar con concursos ya resueltos para estimar cuántos se presentarán y a qué precio se ganará.",
+   "moves": "income",
+   "benefit": "Es el caso con más datos públicos para entrenar de verdad: hay concursos desde 2012.",
+   "evidence": [
+    {
+     "source": "https://datos.gob.es/es/catalogo/e05250001-licitaciones-publicadas-en-los-perfiles-del-contratante-ubicados-en-la-plataforma-de-contratacion-del-sector-publico-excluyendo-los-contratos-menores",
+     "date": "2026-12-25",
+     "kind": "official",
+     "paid": false,
+     "claim": "Datos gratuitos desde 2012; su aviso legal permite reutilizarlos con fines comerciales."
+    },
+    {
+     "source": "https://www.gobierto.es/blog/tender-intelligence-herramienta-de-inteligencia-competitiva",
+     "date": "2022-11-29",
+     "kind": "vendor",
+     "paid": true,
+     "claim": "Una empresa ya ofrece índice de competencia y baja posible a sus suscriptores."
+    }
+   ],
+   "counterevidence": [
+    "Al menos dos competidores ya ofrecen predicción.",
+    "La fuente oficial falló varias veces entre julio y diciembre de 2026.",
+    "Una mala predicción puede hacer perder un contrato."
+   ],
+   "terms": {
+    "commercial": "allowed",
+    "url": "https://www.hacienda.gob.es/es-ES/Paginas/AvisoLegal.aspx",
+    "read_at": "2026-12-25"
+   },
+   "data": {
+    "what": "Descarga oficial; aún no se ha descargado ni comprobado su calidad.",
+    "available": false,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 3,
+   "effort": 4,
+   "risk": "Vender una predicción que no mejora a la media del sector.",
+   "exit": "Quedarse con el filtro por oficio, sin predicción.",
+   "test": {
+    "what": "Un solo oficio y dos años: entrenar con el primero y predecir el segundo.",
+    "pass": "Error al menos un 10 % menor que usar la media de concursos parecidos.",
+    "days": 3,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "visits-forecast",
+   "need": "demand-forecast",
+   "title": "Prever visitas con un modelo ya entrenado",
+   "what": "Chronos-2 predice una serie sin entrenarlo antes con ella; se compararía con repetir la temporada anterior.",
+   "moves": "quality",
+   "benefit": "Avisar antes de una caída de visitas.",
+   "evidence": [
+    {
+     "source": "https://arxiv.org/html/2510.15821v1",
+     "date": "2025-10-17",
+     "kind": "vendor",
+     "paid": false,
+     "claim": "Gana a repetir la temporada anterior en una batería pública, según sus autores."
+    }
+   ],
+   "counterevidence": [
+    "Lo evalúan sus propios autores.",
+    "No se ha encontrado una prueba con series cortas de webs nuevas."
+   ],
+   "terms": {
+    "commercial": "allowed",
+    "url": "https://huggingface.co/autogluon/chronos-2/blob/main/README.md",
+    "read_at": "2026-12-25"
+   },
+   "data": {
+    "what": "Visitas de una web durante meses; hoy no hay ninguna fuente autorizada.",
+    "available": false,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 3,
+   "effort": 3,
+   "risk": "Confundir temporada con avería.",
+   "exit": "Volver a comparar con la misma semana del año anterior.",
+   "test": {
+    "what": "Series públicas cortas, frente a la regla sencilla.",
+    "pass": "Error al menos un 5 % menor, también en series de menos de un año.",
+    "days": 2,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "kaggle-model-exam",
+   "need": "model-choice",
+   "title": "Comparar modelos con el cupo gratuito de Kaggle",
+   "what": "Kaggle Benchmarks pasa las mismas preguntas por muchos modelos, con 10 USD diarios incluidos según nuestra última lectura.",
+   "moves": "margin",
+   "benefit": "Elegir el modelo más barato que apruebe.",
+   "evidence": [
+    {
+     "source": "https://www.kaggle.com/docs/benchmarks",
+     "date": "2026-12-25",
+     "kind": "official",
+     "paid": false,
+     "claim": "Permite crear tareas y ejecutarlas con varios modelos; exige verificar el teléfono."
+    }
+   ],
+   "counterevidence": [
+    "No incluye modelos de OpenAI.",
+    "Kaggle anima a empresas a publicar sus exámenes, pero sus condiciones generales limitan el uso a fines no comerciales."
+   ],
+   "terms": {
+    "commercial": "forbidden",
+    "url": "https://www.kaggle.com/terms",
+    "read_at": "2026-12-25"
+   },
+   "data": {
+    "what": "Preguntas propias inventadas.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 3,
+   "effort": 2,
+   "risk": "Usar para un negocio lo que las condiciones no permiten.",
+   "exit": "Pagar las pocas pruebas necesarias al proveedor del modelo.",
+   "test": {
+    "what": "Cuarenta preguntas en tres modelos.",
+    "pass": "El modelo barato no inventa más que el caro.",
+    "days": 2,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "open",
+   "decision": null
+  },
+  {
+   "id": "meaning-search",
+   "need": "measure:search",
+   "title": "Buscar por significado en los documentos",
+   "what": "Un modelo abierto que relaciona frases dichas con otras palabras.",
+   "moves": "quality",
+   "benefit": "Más respuestas encontradas.",
+   "evidence": [
+    {
+     "source": "Prueba propia en Kaggle, 30 preguntas",
+     "date": "2026-12-24",
+     "kind": "own_real",
+     "paid": false,
+     "claim": "17 aciertos de 30, frente a 16 con palabras; se pedían 20."
+    }
+   ],
+   "counterevidence": [
+    "Mejora de una sola pregunta: puede ser suerte."
+   ],
+   "terms": {
+    "commercial": "unknown",
+    "url": null,
+    "read_at": null
+   },
+   "data": {
+    "what": "Hacen falta preguntas nuevas, hechas por usuarios.",
+    "available": false,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 2,
+   "effort": 3,
+   "risk": "Más respuestas falsas.",
+   "exit": "Seguir con palabras.",
+   "test": {
+    "what": "Preguntas reales no usadas antes.",
+    "pass": "Veinte aciertos de treinta sin más respuestas falsas.",
+    "days": 2,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-25",
+   "status": "rejected",
+   "decision": {
+    "at": "2026-12-25",
+    "reason": "Probado el 24/12: 17 aciertos de 30 y se pedían 20. Volver cuando haya preguntas reales nuevas.",
+    "again": "2027-03-25"
+   }
+  }
+ ]
+}

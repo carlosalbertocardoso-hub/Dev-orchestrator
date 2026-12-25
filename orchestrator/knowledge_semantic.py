@@ -15,8 +15,8 @@ CONFIRMATION = BATTERY.with_name("knowledge_battery_2.json")
 MIN_EXTRA_RIGHT = 4  # of 30: with fewer, a heavier search is not worth it
 
 
-def load_batteries():
-    return load(BATTERY), load(CONFIRMATION)
+def load_batteries(confirmation=CONFIRMATION):
+    return load(BATTERY), load(confirmation)
 
 
 def passage_text(passage):

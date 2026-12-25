@@ -1,6 +1,6 @@
 """Compute, in one private Kaggle notebook, the vectors that compare the search by words with one by meaning.
 
-    python kaggle/run_search.py [--dry-run]
+    python kaggle/run_search.py [search-001 | search-002] [--dry-run]
 
 Only the two invented batteries leave this repository. CPU, no Internet inside the notebook and an open model
 (multilingual E5, MIT) that Kaggle attaches. The notebook decides nothing: the comparison is made here. It is
@@ -21,6 +21,11 @@ from orchestrator import knowledge_semantic as semantic  # noqa: E402
 
 MODEL = "keras/multilingual-e5/keras/multilingual_e5_base/1"
 LIMITS = {"max_seconds": 600}  # with the queue it must fit in the 25 minutes of the workflow
+
+# Each search: the model and the questions that decide. search-002 has its own, written before any vector of them.
+SEARCHES = {"search-001": (MODEL, semantic.CONFIRMATION),
+            "search-002": ("keras/multilingual-e5/keras/multilingual_e5_large/1",
+                           semantic.CONFIRMATION.with_name("knowledge_battery_3.json"))}
 
 # Notebooks whose only authorised launch is spent (24/12/2026): they are collected, never launched again.
 LAUNCHED = frozenset({"dvs-search-001-1720d024cedc"})
@@ -60,12 +65,13 @@ print("EXPERIMENT_DONE")
 '''
 
 
-def prepare():
+def prepare(search="search-001"):
     """(batteries, texts, notebook, its name). It fails here, for free, before using Kaggle."""
-    batteries = semantic.load_batteries()
+    model, confirmation = SEARCHES[search]
+    batteries = semantic.load_batteries(confirmation)
     wanted = semantic.texts(batteries)
     text = _NOTEBOOK % repr(json.dumps(wanted))
-    return batteries, wanted, text, f"dvs-search-001-{sha256((MODEL + text).encode()).hexdigest()[:12]}"
+    return batteries, wanted, text, f"dvs-{search}-{sha256((model + text).encode()).hexdigest()[:12]}"
 
 
 def judge(batteries, wanted, result):
@@ -77,31 +83,34 @@ def judge(batteries, wanted, result):
         raise base.ExperimentFailed(str(error)) from None
 
 
-def execute(out, ask=base.ask, **timing):
-    batteries, wanted, text, name = prepare()
+def execute(out, ask=base.ask, search="search-001", **timing):
+    model = SEARCHES[search][0]
+    batteries, wanted, text, name = prepare(search)
     ref = f"{base.username(ask)}/{name}"
     state = base.state_of(ref, ask)
     if state is None:
         if name in LAUNCHED:
             raise base.KaggleFailed("already_launched_and_not_found")
-        base.launch(ref, text, LIMITS, ask, [MODEL])
+        base.launch(ref, text, LIMITS, ask, [model])
     base.wait(ref, LIMITS, ask, **timing)
     result, digest = base.collect(ref, out, ask, {"schema", "error", "versions", "vectors"})
-    return {"experiment": "search-001", "notebook": name, "launched": state is None, "model": MODEL,
+    return {"experiment": search, "notebook": name, "launched": state is None, "model": model,
             "versions": result["versions"], "result_sha256": digest, "compute": "cpu", "incremental_cost_eur": 0,
             "comparison": judge(batteries, wanted, result)}
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("search", nargs="?", default="search-001", choices=sorted(SEARCHES))
     parser.add_argument("--dry-run", action="store_true", help="prepare only; Kaggle is not used")
     args = parser.parse_args(argv)
 
     def dry_run():
-        _, wanted, text, name = prepare()
-        return {"experiment": "search-001", "notebook": name, "model": MODEL, "texts": len(wanted),
+        _, wanted, text, name = prepare(args.search)
+        return {"experiment": args.search, "notebook": name, "model": SEARCHES[args.search][0], "texts": len(wanted),
                 "bytes": len(text.encode()), "launched": False}
-    return base.report(dry_run if args.dry_run else None, execute)
+    return base.report(dry_run if args.dry_run else None,
+                       lambda out: execute(out, search=args.search))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 """Offline ranking of pending portfolio work.
 
 The ranking is a recommendation; the owner decides. A missing number is never
-filled in: an item without all three numbers has no score.
+filled in: an item without all three numbers has no score. An item may name
+the items that block it; a blocked item is never ranked.
 """
 
 import json
@@ -15,8 +16,9 @@ RULES = ("incident", "unblock", "owner")
 
 def _check(item):
     """Raise ValueError unless ``item`` is a valid work item."""
-    if not isinstance(item, dict) or set(item) != KEYS:
-        raise ValueError("each item must be a dict with exactly the item keys")
+    if not isinstance(item, dict) or set(item) - {"blocked_by"} != KEYS:
+        raise ValueError("each item must be a dict with exactly the item keys"
+                         " and optionally blocked_by")
     if not isinstance(item["id"], str) or not item["id"].strip():
         raise ValueError("id must be a non-blank string")
     for key in NUMBERS:
@@ -29,6 +31,38 @@ def _check(item):
     rule = item["rule"]
     if rule is not None and (not isinstance(rule, str) or rule not in RULES):
         raise ValueError("unknown rule")
+    blockers = item.get("blocked_by", [])
+    if (not isinstance(blockers, list)
+            or not all(isinstance(blocker, str) for blocker in blockers)
+            or len(set(blockers)) != len(blockers)):
+        raise ValueError("blocked_by must be a list of different strings")
+
+
+def _check_blockers(items):
+    """Raise ValueError for an unknown blocker or a cycle of blockers.
+
+    Iterative, so that a long chain cannot exhaust the recursion limit.
+    """
+    waiting = {item["id"]: len(item.get("blocked_by", [])) for item in items}
+    dependents = {item_id: [] for item_id in waiting}
+    for item in items:
+        for blocker in item.get("blocked_by", []):
+            if blocker not in dependents:
+                raise ValueError("blocked_by names an unknown id")
+            dependents[blocker].append(item["id"])
+
+    # Remove items with no remaining blocker; whatever is left is in, or
+    # behind, a cycle. An item blocking itself is a cycle of length one.
+    free = [item_id for item_id, count in waiting.items() if count == 0]
+    removed = 0
+    while free:
+        removed += 1
+        for dependent in dependents[free.pop()]:
+            waiting[dependent] -= 1
+            if waiting[dependent] == 0:
+                free.append(dependent)
+    if removed != len(waiting):
+        raise ValueError("blocked_by must not form a cycle")
 
 
 def _score(item):
@@ -43,6 +77,9 @@ def rank(items):
     Items with a rule come first (incident, unblock, owner, then id), followed
     by scored items (score descending, then id). The ids of items with neither
     a rule nor a score are listed, sorted, under ``incomplete``.
+    An item with a non-empty ``blocked_by`` appears in neither. If any item has
+    the key ``blocked_by``, those items are listed, sorted by id, under
+    ``blocked``.
     Raises ValueError for invalid input.
     """
     if not isinstance(items, list):
@@ -53,11 +90,17 @@ def rank(items):
         if item["id"] in seen:
             raise ValueError("ids must be unique")
         seen.add(item["id"])
+    _check_blockers(items)
 
+    blocked = []
     ruled = []
     scored = []
     incomplete = []
     for item in items:
+        if item.get("blocked_by"):
+            blocked.append({"id": item["id"],
+                            "blocked_by": sorted(item["blocked_by"])})
+            continue
         entry = {"id": item["id"], "score": _score(item), "rule": item["rule"]}
         if entry["rule"] is not None:
             ruled.append(entry)
@@ -68,7 +111,10 @@ def rank(items):
 
     ruled.sort(key=lambda entry: (RULES.index(entry["rule"]), entry["id"]))
     scored.sort(key=lambda entry: (-entry["score"], entry["id"]))
-    return {"ranked": ruled + scored, "incomplete": sorted(incomplete)}
+    result = {"ranked": ruled + scored, "incomplete": sorted(incomplete)}
+    if any("blocked_by" in item for item in items):
+        result["blocked"] = sorted(blocked, key=lambda entry: entry["id"])
+    return result
 
 
 def _unique_object(pairs):

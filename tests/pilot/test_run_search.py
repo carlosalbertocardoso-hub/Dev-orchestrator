@@ -94,6 +94,20 @@ class Search(unittest.TestCase):
         allowed = {q["question"] for b in run_search.semantic.load_batteries() for q in b["questions"]}
         self.assertTrue(all(t.startswith("passage: ") or t.removeprefix("query: ") in allowed for t in WANTED))
 
+    def test_the_second_search_has_its_own_model_and_questions(self):
+        model, confirmation = run_search.SEARCHES["search-002"]
+        batteries, wanted, _, name = run_search.prepare("search-002")
+        self.assertTrue(name.startswith("dvs-search-002-") and len(name) <= 50)
+        self.assertEqual((confirmation.name, len(batteries[1]["questions"])), ("knowledge_battery_3.json", 30))
+        old = {q["question"] for b in run_search.semantic.load_batteries() for q in b["questions"]}
+        self.assertFalse(old & {q["question"] for q in batteries[1]["questions"]})
+        angles = [i * 0.011 for i in range(len(wanted))]
+        kaggle = Kaggle([DENIED, COMPLETE], answer(vectors=[[math.cos(a), math.sin(a)] for a in angles]))
+        with tempfile.TemporaryDirectory() as folder:
+            summary = run_search.execute(Path(folder), kaggle, "search-002", sleep=lambda _: None, clock=lambda: 0)
+        self.assertEqual((summary["experiment"], summary["model"], kaggle.meta["model_sources"]),
+                         ("search-002", model, [model]))
+
     def test_dry_run(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

@@ -203,6 +203,11 @@ def _questions(review, cases):
 
 def _gaps(review, cases):
     by_project = {}
+    for item in review["projects"]:
+        # `portfolio` keeps quiet about a stopped project, but the page shows its money as unknown.
+        unknown = [_GAPS[name] for name in ("cash_collected_eur", "cost_eur") if item[name] is None]
+        if item["status"] != "active" and unknown:
+            by_project[item["project"]] = unknown
     for alert in review["alerts"]:
         if alert["level"] == "gap":
             name = alert["reference"] if alert["type"] == "field_missing" else alert["type"]

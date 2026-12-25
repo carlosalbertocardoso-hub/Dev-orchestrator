@@ -1,0 +1,186 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 10}",
+        "name": "usual",
+        "stdout": [
+          "{\"sample\": 22, \"weeks\": 3}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"stop_below\": 0.02, \"continue_from\": 0.03, \"per_week\": 100}",
+        "name": "close",
+        "stdout": [
+          "{\"sample\": 1398, \"weeks\": 14}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"stop_below\": 0.1, \"continue_from\": 0.5, \"per_week\": null}",
+        "name": "unknown",
+        "stdout": [
+          "{\"sample\": 6, \"weeks\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0.3, \"continue_from\": 0.2, \"per_week\": 10}",
+        "name": "order"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0.2, \"continue_from\": 0.2, \"per_week\": 10}",
+        "name": "equal"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0, \"continue_from\": 0.2, \"per_week\": 10}",
+        "name": "zero"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 0}",
+        "name": "week"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0.05, \"continue_from\": true, \"per_week\": 10}",
+        "name": "bool"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"stop_below\": 0.05, \"continue_from\": 0.2, \"per_week\": 10, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.sample_size",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6"
+  },
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 500,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/sample_size.py",
+    "tests/orchestrator/test_sample_size.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a dict with exactly the keys stop_below, continue_from and per_week; an extra or missing key is refused",
+      "stop_below (a) and continue_from (b) are finite numbers above 0 and below 1, not bools, with a less than b; anything else is refused",
+      "per_week is a positive int, not a bool, or None when it is unknown; 0 is refused",
+      "sample is ((1.6449 * sqrt(a * (1 - a)) + 0.8416 * sqrt(b * (1 - b))) / (b - a)) squared, rounded up to a whole number: 5 % one-sided error and 80 % power",
+      "weeks is sample divided by per_week, rounded up to a whole number, or None when per_week is None",
+      "It returns a dict with exactly the keys sample and weeks",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.sample_size, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/sample_size.py",
+      "tests/orchestrator/test_sample_size.py",
+      "orchestrator/experiment.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e79fc6db7609415a513974f64f8f792c5e6c1b0",
+    "branch": "orch/u-sample-size-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "orchestrator.experiment asks for min_sample, stop_below and continue_from; today min_sample is chosen by eye.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/sample_size.py, tests/orchestrator/test_sample_size.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Say how many trials an experiment needs before its two thresholds can be told apart, and for how long it must run",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "u-sample-size-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "u-sample-size-1"
+}

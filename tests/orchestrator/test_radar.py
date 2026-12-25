@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from orchestrator import radar
 
@@ -132,6 +133,13 @@ class RadarTest(unittest.TestCase):
         self.assertIn("need-one", research)
         self.assertNotIn("measure:search", research)
         self.assertEqual(len(report["ready"]), 1)
+
+    def test_a_repeated_job_without_agent_is_a_gap(self):
+        jobs = [{"id": name, "group": group, "text": "Un trabajo", "seen": ["2026-12-24", "2026-12-25"],
+                 "agent": None, "wait": None} for name, group in (("a", "projects"), ("b", "orchestrator"))]
+        with mock.patch.object(radar.agents, "load", return_value={"agents": [], "jobs": jobs}):
+            found = [(g["id"], g["area"]) for g in radar.gaps(register(), TODAY) if g["from"] == "agent"]
+        self.assertEqual([("agent:a", "project"), ("agent:b", "dvs")], found)
 
     def test_a_perfect_search_is_not_a_gap(self):
         found = radar.gaps(register(), TODAY, {"questions": 30, "right": 30})

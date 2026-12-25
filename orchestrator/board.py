@@ -86,25 +86,30 @@ def ci(checks):
         return "red"
     if any(c["conclusion"] == "cancelled" for c in checks):
         return "unknown"  # another push replaced it: it says nothing about the code
-    return "green" if all(c["status"] == "completed" for c in checks) else "running"
+    if any(c["status"] != "completed" for c in checks):
+        return "running"
+    return "green" if any(c["conclusion"] == "success" for c in checks) else "unknown"  # all skipped: nothing ran
 
 
 def review(comments, head):
-    """(who reviewed exactly this commit, when), or (None, None)."""
+    """(who reviewed exactly this commit, when), or (None, None). Open findings of Codex outweigh any other reading."""
+    answers, findings = [], False
     for comment in comments or ():
         user, body = comment["user"]["id"], comment["body"] or ""
         if user == dispatch.core.OWNER_ID and head in DIFF_READ.findall(body):
-            return "claude", moment(comment["created_at"])
+            answers.append(("claude", moment(comment["created_at"])))
         found = CODEX_STATE.search(body) if user == CODEX_ID else None
         if found:
             try:
                 state = json.loads(found.group(1))["code_review"]
             except (ValueError, KeyError):
                 continue
-            if (state.get("commit_sha") == head and state.get("status") == "completed"
-                    and state.get("has_unresolved_findings") is False):
-                return "codex", moment(comment.get("updated_at") or comment["created_at"])
-    return None, None
+            if state.get("commit_sha") != head or state.get("status") != "completed":
+                continue
+            findings = state.get("has_unresolved_findings") is True  # its latest answer on this commit
+            if state.get("has_unresolved_findings") is False:
+                answers.append(("codex", moment(comment.get("updated_at") or comment["created_at"])))
+    return answers[0] if answers and not findings else (None, None)
 
 
 def pull_of(pulls, task_id):

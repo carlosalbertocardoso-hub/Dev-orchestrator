@@ -119,6 +119,7 @@ class MainTests(unittest.TestCase):
             "SECRET{",
             '["SECRET"]',
             '{"a": 1}',
+            '{"SECRET": "x = 1", "SECRET": "x = 1"}',
             '{"SECRET": "def SECRET("}',
         ):
             with self.subTest(content=content):

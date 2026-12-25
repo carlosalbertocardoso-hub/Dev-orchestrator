@@ -124,7 +124,9 @@ class States(Case):
                 ({"checks": {HEAD: [check("cancelled")]}}, "EN_REVISION"),
                 ({"checks": {HEAD: []}}, "EN_REVISION"),
                 ({"checks": {HEAD: None}}, "EN_REVISION"),
-                ({"comments": {9: None}}, "EN_REVISION")):
+                ({"comments": {9: None}}, "EN_REVISION"),
+                ({"checks": {HEAD: [check("skipped")]}}, "EN_REVISION"),
+                ({"checks": {HEAD: [check("skipped"), check()]}}, "LISTA")):
             with self.subTest(change=change):
                 self.assertEqual(state, self.row(verified(**change))["state"])
 
@@ -135,6 +137,14 @@ class States(Case):
                      comment("<!-- codex-review-state:v1 {bad} -->", board.CODEX_ID)):
             with self.subTest(body=body["body"]):
                 self.assertEqual("EN_REVISION", self.row(verified(comments={9: [body]}))["state"])
+
+    def test_open_findings_of_codex_outweigh_a_diff_read(self):
+        read, found = comment(f"<!-- dvs-diff-read:{HEAD} -->"), codex(has_unresolved_findings=True)
+        for comments, state in (([read, found], "EN_REVISION"), ([found, read], "EN_REVISION"),
+                                ([codex(), found, read], "EN_REVISION"), ([found, codex()], "LISTA"),
+                                ([read, codex(OTHER, has_unresolved_findings=True)], "LISTA")):
+            with self.subTest(comments=[c["body"] for c in comments]):
+                self.assertEqual(state, self.row(verified(comments={9: comments}))["state"])
 
     def test_an_unrecorded_receipt_is_flagged(self):
         self.assertEqual(["SIN_ANOTAR"], self.row(verified())["flags"])

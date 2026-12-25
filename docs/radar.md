@@ -8,11 +8,20 @@ python3 -m orchestrator.radar decide ID accepted --reason TEXTO
 python3 -m orchestrator.radar decide ID rejected --reason TEXTO --again 2027-03-25
 ```
 
+Mira tres frentes: el propio DVS, los proyectos del propietario y los negocios nuevos. Los dos últimos llevan información comercial, así que su registro (mismo formato) y sus fichas de oportunidad se guardan fuera del repositorio:
+
+```bash
+python3 -m orchestrator.radar --one --also REGISTRO.json --project-cards FICHAS.json --new-cards FICHAS.json
+python3 -m orchestrator.radar --register REGISTRO.json decide ID accepted --reason TEXTO
+```
+
+`--one` enseña solo la mejor propuesta. Una ficha es un problema de alguien, no una propuesta: cuenta como carencia hasta que una sesión la desarrolla. El informe dice qué frentes no tienen ninguna propuesta lista.
+
 No instala, no lanza, no gasta y no publica. Aceptar una propuesta autoriza su prueba pequeña y nada más.
 
 ## El ciclo
 
-1. **Detectar.** Las carencias salen de los registros de DVS: necesidades anotadas en `radar.json`, aciertos del buscador, siguiente paso de `improve`, fuentes de datos que no se pueden usar y capacidades sin acreditar.
+1. **Detectar.** Las carencias salen de los registros de DVS: necesidades anotadas en cada registro, fichas de oportunidad, aciertos del buscador, siguiente paso de `improve`, fuentes de datos que no se pueden usar y capacidades sin acreditar.
 2. **Investigar.** Lo hace una sesión en internet; el programa no tiene red ni modelo. Las carencias sin propuesta forman la lista de búsqueda.
 3. **Filtrar.** Una propuesta no llega al propietario si falta alguna prueba, si nadie ha buscado qué hay en contra, si las condiciones de uso prohíben el fin comercial o no se han leído en 90 días, si no se conoce el coste, si faltan los datos o si usaría datos personales.
 4. **Ordenar.** Impacto por confianza, dividido entre esfuerzo. Se enseñan tres como máximo.

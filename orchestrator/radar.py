@@ -1,11 +1,14 @@
 """What DVS lacks, what could solve it, and which few proposals deserve the owner's time.
 
-    python3 -m orchestrator.radar [--json] [--improve REPORT.json]    # gaps, proposals ready, and what to research
+    python3 -m orchestrator.radar [--json] [--one] [--improve REPORT.json]    # gaps, proposals ready, what to research
+            [--also REGISTER.json] [--project-cards CARDS.json] [--new-cards CARDS.json]
     python3 -m orchestrator.radar add PROPOSAL.json
     python3 -m orchestrator.radar decide ID accepted|rejected|adopted --reason TEXT [--again YYYY-MM-DD]
 
 The gaps come from the records of the system itself and from the needs written in radar.json. The research is done
 by a session, on the internet; this only refuses a proposal that is not ready and orders the rest.
+It looks at three areas: DVS itself, the owner's projects and new business. The last two have commercial details, so
+their register (same format) and their opportunity cards stay outside the repository and are read with the options.
 A proposal needs evidence and counterevidence, terms that allow commercial use and were read recently, a known
 cost, available data, no personal data, and a small test whose pass rule is written before running it.
 Confidence is not declared: it comes from who says it, and stays low while nobody is known to pay for it.
@@ -20,7 +23,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import capabilities, data_contract, knowledge_eval, priority
+from . import capabilities, data_contract, knowledge_eval, opportunity, priority
 from .data_contract import has_personal_data, is_number, is_slug, is_text, parse_date, read_json, require
 from .opportunity import _host
 from .redaction import has_secret
@@ -30,6 +33,7 @@ SEARCH_BATTERY = Path(__file__).with_name("knowledge_battery_2.json")
 MOST = 3  # proposals shown at once
 MOST_GAPS = 5  # gaps written for the owner; --json has all of them
 TERMS_MAX_AGE_DAYS = 90  # proposed: the terms of a service change without notice
+AREAS = {"dvs": "el propio DVS", "project": "tus proyectos", "new": "negocios nuevos"}
 MOVES = {"income": "ingresos", "margin": "margen", "cash": "caja", "quality": "calidad", "time": "tiempo"}
 # How far to believe each source, from 1 to 5.
 TRUST = {"community": 1, "vendor": 2, "official": 3, "own_synthetic": 3, "independent": 4, "own_real": 5}
@@ -43,7 +47,7 @@ BLOCKERS = {"unknown_need": "la carencia que resolvía ya no existe", "no_eviden
             "terms_stale": "hay que volver a leer las condiciones de uso",
             "cost_unknown": "no se sabe cuánto cuesta", "data_missing": "faltan los datos",
             "personal_data": "usaría datos personales"}
-_NEED = {"id", "text", "source", "date"}
+_NEED = {"id", "area", "text", "source", "date"}
 _PROPOSAL = {"id", "need", "title", "what", "moves", "benefit", "evidence", "counterevidence", "terms", "data",
              "monthly_cost_eur", "impact", "effort", "risk", "exit", "test", "created_at", "status", "decision"}
 _EVIDENCE = {"source", "date", "kind", "paid", "claim"}
@@ -140,6 +144,7 @@ def check(register):
     for need in register["needs"]:
         _keys(need, _NEED, "need_keys")
         require(is_slug(need["id"]), "need_id")
+        require(type(need["area"]) is str and need["area"] in AREAS, "need_area")
         _text(need["text"], "need_text")
         _text(need["source"], "need_source")
         parse_date(need["date"], "need_date")
@@ -149,6 +154,12 @@ def check(register):
         ids = [e["id"] for e in register[name]]
         require(len(set(ids)) == len(ids), f"repeated_{name}")
     return register
+
+
+def join(registers):
+    """Several registers read as one; an id repeated between them is refused."""
+    parts = [check(r) for r in registers]
+    return check({"schema": 1, **{name: [e for r in parts for e in r[name]] for name in ("needs", "proposals")}})
 
 
 def add(register, entry):
@@ -174,24 +185,39 @@ def decide(register, name, status, reason, today, again=None):
 
 # --- what is missing --------------------------------------------------------
 
-def gaps(register, today, search=None, improve=None):
-    """Everything the system knows it lacks, the needs of the owner first. No model, no network."""
-    found = [{"id": n["id"], "text": n["text"], "from": "need"} for n in register["needs"]]
+def card_gaps(cards, area, today):
+    """An opportunity card is a problem somebody has, not yet a proposal: it still has to be developed."""
+    require(type(cards) is list, "cards_list")
+    found = []
+    for card in cards:
+        # A day of slack: the date may come from another time zone.
+        strength = opportunity.assess(card, (today + datetime.timedelta(1)).isoformat())["strength"]
+        if card["decision"] != "discard":
+            found.append({"id": f"card:{card['id']}", "area": area, "from": "card",
+                          "text": f"{card['segment']}: {card['problem']} (pruebas de demanda: {strength} de 6)."})
+    require(len({g["id"] for g in found}) == len(found), "repeated_cards")
+    return found
+
+
+def gaps(register, today, search=None, improve=None, cards=()):
+    """Everything known to be missing, the needs of the owner first. No model, no network."""
+    found = [{"id": n["id"], "area": n["area"], "text": n["text"], "from": "need"} for n in register["needs"]]
+    found += cards
     if search and search["right"] < search["questions"]:
-        found.append({"id": "measure:search", "from": "measure",
+        found.append({"id": "measure:search", "area": "dvs", "from": "measure",
                       "text": f"El buscador interno acierta {search['right']} de {search['questions']} preguntas."})
     if improve:
         step = improve.get("next") if type(improve) is dict else None
         require(type(step) is dict and is_text(step.get("text")), "improve_report")
-        found.append({"id": "measure:improve", "text": step["text"], "from": "measure"})
+        found.append({"id": "measure:improve", "area": "dvs", "text": step["text"], "from": "measure"})
     known = capabilities.load()
     for row in data_contract.availability(data_contract.load_connectors(known=known), today):
         if not row["usable"]:
-            found.append({"id": f"connector:{row['id']}", "from": "connector",
+            found.append({"id": f"connector:{row['id']}", "area": "dvs", "from": "connector",
                           "text": f"Fuente de datos sin poder usarse: {row['id']} ({', '.join(row['blockers'])})."})
     for name, entry in sorted(known.items()):
         if entry["status"] != "verified":
-            found.append({"id": f"capability:{name}", "from": "capability",
+            found.append({"id": f"capability:{name}", "area": "dvs", "from": "capability",
                           "text": f"Capacidad sin acreditar: {entry['name']} ({entry['status']})."})
     return found
 
@@ -235,10 +261,10 @@ def comes_back(entry, today):
     return bool(again) and parse_date(again) <= today
 
 
-def review(register, today, search=None, improve=None):
+def review(register, today, search=None, improve=None, cards=(), most=MOST):
     check(register)
-    missing = gaps(register, today, search, improve)
-    needs = {g["id"] for g in missing}
+    missing = gaps(register, today, search, improve, cards)
+    needs = {g["id"]: g["area"] for g in missing}
     unmeasured = [name for name, seen in (("measure:search", search), ("measure:improve", improve)) if seen is None]
     waiting, blocked, held = {}, [], []
     for entry in register["proposals"]:
@@ -253,6 +279,7 @@ def review(register, today, search=None, improve=None):
     order = priority.rank([{"id": name, "impact": e["impact"], "confidence": confidence(e), "effort": e["effort"],
                             "rule": None} for name, e in waiting.items()])["ranked"]
     ready = [{**{k: waiting[r["id"]][k] for k in _PROPOSAL - {"status", "decision"}},
+              "area": needs.get(waiting[r["id"]]["need"], "dvs"),  # only what DVS measures of itself can be unmeasured
               "confidence": confidence(waiting[r["id"]]), "score": r["score"]} for r in order]
     # Any proposal counts, a rejected one too: that gap has already been looked into. The step of `improve`
     # is a different problem each time, so it is never taken as covered.
@@ -261,7 +288,8 @@ def review(register, today, search=None, improve=None):
     def having(status):
         return [{"id": e["id"], "title": e["title"], "test": e["test"], "reason": e["decision"]["reason"]}
                 for e in register["proposals"] if e["status"] == status]
-    return {"date": today.isoformat(), "gaps": missing, "ready": ready[:MOST], "more_ready": len(ready) - len(ready[:MOST]),
+    return {"date": today.isoformat(), "gaps": missing, "ready": ready[:most], "more_ready": len(ready[most:]),
+            "empty_areas": [a for a in AREAS if a not in {e["area"] for e in ready}],
             "blocked": blocked, "accepted": having("accepted"), "adopted": having("adopted"),
             "rejected": held, "research": [g for g in missing if g["id"] not in covered]}
 
@@ -273,7 +301,7 @@ def text(report):
         lines += ["Ninguna propuesta está lista para decidir.", ""]
     for number, entry in enumerate(report["ready"], 1):
         cost, test = entry["monthly_cost_eur"], entry["test"]
-        lines += [f"{number}. {entry['title']}", f"   Qué es: {entry['what']}",
+        lines += [f"{number}. {entry['title']}", f"   Para: {AREAS[entry['area']]}", f"   Qué es: {entry['what']}",
                   f"   Qué mueve: {MOVES[entry['moves']]}. {entry['benefit']}",
                   f"   Confianza en las pruebas: {entry['confidence']} de 5",
                   *(f"   En contra: {c}" for c in entry["counterevidence"]),
@@ -290,6 +318,8 @@ def text(report):
                        else entry["test"]["pass"] if name == "accepted" else entry["reason"])
                 lines.append(f"- {entry['title']}: {why}")
             lines.append("")
+    if report["empty_areas"]:
+        lines += [f"Sin propuesta lista: {', '.join(AREAS[a] for a in report['empty_areas'])}", ""]
     lines.append(f"Carencias sin ninguna propuesta: {len(report['research'])}")
     lines += [f"- {g['text']}" for g in report["research"][:MOST_GAPS]]
     if len(report["research"]) > MOST_GAPS:
@@ -310,6 +340,10 @@ def main(argv=None):
     parser.add_argument("--register", type=Path, default=REGISTER)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--improve", type=Path, help="output of `orchestrator.improve --json`")
+    parser.add_argument("--one", action="store_true", help="only the best proposal")
+    parser.add_argument("--also", type=Path, action="append", default=[], help="another register, read only")
+    parser.add_argument("--project-cards", type=Path, action="append", default=[], help="cards of current projects")
+    parser.add_argument("--new-cards", type=Path, action="append", default=[], help="cards of new business")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("add").add_argument("proposal", type=Path)
     deciding = commands.add_parser("decide")
@@ -330,7 +364,10 @@ def main(argv=None):
             save(args.register, decide(register, args.id, args.status, args.reason, today, args.again))
         else:
             search = knowledge_eval.evaluate(knowledge_eval.load(SEARCH_BATTERY))[0]
-            report = review(register, today, search, load(args.improve) if args.improve else None)
+            cards = [gap for area, paths in (("project", args.project_cards), ("new", args.new_cards))
+                     for path in paths for gap in card_gaps(load(path), area, today)]
+            report = review(join([register, *map(load, args.also)]), today, search,
+                            load(args.improve) if args.improve else None, cards, 1 if args.one else MOST)
             print(json.dumps(report, indent=1, ensure_ascii=False) if args.json else text(report))
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"radar refused: {error if type(error) is ValueError else type(error).__name__}", file=sys.stderr)

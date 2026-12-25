@@ -10,7 +10,7 @@ from pathlib import Path
 from orchestrator import radar
 
 TODAY = datetime.date(2026, 12, 25)
-NEED = {"id": "need-one", "text": "Falta algo.", "source": "Carlos", "date": "2026-12-24"}
+NEED = {"id": "need-one", "area": "dvs", "text": "Falta algo.", "source": "Carlos", "date": "2026-12-24"}
 
 
 def proposal(**changes):
@@ -182,6 +182,52 @@ class RadarTest(unittest.TestCase):
         # The first real catch: the terms of Kaggle do not allow a commercial use.
         exam = next(p for p in data["proposals"] if p["id"] == "kaggle-model-exam")
         self.assertIn("terms_forbidden", radar.blockers(exam, {exam["need"]}, TODAY))
+
+    def test_the_three_areas_share_filters_and_one_order(self):
+        needs = [{**NEED, "id": f"need-{area}", "area": area} for area in radar.AREAS]
+        other = {"schema": 1, "needs": needs, "proposals": [
+            proposal(id="mine", need="need-project", impact=5), proposal(id="hole", need="need-new", evidence=[])]}
+        joined = radar.join([register(proposal()), other])
+        report = radar.review(joined, TODAY, most=1)
+        self.assertEqual([(p["id"], p["area"]) for p in report["ready"]], [("mine", "project")])
+        self.assertEqual((report["more_ready"], report["empty_areas"]), (1, ["new"]))
+        self.assertIn("Para: tus proyectos", radar.text(report))
+        self.assertIn("Sin propuesta lista: negocios nuevos", radar.text(report))
+        with self.assertRaisesRegex(ValueError, "repeated_needs"):
+            radar.join([other, other])
+        with self.assertRaisesRegex(ValueError, "need_area"):
+            radar.check({"schema": 1, "needs": [{**NEED, "area": "other"}], "proposals": []})
+
+    def test_a_card_is_a_gap_until_someone_develops_it(self):
+        card = {"id": "shops", "segment": "Tiendas", "problem": "Pierden avisos", "counterevidence": [],
+                "evidence": [{"url": "https://example.org/x", "date": "2026-12-26", "kind": "paid_alternative",
+                              "claim": "Pagan."}], "decision": "pending"}
+        cards = radar.card_gaps([card, {**card, "id": "gone", "decision": "discard"}], "new", TODAY)
+        self.assertEqual([(g["id"], g["area"]) for g in cards], [("card:shops", "new")])
+        self.assertIn("3 de 6", cards[0]["text"])
+        self.assertIn(cards[0], radar.review(register(), TODAY, cards=cards)["research"])
+        report = radar.review(register(proposal(need="card:shops")), TODAY, cards=cards)
+        self.assertEqual(report["ready"][0]["area"], "new")
+        self.assertNotIn(cards[0], report["research"])
+        for bad in ([card, card], {}, [{**card, "extra": 1}]):
+            with self.assertRaises(ValueError):
+                radar.card_gaps(bad, "new", TODAY)
+
+    def test_command_line_reads_what_stays_outside_the_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            private, cards = Path(folder, "private.json"), Path(folder, "cards.json")
+            private.write_text(json.dumps({"schema": 1, "needs": [{**NEED, "area": "project"}], "proposals": []}))
+            cards.write_text("[]")
+            shown = io.StringIO()
+            with contextlib.redirect_stdout(shown):
+                self.assertEqual(radar.main(["--one", "--json", "--also", str(private), "--new-cards", str(cards),
+                                             "--project-cards", str(cards)]), 0)
+            report = json.loads(shown.getvalue())
+            self.assertLessEqual(len(report["ready"]), 1)
+            self.assertIn("need-one", [g["id"] for g in report["gaps"]])
+            cards.write_text("{}")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(radar.main(["--new-cards", str(cards)]), 2)
 
     def test_nothing_is_adopted_without_passing_by_its_test(self):
         data = register(proposal())

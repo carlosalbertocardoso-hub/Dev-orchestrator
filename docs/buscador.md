@@ -91,3 +91,21 @@ El cuaderno, privado, en CPU y sin Internet, solo convierte los textos inventado
 | Palabras y después significado | 12 | 2 de 16 | 0 de 9 |
 
 Un modelo mayor no lo arregla con este método: el umbral que evita respuestas falsas lo deja callado. Lo siguiente a probar es otra forma de decidir cuándo callar (por ejemplo, un modelo que lea la pregunta y el pasaje juntos), con preguntas nuevas.
+
+## Tercer intento: un modelo que lee la pregunta y el pasaje juntos
+
+[Real] 26/12/2026, en la sesión, sin Kaggle ni minutos de GitHub, 0 €. Modelo abierto Qwen3-Reranker 0.6B (`ai/qwen3-reranker:0.6B` de Docker Hub) servido por `llama-server --reranking` en la propia máquina. 30 preguntas nuevas (`orchestrator/knowledge_battery_4.json`, un taller inventado), guardadas en git antes de ejecutar el modelo. Misma regla: hacían falta 14 aciertos sin respuestas falsas.
+
+| Confirmación, 30 preguntas | Aciertos | Con respuesta, encontradas | Respuestas falsas |
+|---|---:|---:|---:|
+| Palabras (la actual) | 10 | 0 de 16 | 0 de 9 |
+| Modelo | 11 | 1 de 16 | 0 de 9 |
+| Palabras y después modelo | 11 | 1 de 16 | 0 de 9 |
+
+**Decisión: no se adopta.**
+
+**Lo que sí se aprendió** (mirado después, no sirve para decidir): sin umbral, el modelo pone primero el pasaje correcto en 16 de las 21 preguntas que tienen respuesta, y entre los tres primeros en 19. En esta batería ninguna pregunta sin respuesta pasó de 0,012. El fallo está en el umbral: la batería de ajuste obliga a ponerlo en 0,949 y con eso casi siempre calla. Siguiente intento: ver qué preguntas de ajuste fuerzan ese umbral, fijar otra regla para elegirlo y confirmarla con preguntas nuevas. La batería 4 ya está usada.
+
+Adoptarlo exigiría tener un modelo de 1,2 GB en marcha; con palabras no hace falta nada.
+
+    python3 -m orchestrator.knowledge_rerank --url http://127.0.0.1:8091

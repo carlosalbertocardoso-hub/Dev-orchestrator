@@ -88,8 +88,12 @@ def calibrate(method, battery, ranks):
 
 
 def compare(batteries, vectors):
+    return decide(batteries, rank(batteries, vectors))
+
+
+def decide(batteries, ranks):
+    """Apply the rule to the ranking of any model: tune on the first battery, decide on the second."""
     first, second = batteries
-    ranks = rank(batteries, vectors)
     base, _ = evaluate(second)
     report = {"rule": {"min_extra_right": MIN_EXTRA_RIGHT, "false_answers": "never more than the search by words"},
               "words": {"calibration": evaluate(first)[0], "confirmation": base}, "adopt": None}

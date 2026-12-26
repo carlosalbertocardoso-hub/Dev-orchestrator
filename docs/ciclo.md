@@ -6,11 +6,14 @@ DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha s
 0. **Recordar.** `python3 -m orchestrator.experience --project dvs --today AAAA-MM-DD LECCIONES.json` (el registro es privado, junto al del ciclo) devuelve lo ya aprendido y vigente. Se lee antes de elegir; al cerrar algo que enseñe, se añade su lección con la fecha en que deja de valer, si la tiene.
 1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Sin eso no se empieza nada nuevo.
 2. **Medir.** `board`, `improve`, `agents` y `radar`, más los datos reales de cada proyecto. Lo desconocido se dice.
+   - Cada proyecto: `python3 -m orchestrator.business_path CAMINO.json` (registro privado) dice en qué paso está, de la oportunidad al cobro repetido, y cuál sigue.
+   - Minutos de GitHub: se piden los trabajos terminados y se pasan a `python3 -m orchestrator.actions_minutes TRABAJOS.json`: una lista con `name`, `runner` y `seconds` de cada uno (salen de `actions/runs/N/jobs`). No se calculan a mano.
+   - Código repetido, los días en que toque calidad: `python3 -m orchestrator.duplicates FUENTES.json`, un objeto de ruta a código.
 3. **Criticar.** Cada siete días, o si no queda nada que hacer hoy; el programa avisa: el agente `critico` parte del objetivo, con un modelo distinto del que hizo el trabajo. A diario basta con los programas.
 4. **Elegir lo siguiente.** Primero lo que frena ingresos, después lo que quita autonomía y después la calidad. Dentro de cada grupo, lo que el propietario ya tuvo que recordar.
-5. **Hacerla** con el especialista que toque, dentro de los permisos. Lo que decide el propietario va en una sola pregunta, y mientras se avanza en otra cosa.
-6. **Comprobar.** Pruebas, revisor con contexto nuevo y fecha para mirar el resultado. Nada se cierra sin prueba.
-7. **Aprender.** Si el propietario tuvo que recordar algo, se anota, se busca por qué DVS no lo vio y se corrige esa causa.
+5. **Hacerla** con el especialista que toque, dentro de los permisos. Lo que decide el propietario va en una sola pregunta, y mientras se avanza en otra cosa. Antes de fijar una prueba con cifra, `python3 -m orchestrator.sample_size ENTRADA.json` dice cuántos casos y semanas necesita.
+6. **Comprobar.** Pruebas, revisor con contexto nuevo y fecha para mirar el resultado. Nada se cierra sin prueba. Lo nuevo dice quién lo va a arrancar; si nadie lo arranca, no está terminado.
+7. **Aprender.** Si el propietario tuvo que recordar algo, se anota, se busca por qué DVS no lo vio y se corrige esa causa. De los encargos de programación, `python3 -m orchestrator.ledger_experience orchestrator/ledger.json` resume aciertos, turnos y lecciones; el coste sin dato sale como desconocido.
 8. **Seguir.** Al terminar una cosa se empieza otra hasta que no quede nada que se pueda hacer con los permisos. Una fecha para mirar un resultado no detiene el resto. El ciclo arranca cada tres horas (antes, una vez al día; cambiado el 26/12/2026).
 
 **Cómo se sabe si DVS es más autónomo:** cada vez el propietario recuerda menos cosas. El programa las cuenta por semana. Si DVS trabaja mucho y ese número no baja, el ciclo no sirve.

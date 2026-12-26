@@ -1,0 +1,344 @@
+{
+ "note": "Invented car workshop. 30 questions written on 2026-12-26, before running any reranker on them, to decide on a model that reads question and passage together. Only to compare finished searches: never adjust one with these.",
+ "documents": {
+  "servicios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Taller Los Pinos\n\n## Vehículos\n\nReparamos turismos y furgonetas de hasta 3.500 kilos. No trabajamos con motos.\n\n## Híbridos y eléctricos\n\nLos híbridos se revisan con normalidad. En los coches totalmente eléctricos solo cambiamos neumáticos y frenos.\n\n## Coche de sustitución\n\nSi la reparación dura más de dos días, se presta un coche sin coste, según disponibilidad.\n\n## Inspección\n\nAntes de la ITV se hace una revisión previa y, si el cliente quiere, se lleva el coche a pasarla.\n",
+  "precios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Precios\n\n## Mano de obra\n\nLa hora de trabajo cuesta 48 euros más IVA.\n\n## Presupuesto\n\nEl presupuesto es gratuito si la reparación se realiza en el taller. Si se rechaza, se cobran 30 euros por el diagnóstico.\n\n## Cambio de aceite\n\nEl cambio de aceite con filtro cuesta 65 euros.\n\n## Pago\n\nSe puede pagar en efectivo o con tarjeta. Las reparaciones de más de 400 euros se pueden abonar en tres plazos sin intereses.\n\n## Garantía\n\nToda reparación tiene una garantía de tres meses o 2.000 kilómetros.\n",
+  "precios-2025.md": "---\nstatus: superseded\ndate: 2025-09-01\n---\n# Precios del año pasado\n\n## Mano de obra\n\nLa hora de trabajo cuesta 42 euros más IVA.\n",
+  "horarios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Horarios y citas\n\n## Horario\n\nDe lunes a viernes se abre de 8:00 a 18:00. Los sábados y domingos el taller está cerrado.\n\n## Vacaciones\n\nEl taller cierra las dos primeras semanas de agosto.\n\n## Entrega de llaves\n\nFuera de horario, las llaves se pueden dejar en el buzón de la puerta.\n\n## Citas\n\nLas citas se piden por teléfono o por WhatsApp.\n\n## Plazos\n\nUna revisión ordinaria se entrega en el mismo día.\n",
+  "normas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Normas\n\n## Piezas\n\nLas piezas sustituidas se entregan al cliente si las pide antes de empezar la reparación.\n\n## Recambios del cliente\n\nNo se montan piezas que traiga el cliente.\n\n## Recogida\n\nPasados cinco días desde el aviso de que está listo, se cobran 8 euros por día de estancia.\n\n## Grúa\n\nSi el coche no arranca, se envía una grúa que paga el cliente o su seguro.\n\n## Cancelar\n\nLas citas se pueden anular hasta 24 horas antes.\n",
+  "preguntas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Preguntas frecuentes\n\n## Anular una cita\n\nBasta con avisar 2 horas antes para anular.\n\n## Esperar en el taller\n\nHay una sala de espera para quienes quieran quedarse mientras se arregla el coche.\n\n## Acompañar al mecánico\n\nPor seguridad, los clientes no pueden entrar en la zona de trabajo.\n\n## Ver la avería\n\nEl cliente puede pasar con el mecánico a la zona de trabajo para ver la avería.\n"
+ },
+ "questions": [
+  {
+   "id": "t01",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Arregláis ciclomotores y motocicletas?",
+   "expected": [
+    [
+     "servicios.md",
+     "No trabajamos con motos"
+    ]
+   ]
+  },
+  {
+   "id": "t02",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Tengo un coche que va solo a batería, ¿qué le podéis hacer?",
+   "expected": [
+    [
+     "servicios.md",
+     "solo cambiamos neumáticos y frenos"
+    ]
+   ]
+  },
+  {
+   "id": "t03",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si me quedo sin vehículo varios días, ¿me dejáis otro?",
+   "expected": [
+    [
+     "servicios.md",
+     "se presta un coche sin coste"
+    ]
+   ]
+  },
+  {
+   "id": "t04",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Podéis encargaros vosotros de la inspección técnica?",
+   "expected": [
+    [
+     "servicios.md",
+     "se lleva el coche a pasarla"
+    ]
+   ]
+  },
+  {
+   "id": "t05",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuánto cobráis por cada hora del mecánico?",
+   "expected": [
+    [
+     "precios.md",
+     "48 euros más IVA"
+    ]
+   ]
+  },
+  {
+   "id": "t06",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si al final no lo reparo, ¿me cobráis algo por mirarlo?",
+   "expected": [
+    [
+     "precios.md",
+     "30 euros por el diagnóstico"
+    ]
+   ]
+  },
+  {
+   "id": "t07",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede fraccionar una factura grande?",
+   "expected": [
+    [
+     "precios.md",
+     "tres plazos sin intereses"
+    ]
+   ]
+  },
+  {
+   "id": "t08",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si se vuelve a estropear al mes, ¿respondéis?",
+   "expected": [
+    [
+     "precios.md",
+     "garantía de tres meses"
+    ]
+   ]
+  },
+  {
+   "id": "t09",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo llevarlo un sábado?",
+   "expected": [
+    [
+     "horarios.md",
+     "sábados y domingos el taller está cerrado"
+    ]
+   ]
+  },
+  {
+   "id": "t10",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Salgo tarde de trabajar, ¿cómo os dejo el coche?",
+   "expected": [
+    [
+     "horarios.md",
+     "en el buzón de la puerta"
+    ]
+   ]
+  },
+  {
+   "id": "t11",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cómo reservo hora?",
+   "expected": [
+    [
+     "horarios.md",
+     "por teléfono o por WhatsApp"
+    ]
+   ]
+  },
+  {
+   "id": "t12",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Me puedo quedar con la pieza vieja?",
+   "expected": [
+    [
+     "normas.md",
+     "si las pide antes de empezar"
+    ]
+   ]
+  },
+  {
+   "id": "t13",
+   "split": "test",
+   "kind": "answerable",
+   "question": "He comprado el repuesto por internet, ¿me lo ponéis?",
+   "expected": [
+    [
+     "normas.md",
+     "No se montan piezas"
+    ]
+   ]
+  },
+  {
+   "id": "t14",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Pasa algo si tardo en ir a buscarlo?",
+   "expected": [
+    [
+     "normas.md",
+     "8 euros por día"
+    ]
+   ]
+  },
+  {
+   "id": "t15",
+   "split": "test",
+   "kind": "answerable",
+   "question": "El motor no se enciende, ¿cómo lo llevo hasta allí?",
+   "expected": [
+    [
+     "normas.md",
+     "se envía una grúa"
+    ]
+   ]
+  },
+  {
+   "id": "t16",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Hay dónde sentarse mientras trabajáis?",
+   "expected": [
+    [
+     "preguntas.md",
+     "sala de espera"
+    ]
+   ]
+  },
+  {
+   "id": "t17",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cómo se llama el jefe del taller?",
+   "expected": []
+  },
+  {
+   "id": "t18",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Pintáis la carrocería de otro color?",
+   "expected": []
+  },
+  {
+   "id": "t19",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Vendéis coches de segunda mano?",
+   "expected": []
+  },
+  {
+   "id": "t20",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Tenéis lavado de coches?",
+   "expected": []
+  },
+  {
+   "id": "t21",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Instaláis enganches para remolque?",
+   "expected": []
+  },
+  {
+   "id": "t22",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Qué marca de aceite usáis?",
+   "expected": []
+  },
+  {
+   "id": "t23",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Aceptáis pagos con Bizum?",
+   "expected": []
+  },
+  {
+   "id": "t24",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Quién ganó la última carrera de Fórmula 1?",
+   "expected": []
+  },
+  {
+   "id": "t25",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cargáis el aire acondicionado y cuánto vale?",
+   "expected": []
+  },
+  {
+   "id": "t26",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuánto me va a costar?",
+   "expected": [
+    [
+     "precios.md",
+     "48 euros más IVA"
+    ],
+    [
+     "precios.md",
+     "65 euros"
+    ]
+   ]
+  },
+  {
+   "id": "t27",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Qué días no puedo ir?",
+   "expected": [
+    [
+     "horarios.md",
+     "sábados y domingos"
+    ],
+    [
+     "horarios.md",
+     "dos primeras semanas de agosto"
+    ]
+   ]
+  },
+  {
+   "id": "t28",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Con cuánta antelación tengo que avisar si no puedo ir?",
+   "expected": [
+    [
+     "normas.md",
+     "24 horas antes"
+    ],
+    [
+     "preguntas.md",
+     "2 horas antes"
+    ]
+   ]
+  },
+  {
+   "id": "t29",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Puedo ver cómo trabajan en mi coche?",
+   "expected": [
+    [
+     "preguntas.md",
+     "no pueden entrar en la zona de trabajo"
+    ],
+    [
+     "preguntas.md",
+     "pasar con el mecánico"
+    ]
+   ]
+  },
+  {
+   "id": "t30",
+   "split": "test",
+   "kind": "outdated",
+   "question": "¿A cuánto está la hora de mano de obra?",
+   "expected": [
+    [
+     "precios.md",
+     "48 euros"
+    ]
+   ]
+  }
+ ]
+}

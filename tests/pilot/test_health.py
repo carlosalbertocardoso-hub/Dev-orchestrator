@@ -55,6 +55,12 @@ class Judge(unittest.TestCase):
         late = {"tasks": {"t-2": cases.task(queued="2026-12-23T07:30:00Z")}, "results": {}}
         self.assertEqual(of(judged(**late), "executor"), ["fail"])
 
+    def test_a_pause_is_prudence_and_not_a_breakdown(self):
+        paused = {**self.healthy, "decisions": {t: {"next_task": f"{t}-r1"} for t in ("a", "b")},
+                  "results": {t: cases.result(task=t, status="failed") for t in ("a", "b")}}
+        found = judged(**paused)
+        self.assertEqual((of(found, "executor"), health.code(found)), (["warn"], 0))
+
     def test_an_empty_queue_is_only_a_warning(self):
         found = judged(**{**self.healthy, "tasks": {}})
         self.assertEqual((of(found, "queue"), of(found, "executor"), health.code(found)), (["warn"], ["ok"], 0))
@@ -94,8 +100,8 @@ class Private(unittest.TestCase):
     def save(self, name, value):
         self.folder.joinpath(f"{name}.json").write_text(value if type(value) is str else json.dumps(value))
 
-    def run_at(self, hours, started=True):
-        return {f["id"]: f for f in health.private(self.folder, NOW + hours * HOUR, started)}
+    def run_at(self, hours, started=True, ended=None, note=None):
+        return {f["id"]: f for f in health.private(self.folder, NOW + hours * HOUR, started, ended, note)}
 
     def files(self):
         return sorted(str(p.relative_to(self.folder)) for p in self.folder.rglob("*") if p.is_file())
@@ -165,12 +171,77 @@ class Private(unittest.TestCase):
             self.folder.joinpath(health.PULSE).write_text(bad)
             self.assertEqual(self.run_at(9, started=False)["cycle"]["status"], "unknown")
 
+    def test_a_cycle_notes_how_it_ended(self):
+        self.run_at(0)
+        self.assertNotIn("cycle_end", self.run_at(1, False, "done", "PR 1 fusionada"))
+        saved = json.loads(self.folder.joinpath(health.PULSE).read_text())
+        self.assertEqual(saved, {"started": NOW.isoformat(), "runs": [
+            {"started": NOW.isoformat(), "ended": (NOW + HOUR).isoformat(), "result": "done", "note": "PR 1 fusionada"}]})
+        self.assertEqual(self.run_at(2, False, "done")["cycle_end"]["status"], "fail")  # nothing is open
+        self.assertNotIn("cycle_end", self.run_at(3))
+        self.assertEqual(self.run_at(6)["cycle_end"]["status"], "warn")  # the one of hour 3 never ended
+        self.run_at(7, False, "failed", "sin red")
+        self.assertIn("sin red", self.run_at(8, started=False)["cycle_end"]["text"])
+
+    def test_the_first_format_is_still_read_and_the_history_does_not_grow(self):
+        self.folder.joinpath(health.PULSE).write_text(json.dumps({"started": NOW.isoformat()}))
+        self.assertEqual({k: v["status"] for k, v in self.run_at(3).items() if k.startswith("cycle")}, {"cycle": "ok"})
+        for hour in range(4, health.RUNS + 10):
+            self.run_at(hour)
+        runs = json.loads(self.folder.joinpath(health.PULSE).read_text())["runs"]
+        self.assertEqual((len(runs), runs[-1]["started"]), (health.RUNS, (NOW + (health.RUNS + 9) * HOUR).isoformat()))
+
+    def test_the_end_keeps_what_the_cycle_wrote(self):
+        self.run_at(0)
+        self.save("lecciones", [LESSON, {**LESSON, "task": "u"}])
+        self.run_at(1, False, "done")
+        self.assertEqual(len(health.copies(self.folder, "lecciones")), 2)
+
     def test_an_interrupted_write_leaves_the_previous_file(self):
         path = self.folder / "ciclo.json"
         before = path.read_bytes()
         with mock.patch.object(health.os, "replace", side_effect=OSError), self.assertRaises(OSError):
             health.write(path, b"x")
         self.assertEqual((path.read_bytes(), self.files()), (before, ["ciclo.json", "lecciones.json"]))
+
+
+class Watcher(unittest.TestCase):
+    def seen(self, runs=(), created="2026-12-24T08:00:00Z", state="active"):
+        def read(path):
+            return json.dumps({"workflow_runs": [{"created_at": r} for r in runs]} if "/runs?event=schedule" in path
+                              else {"state": state, "created_at": created})
+        return health.watcher(read, NOW)["status"]
+
+    def test_it_must_start_by_itself(self):
+        self.assertEqual(self.seen(["2026-12-23T03:00:00Z"]), "ok")
+        self.assertEqual(self.seen(["2026-12-23T02:59:59Z"]), "fail")
+        self.assertEqual(self.seen(), "warn")  # created an hour ago: its time has not come
+        self.assertEqual(self.seen(created="2026-12-20T08:00:00Z"), "fail")
+        self.assertEqual(self.seen(["2026-12-24T07:00:00Z"], state="disabled_inactivity"), "fail")
+
+    def test_what_was_not_read_is_unknown(self):
+        for read in (mock.Mock(side_effect=ValueError("github_unreadable")), lambda path: "[]", lambda path: "{}"):
+            self.assertEqual(health.watcher(read, NOW)["status"], "unknown")
+
+
+class Published(unittest.TestCase):
+    def test_the_block_is_replaced_and_the_rest_is_untouched(self):
+        snapshot = cases.data(pulls=[pull(number=9), pull(merged="2026-12-24T08:00:00Z", state="closed", number=7),
+                                     pull(merged="2026-12-24T08:30:00Z", state="closed", number=8)])
+        view = board.build(snapshot)
+        block = health.status(snapshot, view, health.judge(snapshot, view, NOW))
+        self.assertIn("PR abiertas: #9. Últimas fusionadas: #8, #7", block)
+        self.assertIn("AVISO: La cola está vacía", block)
+        first = health.insert("CHECKPOINT DVS\nuna línea", block)
+        self.assertEqual(first, f"{block}\n\nCHECKPOINT DVS\nuna línea")
+        newer = block.replace("#9", "#10")
+        self.assertEqual(health.insert(f"antes\n{first}", newer), f"antes\n{newer}\n\nCHECKPOINT DVS\nuna línea")
+
+    def test_broken_marks_are_refused(self):
+        a, b = health.START, health.END
+        for body in (a, b, f"{b} {a}", f"{a} {b} {a} {b}", f"{a} {a} {b}", f"{a} {b} {b}"):
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "status_marks"):
+                health.insert(body, "x")
 
 
 class CommandLine(unittest.TestCase):
@@ -195,10 +266,27 @@ class CommandLine(unittest.TestCase):
         out = self.run_main("--json", gather=snapshot)[1]
         self.assertEqual({f["status"] for f in json.loads(out)}, {"ok"})
 
+    def test_the_private_part_is_never_published(self):
+        snapshot = {"return_value": cases.data(**Judge.healthy)}
+        with tempfile.TemporaryDirectory() as place, mock.patch.object(health, "publish") as sent:
+            Path(place, "ciclo.json").write_text("{")
+            exit_code, out, _ = self.run_main("--private", place, "--publish", gather=snapshot)
+            self.assertEqual(exit_code, 1)
+            self.assertIn("ciclo.json está estropeado", out)
+            self.assertNotIn("ciclo", sent.call_args.args[0])
+            sent.side_effect = ValueError("github_refused_the_status")
+            self.assertIn("No se ha podido publicar", self.run_main("--publish", gather=snapshot)[1])
+            sent.reset_mock()
+            self.run_main("--publish")  # without the queue there is nothing true to publish
+            sent.assert_not_called()
+
     def test_refused(self):
         self.assertEqual(self.run_main("--private", "/does/not/exist")[0], 2)
-        with self.assertRaises(SystemExit):
-            self.run_main("--cycle")
+        for wrong in (["--cycle"], ["--end", "done"], ["--private", "/tmp", "--cycle", "--end", "done"],
+                      ["--private", "/tmp", "--cycle", "--note", "x"], ["--private", "/tmp", "--end", "luck"],
+                      ["--private", "/tmp", "--end", "done", "--note", "a\nb"]):
+            with self.subTest(wrong=wrong), self.assertRaises(SystemExit):
+                self.run_main(*wrong)
 
 
 if __name__ == "__main__":

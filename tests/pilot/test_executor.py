@@ -23,7 +23,7 @@ sys.path[:0] = [str(ROOT / ".github/pilot"), str(ROOT)]
 import coordinator  # noqa: E402
 import dispatch  # noqa: E402
 import executor  # noqa: E402
-from orchestrator import failures, ledger  # noqa: E402
+from orchestrator import failures, ledger, loop  # noqa: E402
 
 BASE = json.loads((ROOT / ".github/pilot/tasks/preflight-cli-1.json").read_bytes())
 TASK = "synthetic-1"
@@ -206,6 +206,49 @@ class GateTests(unittest.TestCase):
         self.assertEqual(self.queue(refs("day", "2026-12-24", 9) + refs("halt", "2026-12-24", 1))[0], TASK)
         self.assertIsNone(self.queue(refs("halt", "2026-12-24", 2))[0])
         self.assertEqual(self.queue(refs("halt", "2026-12-23", 2))[0], TASK)
+
+    def test_a_task_and_its_corrections_are_one_failure(self):
+        """v-claims-1 and v-claims-1-r1, 2026-12-26: they stopped two tasks that had nothing to do with them."""
+        def queue(*names):
+            return self.queue([f"refs/tags/halt/2026-12-24/{name}" for name in names])[0]
+        self.assertEqual(queue("v-claims-1", "v-claims-1-r1", "v-claims-1-r2"), TASK)
+        self.assertEqual(queue("a-1", "a-1-n1", "a-1-n1-r1", "a-1-n1-r2"), TASK)
+        self.assertIsNone(queue("v-claims-1", "v-claims-1-r1", "b-1"))
+        self.assertIsNone(queue("v-claims-1-r1", "b-1-r2"))
+        self.assertIsNone(queue("a-1", "a-2"))
+        for name, stem in (("fix-range", "fix-range"), ("x-r1", "x"), ("x-n1", "x"), ("x-r1x", "x-r1x"), ("w-n10", "w-n10")):
+            self.assertEqual(executor.first(name), stem)
+
+    def test_the_name_of_a_correction_is_only_for_one(self):
+        def halts(*names):
+            return [f"refs/tags/halt/2026-12-23/{name}" for name in names]
+
+        def queued(name, *failed):
+            manifest = manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64})
+            manifest["task_id"] = manifest["spec"]["task_id"] = name
+            manifest["spec"]["preferred_model"] = "claude-opus-5-6" if "-r" in name else "claude-sonnet-5-6"
+            (self.tasks / f"{name}.json").write_text(json.dumps(manifest))
+            found, log = self.queue([f"refs/tags/attempt/{TASK}", *halts(*failed)])
+            (self.tasks / f"{name}.json").unlink()
+            return found or re.search(rf"Skipped {name}.json: (\w+)", log)[1]
+        for name, before in (("x-r1", "x"), ("x-r2", "x-r1"), ("x-n1", "x"), ("x-n1-r1", "x-n1"), ("x-n1-r2", "x-n1-r1")):
+            self.assertEqual(queued(name, before), name)
+            self.assertEqual(queued(name, "y"), "correction_of_nothing")
+        self.assertEqual(queued("x"), "x")
+        for name in ("x-r3", "x-r0", "x-r01", "x-r2026", "x-r1-r1", "x-r1-r2", "x-n1-n1", "x-r1-n1"):
+            self.assertEqual(queued(name, "x", "x-r1", "x-r2", "x-n1"), "correction_name", name)
+
+    def test_the_chain_still_ends_when_everything_fails(self):
+        """Each failure queues its next correction, up to the limits; the starts of one day are few and known."""
+        waiting, halted, ran = ["a-1", "b-1", "c-1"], [], 0
+        while waiting and not executor.paused(halted):
+            name, ran = min(waiting), ran + 1
+            waiting.remove(name)
+            halted.append(name)
+            stem, done = loop.round_of(name)
+            if done < coordinator.MAX_REPAIRS:
+                waiting.append(f"{stem}-r{done + 1}")
+        self.assertEqual((ran, executor.first(halted[-1])), (coordinator.MAX_REPAIRS + 2, "b-1"))
 
 
 FAKE_GH = '''#!/usr/bin/env python3
@@ -771,11 +814,11 @@ class JourneyTests(unittest.TestCase):
         decision = self.queued(f"decisions/{TASK}.json")
         self.assertEqual(("repair", f"{TASK}-r1"), (decision["action"], decision["next_task"]))
         (self.tasks / f"{TASK}-r1.json").write_text(json.dumps(self.queued(f"tasks/{TASK}-r1.json")))
-        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\nrefs/tags/digest/{self.digest}\n")
+        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\nrefs/tags/digest/{self.digest}\nrefs/tags/halt/2026-12-24/{TASK}\n")
         (self.dir / "event.json").write_text("{}")
         found = self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
                           AUTO_ENABLED="true")
-        self.assertEqual(f"{TASK}-r1", found["task_id"])
+        self.assertEqual((f"{TASK}-r1", "claude-opus-5-6", "high"), (found["task_id"], found["model"], found["effort"]))
 
     def test_a_failure_that_must_stop_queues_nothing(self):
         text, _ = self.run_task(code="VALUE = 2\n")
@@ -868,6 +911,16 @@ class TemplateTests(unittest.TestCase):
             for result in ("failure", "skipped", "cancelled"):
                 self.assertFalse(self.chains(**dict(good, **{job: result})), job)
         self.assertFalse(self.chains(enabled="", **good))
+
+    def test_the_model_comes_only_from_the_gate(self):
+        env = self.jobs["propose"]["env"]
+        self.assertEqual((env["MODEL"], env["EFFORT"]),
+                         ("${{ needs.prepare.outputs.model }}", "${{ needs.prepare.outputs.effort }}"))
+        outputs = self.jobs["prepare"]["outputs"]
+        self.assertEqual((outputs["model"], outputs["effort"]),
+                         ("${{ steps.gate.outputs.model }}", "${{ steps.gate.outputs.effort }}"))
+        self.assertEqual(list(self.flow["env"]), ["CONTROL_SHA"])
+        self.assertFalse(any(model in self.text for model in dispatch.PROFILES))
 
     def test_the_chain_starts_this_workflow_and_nothing_else(self):
         chain = self.jobs["chain"]

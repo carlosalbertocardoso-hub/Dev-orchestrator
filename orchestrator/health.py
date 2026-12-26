@@ -1,6 +1,7 @@
 """One answer to "is DVS alive?": the executor, main, the queue, what waits and the private records.
 
-    python3 -m orchestrator.health [--json] [--no-fetch] [--private DIR [--cycle]]
+    python3 -m orchestrator.health [--json] [--no-fetch] [--private DIR [--cycle | --end RESULT [--note TEXT]]]
+                                   [--publish]
 
 It reads the same snapshot as `orchestrator.board` and adds what no task shows: whether anybody pushed lately, which
 pull requests wait, and whether the private records can still be read. What could not be read is `unknown`, never ok.
@@ -9,6 +10,11 @@ DIR holds `ciclo.json` (orchestrator.cycle) and `lecciones.json` (orchestrator.e
 scheduled cycle, it notes that the cycle started and keeps a dated copy in DIR/copias of each record that is valid and
 has changed. A record that lost an entry of its last copy is an error and is not copied: entries are closed or expire,
 they are not removed. The copies live in the same folder: they protect from a bad write, not from losing the folder.
+With --end, the cycle notes that it finished and how; one that never did is told by the next. With DIR it also checks
+that the daily watcher of GitHub ran by itself, because nobody else looks at the watcher.
+
+With --publish, the shared part, never the private one, replaces the block between two marks at the top of the
+CHECKPOINT comment: that block is computed, and the rest of the comment is left as it was.
 Nothing else is written, and nothing is queued, merged or sent.
 
 Exit code: 0 nothing failed, 1 something failed, 2 refused, 3 nothing failed but something is unknown.
@@ -18,11 +24,12 @@ import argparse
 import datetime
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 from . import board, cycle, experience, ledger
-from .data_contract import parse_moment, read_json, require
+from .data_contract import is_text, parse_moment, read_json, require
 
 HOUR = datetime.timedelta(hours=1)
 QUIET = 24 * HOUR  # nobody pushed anything to the repository, not even the executor
@@ -30,9 +37,17 @@ WAITING = 24 * HOUR  # a pull request that nobody closes
 CYCLE_LATE = 7 * HOUR  # it starts every three hours: two starts were missed
 MARKS = {"ok": "BIEN", "warn": "AVISO", "fail": "FALLA", "unknown": "NO SE SABE"}
 PULSE = "ultimo-ciclo.json"
+RUNS = 60  # cycles that PULSE remembers: a week
+RESULTS = ("done", "nothing", "waiting", "failed")  # how a cycle ended
+WATCHER = f"repos/{ledger.REPOSITORY}/actions/workflows/watch.yml"
+WATCHER_LATE = 30 * HOUR  # it starts once a day, and GitHub may start it hours late
+CHECKPOINT = f"repos/{ledger.REPOSITORY}/issues/comments/8003328895"
+START, END = "<!-- dvs-status:start -->", "<!-- dvs-status:end -->"
+MERGED = 5  # merges that the published status names
 ALERTS = {  # alert of the board: (check, status, text)
     "schedule_silent": ("executor", "fail", "El ejecutor lleva dos turnos sin responder"),
-    "executor_paused": ("executor", "fail", "El ejecutor está en pausa hasta mañana por dos fallos hoy"),
+    # It works as designed and goes on by itself, so it is not a breakdown.
+    "executor_paused": ("executor", "warn", "El ejecutor está en pausa prudente hasta mañana por los fallos de hoy"),
     "quota": ("executor", "fail", "Hay que revisar la cuota antes de seguir"),
     "queue_empty": ("queue", "warn", "La cola está vacía"),
     "expires_soon": ("queue", "warn", "Un encargo caduca pronto"),
@@ -61,7 +76,7 @@ def judge(snapshot, view, pushed_at):
         if name in ALERTS:
             check, status, text = ALERTS[name]
             seen.add(check)
-            found.append(item(check, status, f"{text}{f': {subject}' if subject else ''}"))
+            found.append(item(check, status, f"{text}{f': {board.shown(subject)}' if subject else ''}"))
     last = max((r["stored_at"] for r in snapshot["results"].values()), default=None)
     waiting = [t for t in view["tasks"] if t["state"] in ("PENDIENTE", "SIN_RESPUESTA")]
     if "executor" not in seen:
@@ -74,7 +89,7 @@ def judge(snapshot, view, pushed_at):
                         ("DESCONOCIDO", "tiene un resultado que no se ha podido leer")):
         for task in view["tasks"]:
             if task["state"] == state and not (task.get("decision") or {}).get("next_task"):
-                found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{task['task_id']} {text}"))
+                found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{board.shown(task['task_id'])} {text}"))
     if pushed_at is None:
         found.append(item("activity", "unknown", "No se ha podido leer la actividad del repositorio"))
     else:
@@ -150,29 +165,103 @@ def record(folder, name, now, keep):
     return item(name, "ok", f"{path.name} se lee bien" + ("" if raw == before else "; tiene cambios sin copiar"))
 
 
-def pulse(folder, now, started):
-    """When the scheduled cycle last started. The gap is judged before noting this start."""
-    path, last = folder / PULSE, None
+def pulse(folder, now, started=False, ended=None, note=None):
+    """When the scheduled cycle last started and whether it finished, judged before noting this start or this end."""
+    path, last, runs = folder / PULSE, None, []
     try:
-        last = parse_moment(read_json(path.read_text(encoding="utf-8"))["started"])
-        found = (item("cycle", "warn", "La hora del último ciclo está en el futuro") if last > now else
-                 item("cycle", "fail" if now - last > CYCLE_LATE else "ok", f"Último ciclo, {ago(now - last)}"))
+        saved = read_json(path.read_text(encoding="utf-8"))
+        last, runs = parse_moment(saved["started"]), saved.get("runs", [])  # the first ones only had their start
+        require(type(runs) is list and all(type(r) is dict and parse_moment(r["started"]) for r in runs), "runs")
+        found = [item("cycle", "warn", "La hora del último ciclo está en el futuro") if last > now else
+                 item("cycle", "fail" if now - last > CYCLE_LATE else "ok", f"Último ciclo, {ago(now - last)}")]
     except FileNotFoundError:
-        found = item("cycle", "ok" if started else "unknown",
-                     "Primer ciclo anotado" if started else "Todavía no hay ningún ciclo anotado")
-    except (OSError, ValueError, KeyError, TypeError):
-        found = item("cycle", "unknown", f"No se ha podido leer {PULSE}")
+        found = [item("cycle", "ok" if started else "unknown",
+                      "Primer ciclo anotado" if started else "Todavía no hay ningún ciclo anotado")]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        last, runs = None, []
+        found = [item("cycle", "unknown", f"No se ha podido leer {PULSE}")]
+    if started and runs and runs[-1].get("ended") is None:
+        found.append(item("cycle_end", "warn", "El ciclo anterior no anotó su final: mirar qué dejó a medias"))
+    elif runs and runs[-1].get("result") == "failed":
+        found.append(item("cycle_end", "warn", f"El último ciclo acabó mal: {runs[-1].get('note') or 'sin detalle'}"))
+    moment = now.isoformat(timespec="seconds")
     if started:
+        runs.append({"started": moment, "ended": None, "result": None, "note": None})
+    elif ended:
+        if not runs or runs[-1].get("ended") is not None:
+            return [*found, item("cycle_end", "fail", "No hay ningún ciclo empezado que cerrar")]
+        runs[-1].update(ended=moment, result=ended, note=note)
+    if started or ended:
         try:
-            write(path, json.dumps({"started": now.isoformat(timespec="seconds")}).encode())
+            write(path, json.dumps({"started": runs[-1]["started"], "runs": runs[-RUNS:]}, ensure_ascii=False,
+                                   indent=1).encode())
         except OSError:
-            return item("cycle", "fail", "No se ha podido anotar este ciclo")
+            return [item("cycle", "fail", "No se ha podido anotar este ciclo")]
     return found
 
 
-def private(folder, now, started=False):
+def private(folder, now, started=False, ended=None, note=None):
     require(folder.is_dir(), "private_folder")
-    return [pulse(folder, now, started)] + [record(folder, name, now, started) for name in RECORDS]
+    return pulse(folder, now, started, ended, note) + [record(folder, name, now, started or ended is not None)
+                                                       for name in RECORDS]
+
+
+# --- the watcher and the published status -----------------------------------
+
+def watcher(read, now):
+    """Whether the daily watcher starts by itself. It cannot tell that it never ran, so the cycle does."""
+    try:
+        flow = json.loads(read(WATCHER))
+        runs = json.loads(read(f"{WATCHER}/runs?event=schedule&per_page=1"))["workflow_runs"]
+        last = board.moment(runs[0]["created_at"] if runs else flow["created_at"])
+        active = flow["state"] == "active"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return item("watcher", "unknown", "No se ha podido leer el vigilante diario")
+    if not active:
+        return item("watcher", "fail", "El vigilante diario está desactivado en GitHub")
+    said = (f"El vigilante diario arrancó solo {ago(now - last)}" if runs
+            else f"El vigilante diario todavía no ha arrancado solo; se creó {ago(now - last)}")
+    return item("watcher", "fail" if now - last > WATCHER_LATE else "ok" if runs else "warn", said)
+
+
+def status(snapshot, view, found):
+    """The block for the CHECKPOINT. Only facts of the repository: never a private record."""
+    def names(pulls):
+        return ", ".join(f"#{p['number']}" for p in pulls) or "ninguna"
+    lines = [START, f"**Estado calculado, {view['generated_at']}** (lo escribe `orchestrator.health --publish`; "
+                    "si contradice al texto de abajo, vale este)",
+             f"- `main` en `{view['main'][:7]}`, ejecutor con control `{(view['control_sha'] or 'desconocido')[:11]}`"]
+    pulls = snapshot["pulls"]
+    if pulls is not None:  # otherwise `found` says that they were not read
+        merged = sorted((p for p in pulls if p["merged_at"]), key=lambda p: p["merged_at"], reverse=True)
+        lines.append(f"- PR abiertas: {names([p for p in pulls if p['state'] == 'open'])}. "
+                     f"Últimas fusionadas: {names(merged[:MERGED])}")
+    return "\n".join([*lines, *text(found).splitlines(), END])
+
+
+def insert(body, block):
+    """The comment with its computed block replaced, or put first. Refused if the marks are not one clean pair."""
+    require(block.count(START) == block.count(END) == 1, "status_marks")
+    if START not in body and END not in body:
+        return f"{block}\n\n{body}"
+    before, start, rest = body.partition(START)
+    old, end, after = rest.partition(END)
+    require(start and end and START not in rest and END not in after, "status_marks")
+    return before + block + after
+
+
+def send(path, body):
+    try:
+        reply = subprocess.run(["gh", "api", "-X", "PATCH", path, "--input", "-"], input=json.dumps({"body": body}),
+                               capture_output=True, text=True)
+    except OSError:
+        raise ValueError("github_unreadable") from None
+    require(reply.returncode == 0, "github_refused_the_status")
+
+
+def publish(block):
+    # Read just before writing: other sessions edit the same comment.
+    send(CHECKPOINT, insert(json.loads(board.gh(CHECKPOINT))["body"], block))
 
 
 # --- all together -----------------------------------------------------------
@@ -204,22 +293,39 @@ def main(argv=None):
     parser.add_argument("--no-fetch", action="store_true", help="use the local copy of main and the queue")
     parser.add_argument("--private", type=Path, metavar="DIR")
     parser.add_argument("--cycle", action="store_true", help="only the scheduled cycle: note its start and keep copies")
+    parser.add_argument("--end", choices=RESULTS, help="only the scheduled cycle: note its end and how it went")
+    parser.add_argument("--note", metavar="TEXT", help="one line about the end")
+    parser.add_argument("--publish", action="store_true", help="update the computed status of the CHECKPOINT")
     args = parser.parse_args(argv)
-    if args.cycle and not args.private:
-        parser.error("--cycle needs --private")
-    found = []
+    if (args.cycle or args.end) and not args.private:
+        parser.error("--cycle and --end need --private")
+    if args.cycle and args.end:
+        parser.error("--cycle and --end are two moments")
+    if args.note is not None and (not args.end or not is_text(args.note) or len(args.note.splitlines()) != 1):
+        parser.error("--note is one line that goes with --end")
+    found, now = [], datetime.datetime.now(datetime.timezone.utc)
     try:
         # First and apart: that GitHub does not answer must not leave the records without a copy.
         if args.private:
-            found += private(args.private, datetime.datetime.now(datetime.timezone.utc), args.cycle)
+            found += private(args.private, now, args.cycle, args.end, args.note)
     except (OSError, ValueError) as error:
         print(f"health refused: {error}", file=sys.stderr)
         return 2
     try:
         snapshot = board.gather(fetch=not args.no_fetch)
-        found = judge(snapshot, board.build(snapshot), last_push(board.gh)) + found
+        view = board.build(snapshot)
+        shared = judge(snapshot, view, last_push(board.gh))
+        if args.private or args.publish:  # the watcher itself has no permission to read its own runs
+            shared.append(watcher(board.gh, now))
+        found = shared + found
     except (OSError, ValueError) as error:
         found.append(item("board", "unknown", f"No se ha podido leer la cola ni GitHub ({error})"))
+    else:
+        if args.publish:
+            try:
+                publish(status(snapshot, view, shared))
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                found.append(item("status", "fail", f"No se ha podido publicar el estado ({error})"))
     print(json.dumps(found, ensure_ascii=False, indent=1) if args.json else text(found))
     return code(found)
 

@@ -30,9 +30,14 @@ class CycleTest(unittest.TestCase):
             rows = [r for r in rows if r["id"] != order[-1]]
         self.assertEqual(["told", "seen", "old", "new", "autonomy", "quality"], order)
 
-    def test_a_result_that_is_due_is_looked_at_before_starting_anything(self):
-        self.assertIsNone(self.next(finding("a", state="doing", check_on="2026-12-25"), finding("b")))
-        self.assertEqual("b", self.next(finding("a", state="doing", check_on="2026-12-26"), finding("b")))
+    def test_a_result_that_is_due_is_told_first_and_stops_nothing(self):
+        due = finding("a", state="doing", check_on="2026-12-25")
+        report = cycle.review(register(due, finding("b")), TODAY)
+        self.assertEqual((["a"], "b"), ([f["id"] for f in report["late"]], report["next"]["id"]))
+        said = cycle.text(report)
+        self.assertLess(said.index("Primero: comprobar lo anterior"), said.index("Siguiente: Falta b"))
+        self.assertIsNone(self.next(due))
+        self.assertNotIn("Siguiente", cycle.text(cycle.review(register(due), TODAY)))
 
     def test_what_the_owner_has_not_answered_is_asked_again_and_stops_nothing(self):
         report = cycle.review(register(finding("a", state="owner", check_on="2026-12-01"), finding("b")), TODAY)

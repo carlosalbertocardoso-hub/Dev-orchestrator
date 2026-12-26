@@ -69,7 +69,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual(chosen(route(review, load_catalog())), "codex-review")
         decision = route(task(type="architecture"), load_catalog())
         self.assertEqual(decision["block_reason"], "no_eligible_route")
-        self.assertIn("route_not_validated:pending", rejected(decision, "claude-code-high"))
+        self.assertIn("route_not_validated:partial", rejected(decision, "claude-code-high"))
 
     def test_decision_is_deterministic_and_independent_of_route_order(self):
         catalog, reversed_catalog = validated_catalog(), validated_catalog()

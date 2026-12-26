@@ -15,10 +15,10 @@ class SelectionTests(unittest.TestCase):
         low = dict(complexity="low", risk="low", traits=("mechanical",))
         cases = [
             (chosen(**low), ("haiku", "low")),
-            (chosen(1, **low), ("sonnet", "medium")),  # it was not that mechanical
+            (chosen(1, **low), ("opus", "high")),  # it was not that mechanical
             (chosen(**dict(low, risk="medium")), ("sonnet", "medium")),
             (chosen(), ("sonnet", "medium")),
-            (chosen(1), ("sonnet", "medium")),
+            (chosen(1), ("opus", "high")),
             (chosen(complexity="high"), ("sonnet", "high")),
             (chosen(risk="high"), ("opus", "high")),
             (chosen(2), ("opus", "high")),

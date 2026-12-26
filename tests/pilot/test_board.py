@@ -185,6 +185,14 @@ class Alerts(Case):
         self.assertEqual("2026-12-25T00:23:00Z", board.build(paused)["tasks"][2]["expected_at"])
         self.assertNotIn("executor_paused", self.alerts({**paused, "now": at("2026-12-25T00:01:00Z")}))
 
+    def test_a_task_and_its_correction_do_not_pause_it(self):
+        failed = {name: result(f"2026-12-24T07:{n}0:00Z", task=name, status="failed")
+                  for n, name in enumerate(("a", "a-r1", "b"))}
+        one = data(tasks={"c": task()}, results={k: failed[k] for k in ("a", "a-r1")})
+        self.assertNotIn("executor_paused", self.alerts(one))
+        both = board.build(data(tasks={"c": task()}, results=failed))
+        self.assertEqual(["2026-12-24T07:20:00Z"], [a["since"] for a in both["alerts"] if a["id"] == "executor_paused"])
+
     def test_the_other_alerts(self):
         for name, snapshot in (
                 ("quota:t-1", data(tasks={"t-1": task()}, results={"t-1": result(status=None, overage=True)})),

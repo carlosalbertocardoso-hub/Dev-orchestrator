@@ -2,9 +2,9 @@
 
 DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha si el propietario no escribía. Este ciclo las une. Lo arranca una tarea programada, no el propietario.
 
-0. **Ver si DVS está vivo.** `python3 -m orchestrator.health --private CARPETA --cycle` dice qué está roto o parado, anota que el ciclo ha arrancado y guarda copia de los registros privados. Lo que falle va antes que cualquier novedad. Un registro estropeado se recupera de `CARPETA/copias`; los apuntes se cierran, no se borran.
+0. **Ver si DVS está vivo.** `python3 -m orchestrator.health --private CARPETA --cycle` dice qué está roto o parado, anota que el ciclo ha arrancado y guarda copia de los registros privados. Lo que falle va antes que cualquier novedad. También mira que el vigilante diario de GitHub haya arrancado solo y si el ciclo anterior llegó a su final. Un registro estropeado se recupera de `CARPETA/copias`; los apuntes se cierran, no se borran.
 0. **Recordar.** `python3 -m orchestrator.experience --project dvs --today AAAA-MM-DD LECCIONES.json` (el registro es privado, junto al del ciclo) devuelve lo ya aprendido y vigente. Se lee antes de elegir; al cerrar algo que enseñe, se añade su lección con la fecha en que deja de valer, si la tiene.
-1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Sin eso no se empieza nada nuevo.
+1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Se mira primero y se anota lo que dio, o la fecha nueva si aún no se puede saber. Que un resultado siga pendiente no impide empezar otra cosa que no dependa de él.
 2. **Medir.** `board`, `improve`, `agents` y `radar`, más los datos reales de cada proyecto. Lo desconocido se dice.
    - Cada proyecto: `python3 -m orchestrator.business_path CAMINO.json` (registro privado) dice en qué paso está, de la oportunidad al cobro repetido, y cuál sigue.
    - Minutos de GitHub: `python3 -m orchestrator.actions_minutes --since AAAA-MM-DD`, una vez al día. Cuenta este repositorio; el ejecutor, aparte. No se calculan a mano.
@@ -15,6 +15,7 @@ DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha s
 6. **Comprobar.** Pruebas, revisor con contexto nuevo y fecha para mirar el resultado. Nada se cierra sin prueba. Lo nuevo dice quién lo va a arrancar; si nadie lo arranca, no está terminado.
 7. **Aprender.** Si el propietario tuvo que recordar algo, se anota, se busca por qué DVS no lo vio y se corrige esa causa. De los encargos de programación, `python3 -m orchestrator.ledger_experience orchestrator/ledger.json` resume aciertos, turnos y lecciones; el coste sin dato sale como desconocido.
 8. **Seguir.** Al terminar una cosa se empieza otra hasta que no quede nada que se pueda hacer con los permisos. Una fecha para mirar un resultado no detiene el resto. El ciclo arranca cada tres horas (antes, una vez al día; cambiado el 26/12/2026).
+9. **Anotar el final.** `python3 -m orchestrator.health --private CARPETA --end RESULTADO --note "una línea" --publish`, siempre, también si no había nada que hacer. RESULTADO es `done`, `nothing` (nada que hacer), `waiting` (espera a algo de fuera) o `failed`. Con `--publish` pone al día el estado calculado del CHECKPOINT; ese bloque no se escribe a mano y no lleva datos privados.
 
 **Cómo se sabe si DVS es más autónomo:** cada vez el propietario recuerda menos cosas. El programa las cuenta por semana. Si DVS trabaja mucho y ese número no baja, el ciclo no sirve.
 

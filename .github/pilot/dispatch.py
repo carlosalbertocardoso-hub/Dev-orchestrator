@@ -26,6 +26,8 @@ core.WORKFLOW = "orch-dispatch.yml"
 core.ISSUE = 19
 ATTEMPT = "orch attempt "
 MODEL, EFFORT = "claude-sonnet-5-6", "medium"
+# Every profile a manifest may ask for, by its `preferred_model`. The policy decides which one a task gets.
+PROFILES = {MODEL: EFFORT, "claude-opus-5-6": "high"}
 IMAGE = ("gcr.io/distroless/python3-debian12@"
          "sha256:87406cabca8cc6846b5ea08bd9b25960b4e29b845f76c1af0e3f4a0affd1d7b4")
 MANIFEST_KEYS = {"manifest_version", "task_id", "expires_at", "route_evidence_run", "context_files",
@@ -103,8 +105,15 @@ def updates(manifest):
     return manifest.get(UPDATE_KEY, {})
 
 
+def text_problem(content):
+    """Which rule a text breaks, or None. The code reaches the receipt and the next attempt."""
+    if not all(c in "\n\t" or c.isprintable() for c in content):
+        return "content_unprintable_character"
+    return None if content.endswith("\n") else "content_without_final_newline"
+
+
 def text_ok(content):
-    return content.endswith("\n") and all(c in "\n\t" or c.isprintable() for c in content)
+    return text_problem(content) is None
 
 
 def check_updates(manifest):
@@ -186,6 +195,10 @@ def check_contract(manifest):
     check_updates(manifest)
 
 
+def requested(spec):
+    return {"model": spec.preferred_model, "effort": PROFILES.get(spec.preferred_model)}
+
+
 def preflight(manifest, root, projects=None):
     """Compiler and policy from the trusted checkout. Arming attests availability."""
     sys.path.insert(0, root)
@@ -203,10 +216,9 @@ def preflight(manifest, root, projects=None):
     require(compiled.prompt is not None and compiled.recipient == "claude-code", "compiler_blocked")
     chosen, _ = select(spec, load_catalog(os.path.join(root, "orchestrator", "catalog.json")))
     require(chosen is not None and chosen["agent"] == "claude-code"
-            and chosen["requested"] == {"model": MODEL, "effort": EFFORT},
-            "policy_requires_another_route")
+            and chosen["requested"] == requested(spec), "policy_requires_another_route")
     projects = projects or load_catalog(os.path.join(root, "orchestrator", "projects.json"))["projects"]
-    require(spec.preferred_model == MODEL and any(
+    require(spec.preferred_model in PROFILES and any(
         p["repository"] == spec.repository and p["confirmed"] is True and p["harness"] == harness(manifest)
         for p in projects), "route")
     require(spec.max_turns <= 20 and spec.timeout_seconds <= 480, "limits")
@@ -270,6 +282,7 @@ def check_gate(event, env, tasks, root, now):
     require(created < expires and now < expires, "expired")
     require(expires <= min(created, now) + datetime.timedelta(days=14), "expiry_too_long")
     spec, compiled = preflight(manifest, root)
+    require(spec.preferred_model == MODEL, "policy_requires_another_route")  # the only one that workflow starts
     identity.update(digest=digest, base_sha=spec.base_sha, fingerprint=compiled.fingerprint,
                     model_requested=MODEL, effort_requested=EFFORT)
     return identity, spec
@@ -401,7 +414,8 @@ def parse_proposal(proposal, manifest):
         path, content = item["path"], item["content"]
         require(isinstance(path, str) and path in manifest["output_files"], "path_not_allowed")
         require(path not in files, "path_repeated")
-        require(isinstance(content, str) and text_ok(content), "content_characters")
+        require(isinstance(content, str), "content_shape")
+        require(text_ok(content), text_problem(content))
         require(sha256(content.encode("utf-8")) != updates(manifest).get(path), "update_without_change")
         size = len(content.encode("utf-8"))
         require(size <= manifest["limits"]["max_file_bytes"], "file_too_large")

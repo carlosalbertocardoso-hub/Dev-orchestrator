@@ -106,7 +106,7 @@ def canonical(answers):
 
 def corrected(repo, item, edits, limit):
     text = dispatch.replace_exact(faulty(repo, item), edits)
-    require(dispatch.text_ok(text), "content_characters")
+    require(dispatch.text_ok(text), dispatch.text_problem(text))
     require(len(text.encode()) <= limit, "file_too_large")
     try:
         ast.parse(text)

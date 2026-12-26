@@ -80,8 +80,8 @@ def review(register, today):
     return {"date": today.isoformat(), "late": late, "doing": having("doing", False),
             "owner": having("owner", False), "ask_again": having("owner", True),
             "criticise": criticised is None or parse_date(criticised) <= today - WEEK or not ready,
-            # What the owner has not answered never stops the rest.
-            "next": ready[0] if ready and not late else None,
+            # Neither a result to look at nor what the owner has not answered stops the rest.
+            "next": ready[0] if ready else None,
             "reminders": {"last_7_days": sum(today - WEEK < d <= today for d in days),
                           "previous_7_days": sum(today - 2 * WEEK < d <= today - WEEK for d in days)}}
 
@@ -97,11 +97,11 @@ def text(report):
     lines += [f"- Volver a preguntar al propietario: {f['text']}" for f in report["ask_again"]]
     if report["criticise"]:
         lines.append("- Toca pasar el crítico.")
+    if report["late"]:
+        lines.append("Primero: comprobar lo anterior y anotar lo que dio, o la fecha nueva si aún no se puede saber.")
     if report["next"]:
         lines.append(f"Siguiente: {report['next']['text']}")
-    elif report["late"]:
-        lines.append("Siguiente: comprobar lo anterior antes de empezar nada.")
-    else:
+    elif not report["late"]:
         lines.append("Siguiente: el crítico; no queda nada apuntado que se pueda hacer hoy.")
     return "\n".join(lines)
 

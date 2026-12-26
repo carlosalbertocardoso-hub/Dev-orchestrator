@@ -187,11 +187,11 @@ def build(data):
                                decision=data["decisions"].get(task_id))
                     if found["cause"] == "quota" and not (row["decision"] or {}).get("cleared"):
                         quota.append(task_id)
-                    failed_at.append(receipt["stored_at"])
+                    failed_at.append((task_id, receipt["stored_at"]))
         rows.append(row)
 
     def paused(when):
-        return sum(f.date() == when.date() and f <= when for f in failed_at) >= executor.DAILY_FAILURES
+        return executor.paused(name for name, f in failed_at if f.date() == when.date() and f <= when)
 
     if valid:
         reference = max([r["stored_at"] for r in results.values()]
@@ -219,7 +219,7 @@ def build(data):
         alert("queue_empty", "medium", "claude", "prepare the next tasks of the plan")
     if paused(now):
         alert("executor_paused", "high", "claude", "diagnose today's failures; the queue resumes tomorrow (UTC)",
-              since=sorted(f for f in failed_at if f.date() == now.date())[executor.DAILY_FAILURES - 1])
+              since=min(f for _, f in failed_at if f.date() == now.date() and paused(f)))
     for task_id in quota:
         alert("quota", "critical", "carlos", "stop the queue: a run had extra usage or an unconfirmed quota", task_id)
     # The watcher runs on main too, and its red says that DVS stopped, not that the code is broken.
@@ -310,11 +310,17 @@ def added(clone, ref):
     return times
 
 
-def problem(task_id, digest, directory, clone, now, records):
+def shown(name):
+    """A name of the queue as it may be written in a report: agents write the queue, and it is not a message."""
+    return name if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name) else "(nombre no válido)"
+
+
+def problem(task_id, digest, directory, clone, now, records, failed=()):
     """Why the executor would skip this entry, by its own rules; None when it would take it."""
     try:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", task_id):
             return "file"
+        executor.check_again(task_id, failed)
         _, spec, manifest = executor.check_task(task_id, digest, str(directory), str(ROOT), now, records)
         executor.check_automatic(spec)
         executor.check_sources(manifest, str(clone))
@@ -346,7 +352,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
                 try:
                     decisions[base[:-5]] = dict(json.loads(git(clone, "show", f"{queue}:{name}")))
                 except (ValueError, TypeError):
-                    unknown.append(f"decision on {base[:-5]}")
+                    unknown.append(f"decision on {shown(base[:-5])}")
         for name in names:
             folder, _, base = name.partition("/")
             if folder != "tasks" or not base.endswith(".json") or "/" in base:
@@ -361,7 +367,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
                 manifest = expires = None
             tasks[task_id] = {"digest": digest, "manifest": manifest, "queued_at": times[name], "expires_at": expires,
                               "problem": None if task_id in results
-                              else problem(task_id, digest, directory, clone, now, records)}
+                              else problem(task_id, digest, directory, clone, now, records, results)}
 
     def ask(name, *arguments):
         try:

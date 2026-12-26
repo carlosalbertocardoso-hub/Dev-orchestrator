@@ -30,6 +30,8 @@ Una entrada lleva `phase`, `covers` y `brief` (el formato breve de `prepare.py`,
 
 ## Estado
 
-[Real] 25/12/2026: con la cola vacía encoló cuatro encargos; el ejecutor los hizo encadenados y los cuatro salieron bien a la primera (PR 124 a 127). Pasaron casi tres horas entre encolar y el primer resultado, por el retraso del horario de GitHub; una vez en marcha, unos dos minutos y medio por encargo. [Pendiente] Nada lo lanza solo: necesita una sesión o una tarea programada. El archivo de encargos está vacío: los hechos se quitan al anotarlos.
+[Real] 25/12/2026: con la cola vacía encoló cuatro encargos; el ejecutor los hizo encadenados y los cuatro salieron bien a la primera (PR 124 a 127). Pasaron casi tres horas entre encolar y el primer resultado, por el retraso del horario de GitHub; una vez en marcha, unos dos minutos y medio por encargo. [Pendiente] Nada lo lanza solo: necesita una sesión o una tarea programada. Los hechos se quitan del archivo de encargos.
+
+[Real] 26/12/2026, segunda tanda: uno bien a la primera (PR 139) y `v-claims-1` rechazado dos veces por un carácter no admitido o por no acabar en salto de línea. El ejecutor encoló la corrección solo, pero no podía salir bien: al agente nadie le decía esa regla. Dos fallos pausaron la cola hasta el día siguiente. Desde la PR 134 `prepare.py` se lo dice; `w-claims-2` lo comprueba.
 
 El ejecutor los toma por orden alfabético, no por el del archivo. Si uno necesita a otro, se escribe en `after`.

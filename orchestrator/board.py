@@ -26,9 +26,9 @@ import dispatch  # noqa: E402
 import executor  # noqa: E402
 
 UTC, HOUR = datetime.timezone.utc, datetime.timedelta(hours=1)
-SLOT_MINUTE, SLOT_EVERY = 23, 1  # the cron of executor/execute.yml, in UTC; a test compares them
+SLOT_MINUTES = (7, 27, 47)  # every hour: the cron of executor/execute.yml, in UTC; a test compares them
 LATE = 3 * HOUR  # GitHub delivered real scheduled runs 1 h 22 min and 2 h 27 min late; that is not a failure
-SILENT_SLOTS = 2
+SILENT_SLOTS = 4  # one hour without a start, once each is past LATE
 EXPIRES_SOON, READY_TOO_LONG, STALE_DAYS = 48 * HOUR, 24 * HOUR, 30
 CODEX_ID = 199175422
 CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->", re.S)
@@ -71,12 +71,13 @@ def stamp(when):
 
 def slots(after):
     """The scheduled starts later than ``after``, in order and without end."""
-    slot = after.replace(minute=SLOT_MINUTE, second=0, microsecond=0)
-    while slot <= after or slot.hour % SLOT_EVERY:
-        slot += HOUR
+    hour = after.replace(minute=0, second=0, microsecond=0)
     while True:
-        yield slot
-        slot += SLOT_EVERY * HOUR
+        for minute in SLOT_MINUTES:
+            slot = hour.replace(minute=minute)
+            if slot > after:
+                yield slot
+        hour += HOUR
 
 
 def ci(checks):

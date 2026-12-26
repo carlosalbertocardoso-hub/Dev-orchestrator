@@ -19,7 +19,7 @@ on:
         type: boolean
         default: false
   schedule:  # looks at the queue; runs only while the variable AUTO_ENABLED is "true"
-    - cron: "23 */1 * * *"
+    - cron: "7,27,47 * * * *"  # GitHub drops or delays slots, so ask often; an idle look costs a third of a minute
 
 permissions: {}
 

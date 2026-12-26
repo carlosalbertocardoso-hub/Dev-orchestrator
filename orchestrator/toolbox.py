@@ -52,7 +52,12 @@ def main(argv=None):
     if len(argv) != 2:
         print(__doc__)
         return 1
-    print(json.dumps(choose(*argv)))
+    try:
+        chosen = choose(*argv)
+    except ValueError as error:
+        print(f"toolbox refused: {error}", file=sys.stderr)
+        return 2
+    print(json.dumps(chosen))
     return 0
 
 

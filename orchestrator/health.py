@@ -1,0 +1,228 @@
+"""One answer to "is DVS alive?": the executor, main, the queue, what waits and the private records.
+
+    python3 -m orchestrator.health [--json] [--no-fetch] [--private DIR [--cycle]]
+
+It reads the same snapshot as `orchestrator.board` and adds what no task shows: whether anybody pushed lately, which
+pull requests wait, and whether the private records can still be read. What could not be read is `unknown`, never ok.
+
+DIR holds `ciclo.json` (orchestrator.cycle) and `lecciones.json` (orchestrator.experience). With --cycle, only for the
+scheduled cycle, it notes that the cycle started and keeps a dated copy in DIR/copias of each record that is valid and
+has changed. A record that lost an entry of its last copy is an error and is not copied: entries are closed or expire,
+they are not removed. The copies live in the same folder: they protect from a bad write, not from losing the folder.
+Nothing else is written, and nothing is queued, merged or sent.
+
+Exit code: 0 nothing failed, 1 something failed, 2 refused, 3 nothing failed but something is unknown.
+"""
+
+import argparse
+import datetime
+import json
+import os
+import sys
+from pathlib import Path
+
+from . import board, cycle, experience, ledger
+from .data_contract import parse_moment, read_json, require
+
+HOUR = datetime.timedelta(hours=1)
+QUIET = 24 * HOUR  # nobody pushed anything to the repository, not even the executor
+WAITING = 24 * HOUR  # a pull request that nobody closes
+CYCLE_LATE = 7 * HOUR  # it starts every three hours: two starts were missed
+MARKS = {"ok": "BIEN", "warn": "AVISO", "fail": "FALLA", "unknown": "NO SE SABE"}
+PULSE = "ultimo-ciclo.json"
+ALERTS = {  # alert of the board: (check, status, text)
+    "schedule_silent": ("executor", "fail", "El ejecutor lleva dos turnos sin responder"),
+    "executor_paused": ("executor", "fail", "El ejecutor está en pausa hasta mañana por dos fallos hoy"),
+    "quota": ("executor", "fail", "Hay que revisar la cuota antes de seguir"),
+    "queue_empty": ("queue", "warn", "La cola está vacía"),
+    "expires_soon": ("queue", "warn", "Un encargo caduca pronto"),
+}
+
+
+def item(name, status, text):
+    return {"id": name, "status": status, "text": text}
+
+
+def ago(delta):
+    hours = int(delta / HOUR)
+    return "hace menos de 1 h" if hours < 1 else f"hace {hours} h" if hours < 48 else f"hace {hours // 24} días"
+
+
+def judge(snapshot, view, pushed_at):
+    """The checks of the shared part. The same facts give the same answer."""
+    now, found = snapshot["now"], []
+    found.append({"green": item("main", "ok", "La versión principal pasa sus pruebas"),
+                  "red": item("main", "fail", "La versión principal no pasa sus pruebas"),
+                  "running": item("main", "warn", "Las pruebas de la versión principal están en marcha"),
+                  }.get(view["main_ci"], item("main", "unknown", "No se sabe si la versión principal pasa sus pruebas")))
+    seen = set()
+    for alert in view["alerts"]:
+        name, _, subject = alert["id"].partition(":")
+        if name in ALERTS:
+            check, status, text = ALERTS[name]
+            seen.add(check)
+            found.append(item(check, status, f"{text}{f': {subject}' if subject else ''}"))
+    last = max((r["stored_at"] for r in snapshot["results"].values()), default=None)
+    waiting = [t for t in view["tasks"] if t["state"] in ("PENDIENTE", "SIN_RESPUESTA")]
+    if "executor" not in seen:
+        found.append(item("executor", "ok", f"Último resultado del ejecutor, {ago(now - last)}") if last
+                     else item("executor", "unknown", "El ejecutor no ha dejado ningún resultado"))
+    if "queue" not in seen:
+        found.append(item("queue", "ok", f"Encargos esperando turno: {len(waiting)}"))
+    for state, text in (("FALLIDA", "falló y nadie lo ha retomado"), ("CADUCADA", "caducó sin hacerse"),
+                        ("BLOQUEADA", "no se puede ejecutar"), ("VERIFICADA_SIN_PR", "está hecho y sin publicar"),
+                        ("DESCONOCIDO", "tiene un resultado que no se ha podido leer")):
+        for task in view["tasks"]:
+            if task["state"] == state and not (task.get("decision") or {}).get("next_task"):
+                found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{task['task_id']} {text}"))
+    if pushed_at is None:
+        found.append(item("activity", "unknown", "No se ha podido leer la actividad del repositorio"))
+    else:
+        quiet = now - pushed_at
+        found.append(item("activity", "fail" if quiet > QUIET else "ok", f"Último cambio subido, {ago(quiet)}"))
+    if snapshot["pulls"] is not None:  # otherwise it is already in `unknown`
+        old = sorted(p["number"] for p in snapshot["pulls"]
+                     if p["state"] == "open" and now - board.moment(p["created_at"]) > WAITING)
+        found.append(item("pulls", "warn", "Llevan más de un día abiertas las PR " + ", ".join(map(str, old))) if old
+                     else item("pulls", "ok", "Ninguna PR lleva más de un día abierta"))
+    return found + [item("reading", "unknown", f"No se ha podido leer: {name}") for name in snapshot["unknown"]]
+
+
+# --- the private records ----------------------------------------------------
+
+def _cycle_entries(record):
+    cycle.check(record)
+    return ({f["id"] for f in record["findings"]}
+            | {json.dumps(r, sort_keys=True) for r in record["reminders"]})
+
+
+def _lesson_entries(record):
+    experience.summarize(record)
+    return {f"{r['task']} {r['sha']}" for r in record}
+
+
+RECORDS = {"ciclo": _cycle_entries, "lecciones": _lesson_entries}
+
+
+def write(path, data):
+    """All or nothing: an interrupted write leaves the previous file."""
+    partial = path.with_name(f".{path.name}.{os.getpid()}")
+    try:
+        partial.write_bytes(data)
+        os.replace(partial, path)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def copies(folder, name):
+    return sorted((folder / "copias").glob(f"{name}-[0-9]*.json"))
+
+
+def record(folder, name, now, keep):
+    """Read one private record, compare it with its last copy and, when asked, keep a new one."""
+    path, entries, saved = folder / f"{name}.json", RECORDS[name], copies(folder, name)
+    hint = f"; última copia buena: copias/{saved[-1].name}" if saved else ""
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        # A record that never existed is not known; one that had copies was lost.
+        return item(name, "fail" if saved else "unknown", f"Falta {path.name}{hint}")
+    except OSError:
+        return item(name, "unknown", f"No se ha podido leer {path.name}")
+    try:
+        present = entries(read_json(raw.decode("utf-8")))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return item(name, "fail", f"{path.name} está estropeado{hint}")
+    try:
+        before = saved[-1].read_bytes() if saved else None
+        lost = entries(read_json(before.decode("utf-8"))) - present if saved else set()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return item(name, "fail", f"La última copia de {path.name} está estropeada: copias/{saved[-1].name}")
+    if lost:
+        return item(name, "fail", f"{path.name} ha perdido apuntes ({len(lost)}){hint}")
+    if keep and raw != before:
+        try:
+            (folder / "copias").mkdir(exist_ok=True)
+            write(folder / "copias" / f"{name}-{now:%Y%m%dT%H%M%SZ}.json", raw)
+        except OSError:
+            return item(name, "fail", f"{path.name} se lee bien, pero no se ha podido copiar")
+        return item(name, "ok", f"{path.name} se lee bien y tiene copia nueva")
+    return item(name, "ok", f"{path.name} se lee bien" + ("" if raw == before else "; tiene cambios sin copiar"))
+
+
+def pulse(folder, now, started):
+    """When the scheduled cycle last started. The gap is judged before noting this start."""
+    path, last = folder / PULSE, None
+    try:
+        last = parse_moment(read_json(path.read_text(encoding="utf-8"))["started"])
+        found = (item("cycle", "warn", "La hora del último ciclo está en el futuro") if last > now else
+                 item("cycle", "fail" if now - last > CYCLE_LATE else "ok", f"Último ciclo, {ago(now - last)}"))
+    except FileNotFoundError:
+        found = item("cycle", "ok" if started else "unknown",
+                     "Primer ciclo anotado" if started else "Todavía no hay ningún ciclo anotado")
+    except (OSError, ValueError, KeyError, TypeError):
+        found = item("cycle", "unknown", f"No se ha podido leer {PULSE}")
+    if started:
+        try:
+            write(path, json.dumps({"started": now.isoformat(timespec="seconds")}).encode())
+        except OSError:
+            return item("cycle", "fail", "No se ha podido anotar este ciclo")
+    return found
+
+
+def private(folder, now, started=False):
+    require(folder.is_dir(), "private_folder")
+    return [pulse(folder, now, started)] + [record(folder, name, now, started) for name in RECORDS]
+
+
+# --- all together -----------------------------------------------------------
+
+def last_push(read):
+    try:
+        return board.moment(json.loads(read(f"repos/{ledger.REPOSITORY}"))["pushed_at"])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def code(found):
+    states = {f["status"] for f in found}
+    return 1 if "fail" in states else 3 if "unknown" in states else 0
+
+
+def text(found):
+    verdict = {0: "DVS está en marcha.", 1: "DVS tiene algo roto o parado.",
+               3: "Nada roto a la vista, pero hay cosas que no se han podido comprobar."}[code(found)]
+    order = ("fail", "unknown", "warn", "ok")
+    return "\n".join([verdict] + [f"- {MARKS[f['status']]}: {f['text']}"
+                                  for f in sorted(found, key=lambda f: order.index(f["status"]))])
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python3 -m orchestrator.health", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--no-fetch", action="store_true", help="use the local copy of main and the queue")
+    parser.add_argument("--private", type=Path, metavar="DIR")
+    parser.add_argument("--cycle", action="store_true", help="only the scheduled cycle: note its start and keep copies")
+    args = parser.parse_args(argv)
+    if args.cycle and not args.private:
+        parser.error("--cycle needs --private")
+    found = []
+    try:
+        # First and apart: that GitHub does not answer must not leave the records without a copy.
+        if args.private:
+            found += private(args.private, datetime.datetime.now(datetime.timezone.utc), args.cycle)
+    except (OSError, ValueError) as error:
+        print(f"health refused: {error}", file=sys.stderr)
+        return 2
+    try:
+        snapshot = board.gather(fetch=not args.no_fetch)
+        found = judge(snapshot, board.build(snapshot), last_push(board.gh)) + found
+    except (OSError, ValueError) as error:
+        found.append(item("board", "unknown", f"No se ha podido leer la cola ni GitHub ({error})"))
+    print(json.dumps(found, ensure_ascii=False, indent=1) if args.json else text(found))
+    return code(found)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

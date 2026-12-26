@@ -1,4 +1,7 @@
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
 from orchestrator import toolbox
 from orchestrator.planner import assign
@@ -22,6 +25,11 @@ class SkillSelectionTests(unittest.TestCase):
         self.assertEqual(["prompt-contract"], toolbox.choose("prompt", "dispatcher"))
         with self.assertRaises(ValueError):
             toolbox.choose("unknown", "codex")
+
+    def test_an_unknown_category_is_refused_in_one_line(self):
+        reply = subprocess.run([sys.executable, "-B", "-m", "orchestrator.toolbox", "nothing", "claude"],
+                               capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2])
+        self.assertEqual((reply.returncode, reply.stdout, len(reply.stderr.splitlines())), (2, "", 1))
 
     def test_the_planner_names_skills_and_the_smallest_accelerator(self):
         self.assertEqual(["codex-review"], assign({"kind": "review"})["skills"])

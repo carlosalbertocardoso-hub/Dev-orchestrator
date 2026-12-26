@@ -1,0 +1,344 @@
+{
+ "note": "Invented country house. 30 questions written on 2026-12-26, after freezing the two-step search and its bar, and before running it on them. Only to compare finished searches: never adjust one with these.",
+ "documents": {
+  "alojamiento.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Casa rural La Nogala\n\n## Habitaciones\n\nHay cinco habitaciones dobles y una familiar para cuatro personas, todas con baño propio.\n\n## Animales\n\nSe admiten perros de hasta diez kilos. No se admiten gatos.\n\n## Cocina\n\nLos huéspedes disponen de una cocina común con nevera y microondas.\n\n## Wifi\n\nLa conexión a internet es gratuita, aunque en las habitaciones del piso alto llega floja.\n\n## Cunas\n\nLas cunas para bebés se prestan sin coste si se piden al reservar.\n",
+  "precios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Precios\n\n## Habitación doble\n\nLa habitación doble cuesta 70 euros por noche.\n\n## Habitación familiar\n\nLa habitación familiar cuesta 110 euros por noche.\n\n## Desayuno\n\nEl desayuno no está incluido; cuesta 8 euros por persona.\n\n## Señal\n\nAl reservar se paga una señal del treinta por ciento.\n\n## Cancelación\n\nLa señal se devuelve si se anula con quince días de antelación.\n",
+  "precios-2025.md": "---\nstatus: superseded\ndate: 2025-09-01\n---\n# Precios del año pasado\n\n## Habitación doble\n\nLa habitación doble cuesta 60 euros por noche.\n",
+  "llegada.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Llegada y salida\n\n## Entrada\n\nSe puede entrar a partir de las 16:00.\n\n## Salida\n\nLa habitación hay que dejarla libre antes de las 12:00.\n\n## Llegadas tardías\n\nQuien llegue después de las 22:00 recoge la llave en una caja con código.\n\n## Transporte\n\nNo hay autobús hasta la casa; desde la estación se puede pedir un taxi.\n\n## Aparcamiento\n\nHay sitio gratuito para dejar el coche dentro de la finca.\n",
+  "actividades.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Alrededores\n\n## Rutas\n\nDesde la puerta salen dos senderos señalizados para caminar.\n\n## Piscina\n\nLa piscina abre de junio a septiembre.\n\n## Barbacoa\n\nLa barbacoa se puede usar, salvo en verano por riesgo de incendio.\n\n## Bicicletas\n\nSe alquilan bicicletas por 12 euros al día.\n",
+  "preguntas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Preguntas frecuentes\n\n## Fumar\n\nSe puede fumar en el balcón de cada habitación.\n\n## Tabaco\n\nEstá prohibido fumar en todo el recinto, también en el exterior.\n\n## Estancia mínima\n\nEn agosto la estancia mínima es de tres noches.\n\n## Fines de semana\n\nEn agosto se puede reservar una sola noche.\n"
+ },
+ "questions": [
+  {
+   "id": "h01",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo llevar a mi gata?",
+   "expected": [
+    [
+     "alojamiento.md",
+     "No se admiten gatos"
+    ]
+   ]
+  },
+  {
+   "id": "h02",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Vamos con un bebé, ¿tenéis donde acostarlo?",
+   "expected": [
+    [
+     "alojamiento.md",
+     "cunas para bebés"
+    ]
+   ]
+  },
+  {
+   "id": "h03",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Las habitaciones comparten aseo?",
+   "expected": [
+    [
+     "alojamiento.md",
+     "todas con baño propio"
+    ]
+   ]
+  },
+  {
+   "id": "h04",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Podemos prepararnos la cena allí?",
+   "expected": [
+    [
+     "alojamiento.md",
+     "cocina común"
+    ]
+   ]
+  },
+  {
+   "id": "h05",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Necesito teletrabajar, ¿hay internet?",
+   "expected": [
+    [
+     "alojamiento.md",
+     "internet es gratuita"
+    ]
+   ]
+  },
+  {
+   "id": "h06",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Entra el café de la mañana en la tarifa?",
+   "expected": [
+    [
+     "precios.md",
+     "desayuno no está incluido"
+    ]
+   ]
+  },
+  {
+   "id": "h07",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Hay que adelantar dinero para apartar la fecha?",
+   "expected": [
+    [
+     "precios.md",
+     "treinta por ciento"
+    ]
+   ]
+  },
+  {
+   "id": "h08",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si al final no podemos ir, ¿perdemos lo pagado?",
+   "expected": [
+    [
+     "precios.md",
+     "con quince días de antelación"
+    ]
+   ]
+  },
+  {
+   "id": "h09",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿A qué hora tenemos que irnos el último día?",
+   "expected": [
+    [
+     "llegada.md",
+     "antes de las 12:00"
+    ]
+   ]
+  },
+  {
+   "id": "h10",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Llegaremos de madrugada, ¿cómo entramos?",
+   "expected": [
+    [
+     "llegada.md",
+     "caja con código"
+    ]
+   ]
+  },
+  {
+   "id": "h11",
+   "split": "test",
+   "kind": "answerable",
+   "question": "No tengo coche, ¿cómo llego?",
+   "expected": [
+    [
+     "llegada.md",
+     "pedir un taxi"
+    ]
+   ]
+  },
+  {
+   "id": "h12",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Dónde dejo el vehículo?",
+   "expected": [
+    [
+     "llegada.md",
+     "dentro de la finca"
+    ]
+   ]
+  },
+  {
+   "id": "h13",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede hacer senderismo por la zona?",
+   "expected": [
+    [
+     "actividades.md",
+     "senderos señalizados"
+    ]
+   ]
+  },
+  {
+   "id": "h14",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Nos podremos bañar en mayo?",
+   "expected": [
+    [
+     "actividades.md",
+     "de junio a septiembre"
+    ]
+   ]
+  },
+  {
+   "id": "h15",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Podemos asar carne fuera en julio?",
+   "expected": [
+    [
+     "actividades.md",
+     "salvo en verano"
+    ]
+   ]
+  },
+  {
+   "id": "h16",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede pasear en bici?",
+   "expected": [
+    [
+     "actividades.md",
+     "Se alquilan bicicletas"
+    ]
+   ]
+  },
+  {
+   "id": "h17",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cómo se llaman los dueños?",
+   "expected": []
+  },
+  {
+   "id": "h18",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Tenéis aire acondicionado?",
+   "expected": []
+  },
+  {
+   "id": "h19",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Hay televisión en los cuartos?",
+   "expected": []
+  },
+  {
+   "id": "h20",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Dais masajes?",
+   "expected": []
+  },
+  {
+   "id": "h21",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Aceptáis pagar con Bizum?",
+   "expected": []
+  },
+  {
+   "id": "h22",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿A cuántos kilómetros está la playa?",
+   "expected": []
+  },
+  {
+   "id": "h23",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Organizáis bodas?",
+   "expected": []
+  },
+  {
+   "id": "h24",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Qué tiempo va a hacer el sábado?",
+   "expected": []
+  },
+  {
+   "id": "h25",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Se pueden montar caballos?",
+   "expected": []
+  },
+  {
+   "id": "h26",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuánto es una noche?",
+   "expected": [
+    [
+     "precios.md",
+     "70 euros"
+    ],
+    [
+     "precios.md",
+     "110 euros"
+    ]
+   ]
+  },
+  {
+   "id": "h27",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuál es el horario de la habitación?",
+   "expected": [
+    [
+     "llegada.md",
+     "a partir de las 16:00"
+    ],
+    [
+     "llegada.md",
+     "antes de las 12:00"
+    ]
+   ]
+  },
+  {
+   "id": "h28",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Me dejan encender un cigarro?",
+   "expected": [
+    [
+     "preguntas.md",
+     "fumar en el balcón"
+    ],
+    [
+     "preguntas.md",
+     "prohibido fumar"
+    ]
+   ]
+  },
+  {
+   "id": "h29",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Puedo ir solo una noche en agosto?",
+   "expected": [
+    [
+     "preguntas.md",
+     "tres noches"
+    ],
+    [
+     "preguntas.md",
+     "una sola noche"
+    ]
+   ]
+  },
+  {
+   "id": "h30",
+   "split": "test",
+   "kind": "outdated",
+   "question": "¿Qué vale la doble?",
+   "expected": [
+    [
+     "precios.md",
+     "70 euros"
+    ]
+   ]
+  }
+ ]
+}

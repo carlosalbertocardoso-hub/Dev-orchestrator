@@ -1,15 +1,16 @@
 """Search in two steps: a reranker picks the closest passages and a small model reads them and decides.
 
 No threshold: the model says which passages answer the question, or none. Both models run on this machine behind
-llama.cpp servers, so nothing leaves it.
+llama.cpp servers, so nothing leaves it. Start them with `orchestrator.local_models`; without them it searches by
+words and says so.
 
-    python3 -m orchestrator.knowledge_judge --rerank http://127.0.0.1:8091 --judge http://127.0.0.1:8092 \
-        "¿Abrís en domingo?" FOLDER
+    python3 -m orchestrator.knowledge_judge "¿Abrís en domingo?" FOLDER
 """
 
 import argparse
 import json
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -77,20 +78,24 @@ def searcher(score, judge):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--rerank", required=True)
-    parser.add_argument("--judge", required=True)
+    parser.add_argument("--rerank", default="http://127.0.0.1:8091")
+    parser.add_argument("--judge", default="http://127.0.0.1:8092")
     parser.add_argument("question")
     parser.add_argument("folder", type=Path)
     args = parser.parse_args(argv)
     try:
         documents = {path.name: path.read_text(encoding="utf-8") for path in sorted(args.folder.glob("*.md"))}
         require(bool(documents), "no_documents")
-        found = searcher(local_scorer(args.rerank), local_judge(args.judge))(args.question, documents)
+        method = "models"
+        try:
+            found = searcher(local_scorer(args.rerank), local_judge(args.judge))(args.question, documents)
+        except urllib.error.URLError:
+            method, found = "words", knowledge.search(args.question, documents)
     except (OSError, ValueError) as error:
         print(f"search refused: {error}", file=sys.stderr)
         return 2
-    print(json.dumps(found, ensure_ascii=False, indent=1))
-    return 0
+    print(json.dumps({"method": method, "answerable": bool(found), "passages": found}, ensure_ascii=False, indent=1))
+    return 0 if found else 3
 
 
 if __name__ == "__main__":

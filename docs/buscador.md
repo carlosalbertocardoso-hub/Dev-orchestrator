@@ -123,3 +123,28 @@ Adoptarlo exigiría tener un modelo de 1,2 GB en marcha; con palabras no hace fa
 **Decisión: no se adopta.** El modelo acierta más, pero contesta cuando no debe. Un mismo umbral no sirve para negocios distintos: lo que separa bien en una batería no separa en otra.
 
 Van dos rondas sobre el umbral, así que se para. Si se retoma, hace falta otro enfoque, no otro número (por ejemplo, que un modelo que razone diga si el pasaje responde a la pregunta).
+
+## Quinto intento, con otro método: en dos pasos. Se adopta
+
+[Real] 26/12/2026, en la sesión, sin Kaggle ni minutos de GitHub, 0 €. El reranker elige los 5 pasajes más cercanos y un modelo pequeño (Qwen3 4B) los lee y dice cuáles responden, o ninguno. No hay umbral. El listón se guardó en git antes de escribir las preguntas: al menos 24 de 30, como mucho 1 respuesta inventada y 4 aciertos más que las palabras.
+
+Con baterías ya usadas, a la primera: 24, 25 y 25 de 30, sin inventar nada. Las instrucciones no se retocaron después.
+
+| Confirmación, 30 preguntas nuevas (`knowledge_battery_6.json`) | Aciertos | Respuestas falsas |
+|---|---:|---:|
+| Palabras | 10 | 0 de 9 |
+| En dos pasos | **27** | **0 de 9** |
+
+Falla: no vio las dos contradicciones (devuelve solo uno de los dos párrafos) y calló en una pregunta con respuesta.
+
+Límites de la medida: documentos inventados y cortos (unos 20 pasajes), preguntas escritas por la misma sesión que hizo el buscador y no se ha probado con documentos grandes. Cada pregunta tarda unos 15 segundos en esta máquina, sin tarjeta gráfica.
+
+### Cómo se usa
+
+```bash
+python3 -m orchestrator.local_models CARPETA                              # descarga una vez (3,7 GB) y arranca
+python3 -m orchestrator.knowledge_judge "pregunta" CARPETA_CON_MD         # responde con pasajes, o ninguno
+python3 -m orchestrator.local_models CARPETA --stop
+```
+
+Sin los modelos en marcha, `knowledge_judge` busca por palabras y lo dice en `method`. Lo usa la sesión que necesite buscar en documentos de un proyecto o en las guías.

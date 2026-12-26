@@ -79,3 +79,15 @@ El cuaderno, privado, en CPU y sin Internet, solo convierte los textos inventado
 **Decisión: no se adopta.** Hacían falta 20 aciertos y la mejor opción tuvo 17. En la batería de ajuste, la combinación pasaba de 39 a 42 de 50, y esa ventaja no se repitió con preguntas nuevas. Se sigue con la búsqueda por palabras, que no necesita modelo.
 
 **Qué no demuestra.** Solo se probó un modelo, con un umbral ajustado para no dar respuestas falsas; por eso calla en 11 de 16. No se ha comprobado si el pasaje correcto estaba entre los más cercanos por debajo del umbral. Otro umbral u otro modelo necesitan preguntas nuevas: estas ya se han usado para decidir.
+
+## Segundo intento, con un modelo mayor: tampoco se adopta
+
+[Real] 26/12/2026, en Kaggle, CPU, 0 € (run 51867658336). Modelo E5 multilingüe grande y 30 preguntas nuevas (`orchestrator/knowledge_battery_3.json`, un polideportivo inventado), escritas antes de calcular ningún vector. Misma regla: hacían falta 16 aciertos sin respuestas falsas.
+
+| Confirmación, 30 preguntas | Aciertos | Con respuesta, encontradas | Respuestas falsas |
+|---|---:|---:|---:|
+| Palabras (la actual) | 12 | 2 de 16 | 0 de 9 |
+| Significado | 10 | 1 de 16 | 0 de 9 |
+| Palabras y después significado | 12 | 2 de 16 | 0 de 9 |
+
+Un modelo mayor no lo arregla con este método: el umbral que evita respuestas falsas lo deja callado. Lo siguiente a probar es otra forma de decidir cuándo callar (por ejemplo, un modelo que lea la pregunta y el pasaje juntos), con preguntas nuevas.

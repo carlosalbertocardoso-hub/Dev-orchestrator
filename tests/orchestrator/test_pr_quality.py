@@ -70,6 +70,7 @@ class AssessTest(unittest.TestCase):
                  ([ci(), ci("failure", name="other")], "fail"),
                  ([ci(), ci(None, "queued", name="other")], "unknown"),
                  ([ci(), ci("skipped", name="other")], "pass"),
+                 ([ci(), ci("cancelled", name="other")], "unknown"), ([ci(), ci("stale", name="other")], "unknown"),
                  ([ci(), ci(None, "in_progress", name=q.REPORT)], "pass"), ([ci(None, "in_progress", name=q.REPORT)], "unknown"),
                  ([ci("failure"), ci(name=q.REPORT)], "fail"), ([ci(), ci("failure", name=q.REPORT, app="x")], "fail")]
         for runs, expected in cases:

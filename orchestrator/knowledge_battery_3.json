@@ -1,0 +1,344 @@
+{
+ "note": "Invented sports centre. 30 questions written on 2026-12-26, before computing any vector for them, to decide on search-002. Only to compare finished searches: never adjust one with these.",
+ "documents": {
+  "actividades.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Polideportivo El Olmo\n\n## Deportes\n\nHay natación, pádel, baloncesto, yoga y una sala de máquinas. No tenemos pista de tenis.\n\n## Menores\n\nLa sala de máquinas se puede usar a partir de los 16 años. Los menores de esa edad solo pueden entrar a las actividades dirigidas.\n\n## Primera visita\n\nAntes de apuntarse se puede probar un día sin pagar.\n\n## Cursos de natación\n\nLos cursos para adultos que no saben nadar empiezan en octubre y en febrero, con un máximo de ocho personas.\n",
+  "tarifas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Abonos y precios\n\n## Abono mensual\n\nEl abono individual cuesta 34 euros al mes y el abono joven, de 16 a 25 años, 22 euros al mes.\n\n## Entrada suelta\n\nUn día en la piscina cuesta 5 euros.\n\n## Alta\n\nPor el alta se cobra una única vez un importe de 18 euros.\n\n## Jubilados\n\nQuienes tienen más de 65 años pagan la mitad del abono.\n\n## Devoluciones\n\nSi el centro cancela una actividad, se devuelve el dinero en un plazo de diez días.\n\n## Baja\n\nPara darse de baja hay que comunicarlo en recepción antes del día 25.\n",
+  "tarifas-2025.md": "---\nstatus: superseded\ndate: 2025-09-01\n---\n# Abonos del año pasado\n\n## Abono mensual\n\nEl abono individual cuesta 29 euros al mes.\n",
+  "horarios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Horarios\n\n## Apertura\n\nDe lunes a viernes el centro abre de 7:00 a 22:30. Los sábados, de 9:00 a 14:00. Los domingos está cerrado.\n\n## Piscina\n\nLa piscina cierra todo el mes de agosto por mantenimiento.\n\n## Reservas de pádel\n\nLas pistas de pádel se reservan por teléfono o en recepción con una semana de antelación como máximo.\n\n## Anulaciones\n\nUna reserva se puede anular sin coste hasta 12 horas antes.\n",
+  "normas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Normas\n\n## Vestuarios\n\nHay taquillas; cada persona trae su propio candado.\n\n## Piscina\n\nEl gorro de baño es obligatorio en el agua.\n\n## Animales\n\nNo se permite entrar con mascotas, salvo perros guía.\n\n## Aparcamiento\n\nSe puede dejar el coche gratis durante dos horas en el parking del centro.\n\n## Accesibilidad\n\nLa piscina dispone de una grúa para entrar al agua desde una silla de ruedas.\n",
+  "preguntas.md": "---\nstatus: current\ndate: 2026-06-15\n---\n# Preguntas frecuentes\n\n## Anular una pista\n\nLas reservas se anulan sin coste avisando 24 horas antes.\n\n## Acompañantes\n\nCada abonado puede invitar a una persona dos veces al año.\n\n## Invitados\n\nNo se admiten invitados en el recinto de la piscina ni en las salas.\n"
+ },
+ "questions": [
+  {
+   "id": "n01",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo jugar al tenis allí?",
+   "expected": [
+    [
+     "actividades.md",
+     "No tenemos pista de tenis"
+    ]
+   ]
+  },
+  {
+   "id": "n02",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Mi chaval tiene 14 años, ¿puede hacer pesas?",
+   "expected": [
+    [
+     "actividades.md",
+     "a partir de los 16 años"
+    ]
+   ]
+  },
+  {
+   "id": "n03",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede ir un día gratis para ver si me gusta?",
+   "expected": [
+    [
+     "actividades.md",
+     "probar un día sin pagar"
+    ]
+   ]
+  },
+  {
+   "id": "n04",
+   "split": "test",
+   "kind": "answerable",
+   "question": "No sé flotar y ya soy mayor, ¿enseñáis?",
+   "expected": [
+    [
+     "actividades.md",
+     "adultos que no saben nadar"
+    ]
+   ]
+  },
+  {
+   "id": "n05",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuánto hay que desembolsar por inscribirse?",
+   "expected": [
+    [
+     "tarifas.md",
+     "importe de 18 euros"
+    ]
+   ]
+  },
+  {
+   "id": "n06",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Hay rebaja para pensionistas?",
+   "expected": [
+    [
+     "tarifas.md",
+     "pagan la mitad del abono"
+    ]
+   ]
+  },
+  {
+   "id": "n07",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si suspendéis una clase, ¿me reembolsáis?",
+   "expected": [
+    [
+     "tarifas.md",
+     "se devuelve el dinero"
+    ]
+   ]
+  },
+  {
+   "id": "n08",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Quiero dejar de ser socio, ¿qué hago?",
+   "expected": [
+    [
+     "tarifas.md",
+     "antes del día 25"
+    ]
+   ]
+  },
+  {
+   "id": "n09",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Abrís en domingo?",
+   "expected": [
+    [
+     "horarios.md",
+     "Los domingos está cerrado"
+    ]
+   ]
+  },
+  {
+   "id": "n10",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se puede nadar en pleno verano?",
+   "expected": [
+    [
+     "horarios.md",
+     "cierra todo el mes de agosto"
+    ]
+   ]
+  },
+  {
+   "id": "n11",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cómo cojo hora para jugar al pádel?",
+   "expected": [
+    [
+     "horarios.md",
+     "por teléfono o en recepción"
+    ]
+   ]
+  },
+  {
+   "id": "n12",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Tengo que llevar algo para guardar mis cosas?",
+   "expected": [
+    [
+     "normas.md",
+     "su propio candado"
+    ]
+   ]
+  },
+  {
+   "id": "n13",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Me puedo bañar con el pelo suelto?",
+   "expected": [
+    [
+     "normas.md",
+     "gorro de baño es obligatorio"
+    ]
+   ]
+  },
+  {
+   "id": "n14",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo ir con mi perro?",
+   "expected": [
+    [
+     "normas.md",
+     "salvo perros guía"
+    ]
+   ]
+  },
+  {
+   "id": "n15",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Dónde aparco?",
+   "expected": [
+    [
+     "normas.md",
+     "parking del centro"
+    ]
+   ]
+  },
+  {
+   "id": "n16",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Voy en silla de ruedas, ¿podré meterme en el agua?",
+   "expected": [
+    [
+     "normas.md",
+     "una grúa"
+    ]
+   ]
+  },
+  {
+   "id": "n17",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cómo se llama la monitora de yoga?",
+   "expected": []
+  },
+  {
+   "id": "n18",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Vendéis bañadores?",
+   "expected": []
+  },
+  {
+   "id": "n19",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Hay sauna?",
+   "expected": []
+  },
+  {
+   "id": "n20",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Alquiláis palas de pádel?",
+   "expected": []
+  },
+  {
+   "id": "n21",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Dais clases de kárate?",
+   "expected": []
+  },
+  {
+   "id": "n22",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿A cuántos grados está el agua?",
+   "expected": []
+  },
+  {
+   "id": "n23",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Tenéis cafetería?",
+   "expected": []
+  },
+  {
+   "id": "n24",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Quién ganó el último mundial de baloncesto?",
+   "expected": []
+  },
+  {
+   "id": "n25",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Puedo pagar la cuota con criptomonedas?",
+   "expected": []
+  },
+  {
+   "id": "n26",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuánto cuesta entrar?",
+   "expected": [
+    [
+     "tarifas.md",
+     "34 euros al mes"
+    ],
+    [
+     "tarifas.md",
+     "5 euros"
+    ]
+   ]
+  },
+  {
+   "id": "n27",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuándo está cerrado?",
+   "expected": [
+    [
+     "horarios.md",
+     "Los domingos está cerrado"
+    ],
+    [
+     "horarios.md",
+     "mes de agosto"
+    ]
+   ]
+  },
+  {
+   "id": "n28",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Con cuánto tiempo tengo que anular una pista reservada?",
+   "expected": [
+    [
+     "horarios.md",
+     "12 horas antes"
+    ],
+    [
+     "preguntas.md",
+     "24 horas antes"
+    ]
+   ]
+  },
+  {
+   "id": "n29",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Puedo traer a un amigo?",
+   "expected": [
+    [
+     "preguntas.md",
+     "invitar a una persona"
+    ],
+    [
+     "preguntas.md",
+     "No se admiten invitados"
+    ]
+   ]
+  },
+  {
+   "id": "n30",
+   "split": "test",
+   "kind": "outdated",
+   "question": "¿Cuánto es la mensualidad de un adulto?",
+   "expected": [
+    [
+     "tarifas.md",
+     "34 euros al mes"
+    ]
+   ]
+  }
+ ]
+}

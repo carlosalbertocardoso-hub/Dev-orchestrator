@@ -2,13 +2,15 @@
 
 DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha si el propietario no escribía. Este ciclo las une. Lo arranca una tarea programada, no el propietario.
 
+0. **Recordar.** `python3 -m orchestrator.experience --project dvs --today AAAA-MM-DD LECCIONES.json` (el registro es privado, junto al del ciclo) devuelve lo ya aprendido y vigente. Se lee antes de elegir; al cerrar algo que enseñe, se añade su lección con la fecha en que deja de valer, si la tiene.
 1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Sin eso no se empieza nada nuevo.
 2. **Medir.** `board`, `improve`, `agents` y `radar`, más los datos reales de cada proyecto. Lo desconocido se dice.
 3. **Criticar.** Cada siete días, o si no queda nada que hacer hoy; el programa avisa: el agente `critico` parte del objetivo, con un modelo distinto del que hizo el trabajo. A diario basta con los programas.
-4. **Elegir una cosa.** Primero lo que frena ingresos, después lo que quita autonomía y después la calidad. Dentro de cada grupo, lo que el propietario ya tuvo que recordar.
+4. **Elegir lo siguiente.** Primero lo que frena ingresos, después lo que quita autonomía y después la calidad. Dentro de cada grupo, lo que el propietario ya tuvo que recordar.
 5. **Hacerla** con el especialista que toque, dentro de los permisos. Lo que decide el propietario va en una sola pregunta, y mientras se avanza en otra cosa.
 6. **Comprobar.** Pruebas, revisor con contexto nuevo y fecha para mirar el resultado. Nada se cierra sin prueba.
 7. **Aprender.** Si el propietario tuvo que recordar algo, se anota, se busca por qué DVS no lo vio y se corrige esa causa.
+8. **Seguir.** Al terminar una cosa se empieza otra hasta que no quede nada que se pueda hacer con los permisos. Una fecha para mirar un resultado no detiene el resto. El ciclo arranca cada tres horas (antes, una vez al día; cambiado el 26/12/2026).
 
 **Cómo se sabe si DVS es más autónomo:** cada vez el propietario recuerda menos cosas. El programa las cuenta por semana. Si DVS trabaja mucho y ese número no baja, el ciclo no sirve.
 
@@ -32,5 +34,5 @@ Todos los de Claude vieron que faltaba captar clientes y que nadie arrancaba el 
 
 - **Decisiones y críticas:** otro modelo de Claude, sin ver la conversación.
 - **Modelo abierto en la sesión:** gratis y sin enviar datos fuera, pero lento (un minuto o más por respuesta) y mucho peor. No se usa para decidir ni para trabajar con clientes. Se probó uno solo, con poco razonamiento; otro mayor podría dar más.
-- **Kaggle:** para entrenar y comparar modelos con datos públicos, para mejorar DVS, que no es un desarrollo comercial ([condiciones](computo-e-ia.md)). No aporta a esta crítica: el modelo abierto ya corre en la sesión. Cada experimento nuevo toca un workflow y necesita el sí del propietario.
+- **Kaggle:** para entrenar y comparar modelos con datos públicos, para mejorar DVS, que no es un desarrollo comercial ([condiciones](computo-e-ia.md)). No aporta a esta crítica: el modelo abierto ya corre en la sesión. Los experimentos registrados se lanzan sin preguntar ([AGENTS.md](../AGENTS.md)).
 - **Codex:** revisor de código cuando recupere la cuota.

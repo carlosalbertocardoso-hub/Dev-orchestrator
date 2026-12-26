@@ -56,7 +56,9 @@ def _tests(runs):
         return "fail"
     ours = [r for r in runs if r["name"] == CI and r["app"] == "github-actions"]
     done = ours and all(r["conclusion"] == "success" for r in ours)
-    return "pass" if done and all(r["status"] == "completed" for r in runs) else "unknown"
+    # Any other job that was cancelled or left unfinished keeps the question open too.
+    ended = all(r["status"] == "completed" and r["conclusion"] in ("success", "neutral", "skipped") for r in runs)
+    return "pass" if done and ended else "unknown"
 
 
 def _secrets(files):

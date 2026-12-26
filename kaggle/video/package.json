@@ -1,0 +1,11 @@
+{
+ "name": "dvs-video",
+ "private": true,
+ "description": "Invented example video rendered by kaggle/run_video.py",
+ "dependencies": {
+  "@remotion/cli": "4.0.551",
+  "react": "19.2.3",
+  "react-dom": "19.2.3",
+  "remotion": "4.0.551"
+ }
+}

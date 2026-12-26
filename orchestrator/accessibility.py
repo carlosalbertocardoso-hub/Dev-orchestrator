@@ -215,7 +215,8 @@ def _focus(page, found):
     """Press Tab as a person would: every control must be reached, look different and let go."""
     total = page.evaluate(_BEFORE)
     stops = 0
-    for _ in range(min(total, MAX_STOPS) + 5):
+    # Not `total`: a menu may open under the focus and add stops that nobody saw at the start.
+    for _ in range(MAX_STOPS + 5):
         for kind in ("rawKeyDown", "keyUp"):
             page.send("Input.dispatchKeyEvent", {"type": kind, "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9})
         stop = page.evaluate(_STOP)
@@ -231,7 +232,7 @@ def _focus(page, found):
     if stops > MAX_STOPS:
         found.add("a11y.focus", "unknown", "too many controls")
     for missed in page.evaluate(_MISSED):
-        found.add("a11y.focus", "unknown" if missed["planned"] or total > MAX_STOPS else "fail",
+        found.add("a11y.focus", "unknown" if missed["planned"] or stops > MAX_STOPS else "fail",
                   missed["where"] + " not reached")
 
 

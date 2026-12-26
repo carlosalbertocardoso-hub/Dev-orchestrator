@@ -163,6 +163,13 @@ class QualityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             quality._web({}, "/index.html", None)
 
+    def test_what_the_copy_lacks_is_said(self):
+        text = self.run_main(self.landing(without=["b.test", "a.test"]), "--markdown")[1]
+        self.assertIn("Copia sin lo que carga de a.test, b.test: su efecto no está medido", text)
+        for bad in ("a.test", ["https://a.test"], ["a test"], [1], [""]):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.run_main(self.landing(without=bad))[0], 2)
+
     def test_readable_report(self):
         text = self.run_main(self.landing(project="a|b<script>"), "--markdown", browsers=web(**{"a11y.focus": "fail"}))[1]
         rows = [line for line in text.splitlines() if line.startswith("| `")]

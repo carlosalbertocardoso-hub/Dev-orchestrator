@@ -9,13 +9,14 @@ TARGET.json, with paths relative to it; only `project` and `profile` are compuls
      "address": "https://example.test/", "responses": "responses.json", "private": ["/gracias.html"],
      "form": {"fields": {"#email": "ana@example.test", "#terms": true}, "submit": "#send",
               "success": "#thanks", "event": "generate_lead"},
-     "headers": "headers.json", "code": "pr-quality.json",
+     "headers": "headers.json", "without": ["www.googletagmanager.com"], "code": "pr-quality.json",
      "human": {"privacy.notice": {"status": "pass", "by": "Name", "date": "2026-12-24"}}}
 
 `address` is where the site will be public and turns on the SEO checks; it is never visited. `responses`
 holds saved answers, {"https://example.test/": {"status": 200, "headers": {}}}, and `private` the pages that
 must stay out of Google. `form` is filled in with those invented values; inside it, `consent` can name the
-button that accepts cookies. `code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
+button that accepts cookies. `without` names the outside hosts whose scripts the copy of a public page lacks,
+such as a visit counter: the page is judged without them, and the report says so. `code` is the saved output of `orchestrator.pr_quality`. Whatever the profile demands and nobody
 checked is `unknown`, so it never passes in silence. A failure is never offset by anything else.
 Exit code: 0 pass, 1 fail, 3 unknown, 2 refused.
 """
@@ -23,6 +24,7 @@ Exit code: 0 pass, 1 fail, 3 unknown, 2 refused.
 import argparse
 import datetime
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -45,7 +47,7 @@ PROFILES = {
 HUMAN = ("a11y.keyboard", "ux.task", "brand.identity", "content.sources", "content.professional_review",
          "privacy.notice", "privacy.consent", "sec.auth", "ops.backups", "ops.errors")
 _KEYS = {"project", "profile", "task", "source", "site", "page", "max_bytes", "address", "responses", "private", "form",
-         "headers", "code", "human"}
+         "headers", "without", "code", "human"}
 
 
 def _no_repeats(pairs):
@@ -66,11 +68,11 @@ def _text(value):
 def validate(target):
     if type(target) is not dict or not {"project", "profile"} <= set(target) <= _KEYS:
         raise ValueError("target_keys")
-    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human", "private", "form"} if k in target):
+    if not all(_text(target[k]) for k in _KEYS - {"max_bytes", "human", "private", "form", "without"} if k in target):
         raise ValueError("target_texts")
     if target["profile"] not in PROFILES:
         raise ValueError("unknown_profile")
-    if "site" not in target and {"page", "max_bytes", "address", "form"} & set(target):
+    if "site" not in target and {"page", "max_bytes", "address", "form", "without"} & set(target):
         raise ValueError("page_without_site")
     if "address" in target:
         seo.address(target["address"])
@@ -79,6 +81,10 @@ def validate(target):
     private = target.get("private", [])
     if type(private) is not list or not all(map(_text, private)):
         raise ValueError("private")
+    without = target.get("without", [])
+    if type(without) is not list or not all(type(h) is str and re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*", h)
+                                            for h in without):
+        raise ValueError("without")
     size = target.get("max_bytes")
     if "max_bytes" in target and (type(size) is not int or size <= 0):
         raise ValueError("max_bytes")
@@ -114,12 +120,12 @@ def _responses(data):
     return data
 
 
-def _web(site, page, max_bytes, search=None, form=None):
+def _web(site, page, max_bytes, search=None, form=None, without=()):
     """Every browser evaluator over one browser; `search` holds the arguments of the SEO checks."""
     if page not in site:
         raise ValueError("page_not_in_site")
     try:
-        with browser.Browser(site) as chrome:
+        with browser.Browser(site, without=without) as chrome:
             return (accessibility.examine(chrome, page), page_speed.measure(chrome, page, max_bytes),
                     *([seo.examine(chrome, *search)] if search else []),
                     *([conversion.examine(chrome, page, form)] if form else []))
@@ -147,11 +153,14 @@ def gather(target, folder):
         if "address" in target:
             responses = _responses(_json(folder / target["responses"])) if "responses" in target else None
             search = (seo.address(target["address"]), responses, target.get("private", []))
-        a11y, speed, *rest = _web(site, page, target.get("max_bytes"), search, target.get("form"))
+        a11y, speed, *rest = _web(site, page, target.get("max_bytes"), search, target.get("form"),
+                                  target.get("without", ()))
         for result in (a11y, speed, *rest):
             checks += result["checks"]
             extra["details"].update(result["details"])
         extra["speed"] = {"loads": speed["loads"], "conditions": speed["conditions"]}
+    if target.get("without"):
+        extra["without"] = sorted(target["without"])
     if target.get("human"):
         checks += [{"id": i, "required": False, "status": e["status"]} for i, e in target["human"].items()]
         extra["human"] = {i: {"by": e["by"], "date": e["date"]} for i, e in target["human"].items()}
@@ -195,6 +204,8 @@ def markdown(report):
         if i in report.get("human", {}):
             note = f"declarado por {report['human'][i]['by']}, {report['human'][i]['date']}"
         lines.append(f"| `{i}` | {_WORDS[check['status']]} | {'sí' if check['required'] else 'aviso'} | {plain(note)} |")
+    if report.get("without"):
+        lines += ["", f"Copia sin lo que carga de {plain(', '.join(report['without']))}: su efecto no está medido."]
     if "speed" in report:
         lines += ["", "Velocidad medida en laboratorio, no con visitantes reales."]
     if any(c["id"].startswith("a11y.") and c["status"] != "unknown" for c in report["checks"]):

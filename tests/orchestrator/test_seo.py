@@ -45,6 +45,14 @@ class JudgeTest(unittest.TestCase):
         bare = ROOT.rstrip("/")
         self.expect({}, first=page(canonical=[bare]), files={"/sitemap.xml": sitemap(bare, ROOT + "dos.html")})
 
+    def test_an_address_without_html_is_the_one_that_answered(self):
+        pages = {"/index.html": page(links=["/dos"]), "/dos/index.html": second(canonical=[ROOT + "dos"], links=["/"])}
+        files = {**dict.fromkeys(pages, b""), "/sitemap.xml": sitemap(ROOT, ROOT + "dos")}
+        for name, expected in (("dos", set()), ("dos/", {"seo.canonical", "seo.links", "seo.sitemap"})):
+            answers = {url: {"status": 200, "headers": {}} for url in (ROOT, ROOT + name)}
+            result = seo.judge(pages, files, ROOT, answers)
+            self.assertEqual({c["id"] for c in result["checks"] if c["status"] != "pass"}, expected, result["details"])
+
     def test_one_problem_at_a_time(self):
         hidden = {"seo.indexable": "fail", "seo.sitemap": "fail"}
         cases = [

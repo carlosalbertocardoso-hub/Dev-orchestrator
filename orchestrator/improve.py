@@ -28,7 +28,7 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
-from . import board, duplicates, failures, knowledge_eval, ledger, ledger_experience, loop, pr_quality
+from . import board, duplicates, failures, knowledge_eval, ledger, ledger_experience, loop, pr_quality, queue_times
 from .data_contract import has_personal_data, is_slug, is_text, parse_date, parse_moment, read_json, require
 from .redaction import has_secret
 
@@ -222,6 +222,10 @@ def pieces(root=board.ROOT):
                 pending |= _imports(ast.parse(content), names)
             else:
                 pending |= set(re.findall(r"`(\w+)`", content)) & names
+                # A workflow also starts what its scripts use: kaggle/run_experiment.py lives outside the package.
+                for script in re.findall(r"\bkaggle/\w+\.py\b", content) if path.suffix == ".yml" else ():
+                    if Path(root, script).is_file():
+                        pending |= _imports(ast.parse(Path(root, script).read_text(encoding="utf-8")), names)
     started = set()
     while pending:
         name = pending.pop()
@@ -232,6 +236,21 @@ def pieces(root=board.ROOT):
 
 
 # --- the measure ------------------------------------------------------------
+
+def waits(data, days=7):
+    """How long the tasks queued in the last days waited for their result; one that cannot run is not waiting."""
+    since = data["now"] - datetime.timedelta(days=days)
+    rows = []
+    for name, task in data["tasks"].items():
+        result = data["results"].get(name)
+        if task["queued_at"] < since or (result is None and task["problem"] is not None):
+            continue
+        # A result stored before its task was a rewrite of the queue: it says nothing about the wait.
+        if result is None or result["stored_at"] >= task["queued_at"]:
+            rows.append({"queued_at": board.stamp(task["queued_at"]),
+                         "finished_at": board.stamp(result["stored_at"]) if result else None})
+    return {"days": days, **queue_times.measure(rows)}
+
 
 def delivered(clone, pull, receipt):
     """Whether what was merged is, byte by byte, what the executor verified; None if it cannot be told."""
@@ -355,6 +374,7 @@ def cycle(data, register, search, clone=board.ROOT):
     watched = [watch(c, runs) for c in register["changes"] if c["status"] == "adopted"]
     noted = ledger_experience.summarize_ledger(data["records"])
     return {"at": board.stamp(data["now"]), **measured, "watched": watched, "pieces": pieces(clone),
+            "waits": waits(data),
             "noted": {key: noted[key] for key in ("total", "passed", "failed", "turns_total")},
             "changes": [{"id": c["plan"]["id"], "area": c["plan"]["area"], "status": c["status"],
                          "verdict": verdict(c)} for c in register["changes"]],
@@ -363,7 +383,11 @@ def cycle(data, register, search, clone=board.ROOT):
 
 def text(report):
     """The same report for the owner, short and without codes."""
-    areas, search = report["areas"], report["areas"]["search"]
+    areas, search, wait = report["areas"], report["areas"]["search"], report["waits"]
+    alone = report["pieces"]["not_started"]
+
+    def hours(minutes):
+        return "desconocida" if minutes is None else f"{minutes:.0f} min" if minutes < 90 else f"{minutes / 60:.1f} h".replace(".", ",")
 
     def share(area):
         return f"{areas[area]['failures']} fallos en {areas[area]['of']} ejecuciones"
@@ -380,8 +404,11 @@ def text(report):
              f"- {AREAS['search']}: {search['right']} de {search['questions']} preguntas, "
              f"{search['false_answers']} respuestas falsas",
              f"- {AREAS['tests']}: desconocido, nada lo mide de forma automática",
-             f"- Piezas: {len(report['pieces']['not_started'])} de {report['pieces']['modules']} módulos sin nada que "
-             f"los arranque; {report['pieces']['repeated_functions']} funciones repetidas",
+             f"- Espera de la cola, últimos {wait['days']} días: mediana {hours(wait['median_minutes'])}, la mayor "
+             f"{hours(wait['longest_minutes'])}, {wait['finished']} terminados y {wait['pending']} esperando",
+             f"- Piezas: {len(alone)} de {report['pieces']['modules']} módulos sin nada que los arranque"
+             + (f" ({', '.join(alone)})" if alone else "")
+             + f"; {report['pieces']['repeated_functions']} funciones repetidas",
              f"- Encargos anotados en el registro: {report['noted']['passed']} de {report['noted']['total']} bien", ""]
     names = {"planned": "en prueba", "adopted": "en uso", "rejected": "descartado", "inconclusive": "no concluyente",
              "rolled_back": "deshecho"}

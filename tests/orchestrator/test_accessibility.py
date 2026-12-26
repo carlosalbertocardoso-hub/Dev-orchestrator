@@ -7,6 +7,7 @@ import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 from unittest import mock
 
@@ -178,6 +179,35 @@ class BrowserTest(unittest.TestCase):
         with browser.Browser(site, timeout=2) as chrome:
             result = a11y.examine(chrome, "/index.html")
         self.assertEqual({c["status"] for c in result["checks"]}, {"unknown"})
+
+    def test_a_menu_that_opens_under_the_focus_does_not_hide_the_rest(self):
+        items = "".join(f"<a href='#{n}'>Uno {n}</a> " for n in range(8))
+        menu = ("<style>.m a{display:none}.m:focus-within a{display:inline-block}a{color:#000}</style>"
+                f"<div class=m><button>Abrir</button>{items}</div><a href='#x'>Fin</a>")
+        with browser.Browser({"/index.html": html(menu).encode()}) as chrome:
+            result = a11y.examine(chrome, "/index.html")
+        self.assertEqual({c["id"]: c["status"] for c in result["checks"]}["a11y.focus"], "pass", result["details"])
+
+    def test_what_a_real_page_brings(self):
+        """A counter from outside, an answer saved with its query, one left half read and a page without its .html."""
+        body = ("<img src='/i?u=%2Fa.svg&w=1' alt=x><script src='https://count.example.test/c.js'></script>"
+                "<script>fetch('/slow').then(r => { const read = r.body.getReader(); read.read(); });</script>")
+        name = sha256(b"?u=%2Fa.svg&w=1").hexdigest()[:32]
+        site = {"/uno/index.html": html(body).encode(), f"/i?{name}": PIXEL, "/slow": b"x" * 5_000_000}
+        with browser.Browser(site, without=["count.example.test"]) as chrome:
+            view = chrome.open("/uno/index.html", browser.MOBILE)
+            self.assertEqual(view.incomplete(), 0, view.http())
+            self.assertEqual(view.evaluate("fetch('/uno').then(r => r.status + ' ' + r.headers.get('content-type'))"),
+                             "200 text/html; charset=utf-8")
+        with browser.Browser(site) as chrome:
+            self.assertEqual(chrome.open("/uno/index.html", browser.MOBILE).incomplete(), 1)
+
+    def test_what_changes_the_page_is_never_excused(self):
+        for lacks in ("<link rel=stylesheet href='https://cdn.example.test/s.css'>", "<script src='/gone.js'></script>",
+                      "<img src='https://cdn.example.test/a.png' alt=x>"):
+            with self.subTest(lacks=lacks), browser.Browser({"/index.html": html(lacks).encode()},
+                                                            without=["cdn.example.test", "127.0.0.1"]) as chrome:
+                self.assertEqual(chrome.open("/index.html", browser.MOBILE).incomplete(), 1)
 
     def test_a_slow_start_is_not_the_page_s_fault(self):
         with tempfile.TemporaryDirectory() as folder:

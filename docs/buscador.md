@@ -137,7 +137,18 @@ Con baterías ya usadas, a la primera: 24, 25 y 25 de 30, sin inventar nada. Las
 
 Falla: no vio las dos contradicciones (devuelve solo uno de los dos párrafos) y calló en una pregunta con respuesta.
 
-Límites de la medida: documentos inventados y cortos (unos 20 pasajes), preguntas escritas por la misma sesión que hizo el buscador y no se ha probado con documentos grandes. Cada pregunta tarda unos 15 segundos en esta máquina, sin tarjeta gráfica.
+Límites de la primera medida: documentos inventados y cortos (unos 20 pasajes), preguntas escritas por la misma sesión que hizo el buscador y no se ha probado con documentos grandes. Cada pregunta tarda unos 15 segundos en esta máquina, sin tarjeta gráfica.
+
+## Con documentos grandes (26/12/2026, guías de DVS)
+
+27 guías, 672 pasajes. Leer todos con el primer modelo era demasiado lento, así que a partir de 30 pasajes las palabras eligen los 30 candidatos. Listón escrito antes de medir, con 20 preguntas nuevas (15 con respuesta y 5 sin ella): al menos 14 bien, como mucho 1 inventada y 4 más que buscando por palabras.
+
+| Forma | Bien | Inventadas |
+|---|---:|---:|
+| Palabras | 6 de 20 | 0 |
+| Dos pasos con preselección | **15 de 20** | 0 |
+
+En contra: pasa por uno. Tres de los quince aciertos son un párrafo distinto del previsto que también contesta, a juicio de la misma sesión; contando solo el previsto serían 12. Calla o falla en una de cada tres preguntas con respuesta. Tarda unos 35 segundos por pregunta. Otro modelo, viendo solo pregunta y párrafo, dio por buenos esos tres; de otros tres que se habían dado por malos también aceptó uno que no contesta, así que tiende algo al sí. Las preguntas y las respuestas obtenidas se guardan fuera del repositorio.
 
 ### Cómo se usa
 

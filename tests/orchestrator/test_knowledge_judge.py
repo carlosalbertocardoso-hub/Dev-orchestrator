@@ -27,6 +27,22 @@ class KnowledgeJudgeTest(unittest.TestCase):
         report, _ = evaluate(battery, search=knowledge_judge.searcher(score, judge))
         self.assertEqual((report["right"], report["false_answers"]), (30, 0))
 
+    def test_a_large_folder_is_narrowed_by_words_and_passages_come_back_whole(self):
+        long = "La fianza se devuelve en un mes. " + "Más detalle. " * 200
+        documents = {"a.md": "\n\n".join([f"Pasaje número {n} sobre el horario." for n in range(40)] + [long])}
+        read = []
+
+        def score(question, texts):
+            read[:] = texts
+            return [1.0 if "fianza" in text else 0.0 for text in texts]
+
+        found = knowledge_judge.searcher(score, lambda question, passages: [1])(
+            "¿Cuándo devuelven la fianza del horario?", documents)
+        self.assertEqual(len(read), knowledge_judge.PRESELECT)
+        self.assertLessEqual(max(map(len, read)), knowledge_judge.LONGEST)
+        self.assertEqual(found[0]["text"], long.strip())
+        self.assertEqual(knowledge_judge.searcher(score, None)("¿Hipoteca?", documents), [])
+
     def test_an_answer_of_the_wrong_shape_is_refused(self):
         self.assertEqual(knowledge_judge.read_choice('{"responden": [2, 2, 1]}', 3), [2, 1])
         for text in ('{"responden": [4]}', '{"responden": [true]}', '{"otra": []}', "no"):

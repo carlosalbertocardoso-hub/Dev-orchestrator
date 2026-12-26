@@ -379,6 +379,54 @@
     "reason": "Probado el 24/12: 17 aciertos de 30 y se pedían 20. Volver cuando haya preguntas reales nuevas.",
     "again": "2027-03-25"
    }
+  },
+  {
+   "id": "search-own-guides",
+   "need": "measure:search",
+   "title": "Preguntar a las guías propias y que conteste",
+   "what": "El buscador en dos pasos sobre documentos grandes, con las palabras eligiendo antes 30 candidatos.",
+   "moves": "time",
+   "benefit": "Una sesión encuentra lo que ya está decidido sin leer 27 guías ni preguntar al propietario.",
+   "evidence": [
+    {
+     "source": "Prueba propia, 20 preguntas nuevas sobre 27 guías",
+     "date": "2026-12-26",
+     "kind": "own_real",
+     "paid": false,
+     "claim": "15 de 20 y ninguna inventada, frente a 6 por palabras; se pedían 14."
+    }
+   ],
+   "counterevidence": [
+    "Pasa por uno; contando solo el párrafo previsto serían 12. Preguntas y juicio de la misma sesión. Unos 35 segundos por pregunta."
+   ],
+   "terms": {
+    "commercial": "not_needed",
+    "url": null,
+    "read_at": null
+   },
+   "data": {
+    "what": "Guías internas, leídas solo en la máquina.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 2,
+   "effort": 1,
+   "risk": "Fiarse de un silencio: falla una de cada tres preguntas con respuesta.",
+   "exit": "Volver a buscar por palabras.",
+   "test": {
+    "what": "20 preguntas nuevas, 5 sin respuesta.",
+    "pass": "14 de 20, como mucho 1 inventada y 4 más que por palabras.",
+    "days": 1,
+    "cost_eur": 0
+   },
+   "created_at": "2026-12-26",
+   "status": "adopted",
+   "decision": {
+    "at": "2026-12-26",
+    "reason": "15 de 20 sin inventar; cumple la regla escrita antes",
+    "again": null
+   }
   }
  ]
 }

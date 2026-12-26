@@ -16,6 +16,7 @@ A failure provoked for a test is counted apart and never as a result of the syst
 """
 
 import argparse
+import ast
 import datetime
 import json
 import math
@@ -27,7 +28,7 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
-from . import board, failures, knowledge_eval, ledger, loop, pr_quality
+from . import board, duplicates, failures, knowledge_eval, ledger, ledger_experience, loop, pr_quality
 from .data_contract import has_personal_data, is_slug, is_text, parse_date, parse_moment, read_json, require
 from .redaction import has_secret
 
@@ -188,6 +189,48 @@ def rollback(register, name, reason):
     return check(register)
 
 
+# --- the pieces -------------------------------------------------------------
+
+# What starts a module without the owner asking: GitHub, the executor, the cycle or an agent.
+STARTERS = (".github/workflows/*.yml", ".github/pilot/*.py", ".claude/agents/*.md", "AGENTS.md", "docs/ciclo.md")
+
+
+def _imports(tree, names):
+    """The modules of this package that a module uses, also when the import is inside a function."""
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            source = (node.module or "").removeprefix("orchestrator").lstrip(".")
+            if node.level or (node.module or "").split(".")[0] == "orchestrator":
+                found |= {source.split(".")[0]} if source else {alias.name for alias in node.names}
+        elif isinstance(node, ast.Import):
+            found |= {alias.name.split(".")[1] for alias in node.names if alias.name.startswith("orchestrator.")}
+    return found & names
+
+
+def pieces(root=board.ROOT):
+    """Modules that nothing starts, and functions written more than once. It reads the text: it does not prove use."""
+    sources = {path.stem: path.read_text(encoding="utf-8") for path in Path(root, "orchestrator").glob("*.py")
+               if not path.stem.startswith("__")}
+    names = set(sources)
+    pending = set()
+    for pattern in STARTERS:
+        for path in Path(root).glob(pattern):
+            content = path.read_text(encoding="utf-8")
+            pending |= set(re.findall(r"\borchestrator[./](\w+)", content)) & names
+            if path.suffix == ".py":
+                pending |= _imports(ast.parse(content), names)
+            else:
+                pending |= set(re.findall(r"`(\w+)`", content)) & names
+    started = set()
+    while pending:
+        name = pending.pop()
+        started.add(name)
+        pending |= _imports(ast.parse(sources[name]), names) - started
+    return {"modules": len(names), "not_started": sorted(names - started),
+            "repeated_functions": duplicates.find(sources)["repeated_functions"]}
+
+
 # --- the measure ------------------------------------------------------------
 
 def delivered(clone, pull, receipt):
@@ -310,7 +353,9 @@ def cycle(data, register, search, clone=board.ROOT):
     runs = runs_of(data, register, clone)
     measured = measure(runs, search)
     watched = [watch(c, runs) for c in register["changes"] if c["status"] == "adopted"]
-    return {"at": board.stamp(data["now"]), **measured, "watched": watched,
+    noted = ledger_experience.summarize_ledger(data["records"])
+    return {"at": board.stamp(data["now"]), **measured, "watched": watched, "pieces": pieces(clone),
+            "noted": {key: noted[key] for key in ("total", "passed", "failed", "turns_total")},
             "changes": [{"id": c["plan"]["id"], "area": c["plan"]["area"], "status": c["status"],
                          "verdict": verdict(c)} for c in register["changes"]],
             "next": next_step(measured, register, watched), "unknown": data["unknown"]}
@@ -334,7 +379,10 @@ def text(report):
              if len(areas["model"]["models"]) == 1 else f"- {AREAS['model']}: {len(areas['model']['models'])} modelos",
              f"- {AREAS['search']}: {search['right']} de {search['questions']} preguntas, "
              f"{search['false_answers']} respuestas falsas",
-             f"- {AREAS['tests']}: desconocido, nada lo mide de forma automática", ""]
+             f"- {AREAS['tests']}: desconocido, nada lo mide de forma automática",
+             f"- Piezas: {len(report['pieces']['not_started'])} de {report['pieces']['modules']} módulos sin nada que "
+             f"los arranque; {report['pieces']['repeated_functions']} funciones repetidas",
+             f"- Encargos anotados en el registro: {report['noted']['passed']} de {report['noted']['total']} bien", ""]
     names = {"planned": "en prueba", "adopted": "en uso", "rejected": "descartado", "inconclusive": "no concluyente",
              "rolled_back": "deshecho"}
     lines += [f"Cambio {c['id']} ({AREAS[c['area']]}): {names[c['status']]}"

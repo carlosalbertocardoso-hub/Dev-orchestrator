@@ -1,13 +1,17 @@
 """Billed GitHub Actions minutes of finished jobs, by name and in total.
 
     python3 -m orchestrator.actions_minutes jobs.json
+    python3 -m orchestrator.actions_minutes --since 2026-12-25    # asks GitHub for the jobs of this repository
+
+What the private executor spends is in another repository and is not counted here.
 """
 
 import json
+import subprocess
 import sys
 from fractions import Fraction
 
-from .data_contract import read_json
+from .data_contract import parse_date, read_json
 
 FIELDS = {"name", "runner", "seconds"}
 WEIGHTS = {"ubuntu-24.04": Fraction(1), "ubuntu-slim": Fraction(1, 3)}
@@ -47,14 +51,40 @@ def count(jobs):
         raise ValueError("seconds are too large") from None
 
 
+def since(day, read=None):
+    """The jobs of the runs created from that day on, in the shape `count` takes."""
+    from . import board, pr_quality  # they need the executor's code, which is not there when only counting
+    read = read or pr_quality.gh
+    parse_date(day, "since")
+    root = f"repos/{pr_quality.REPOSITORY}/actions/runs"
+    jobs = []
+    for run in pr_quality._pages(read, f"{root}?created=>={day}", "workflow_runs"):
+        for job in pr_quality._pages(read, f"{root}/{run['id']}/jobs?filter=all", "jobs"):
+            if job["conclusion"] == "skipped":
+                continue  # it never had a machine
+            seconds = None
+            if job["started_at"] and job["completed_at"]:
+                spent = board.moment(job["completed_at"]) - board.moment(job["started_at"])
+                seconds = max(0, int(spent.total_seconds()))
+            runner = "ubuntu-24.04" if "ubuntu-latest" in job["labels"] else (job["labels"] or [None])[0]
+            jobs.append({"name": job["name"], "runner": runner, "seconds": seconds})
+    return jobs
+
+
 def _figure(value):
     return float(round(value, 2))
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if len(args) == 2 and args[0] == "--since":
+        try:
+            print(json.dumps(count(since(args[1])), sort_keys=True))
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+            return _fail(f"error: {error if type(error) is ValueError else type(error).__name__}")
+        return 0
     if len(args) != 1:
-        return _fail("usage: python3 -m orchestrator.actions_minutes FILE")
+        return _fail("usage: python3 -m orchestrator.actions_minutes FILE | --since AAAA-MM-DD")
     try:
         with open(args[0], encoding="utf-8") as handle:
             text = handle.read()

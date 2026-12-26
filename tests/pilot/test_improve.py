@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from orchestrator import board, failures, hidden_cases, improve
+from orchestrator import actions_minutes, board, failures, hidden_cases, improve
 from test_board import comment, data, pull, result, task  # noqa: F401  (the snapshots of the board)
 
 SHA = "c" * 64
@@ -274,6 +274,45 @@ class Command(unittest.TestCase):
             self.assertEqual(1, json.loads(self.run_main("--json")[1])["tasks"])
         with mock.patch.object(board, "gather", side_effect=ValueError("git_failed: fetch")):
             self.assertEqual((2, ""), self.run_main()[:2])
+
+
+class Pieces(unittest.TestCase):
+    def test_what_nothing_starts_and_what_is_repeated(self):
+        body = "def same(a):\n    b = a\n    c = b\n    return c\n"
+        files = {"orchestrator/__init__.py": "", "orchestrator/used.py": body,
+                 "orchestrator/inside.py": "def f():\n    from . import used\n",
+                 "orchestrator/alone.py": "from . import inside\n" + body,
+                 "orchestrator/named.py": "", "orchestrator/pilot.py": "",
+                 "docs/ciclo.md": "`python3 -m orchestrator.inside X` y `named`", "docs/other.md": "orchestrator.alone",
+                 ".github/pilot/run.py": "from orchestrator import pilot\n"}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, content in files.items():
+                path = Path(folder, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            self.assertEqual({"modules": 5, "not_started": ["alone"], "repeated_functions": 1}, improve.pieces(folder))
+
+    def test_the_cycle_starts_what_it_names(self):
+        waiting = improve.pieces()["not_started"]
+        for name in ("actions_minutes", "business_path", "duplicates", "ledger_experience", "sample_size"):
+            self.assertNotIn(name, waiting)
+
+    def test_jobs_are_asked_to_github(self):
+        def made(labels, end, conclusion="success"):
+            return {"name": "unit", "labels": labels, "conclusion": conclusion,
+                    "started_at": "2026-12-25T10:00:00Z", "completed_at": end}
+        replies = {"runs?created": {"workflow_runs": [{"id": 7}]}, "runs/7/jobs": {"jobs": [
+            made(["ubuntu-latest"], "2026-12-25T10:01:01Z"), made(["ubuntu-slim"], None, None),
+            made([], "2026-12-25T10:00:00Z", "skipped")]}}
+
+        def read(path):
+            return next(reply for key, reply in replies.items() if key in path)
+        jobs = actions_minutes.since("2026-12-25", read)
+        self.assertEqual(jobs, [{"name": "unit", "runner": "ubuntu-24.04", "seconds": 61},
+                                {"name": "unit", "runner": "ubuntu-slim", "seconds": None}])
+        self.assertEqual(actions_minutes.count(jobs)["minutes"], 2.0)
+        with self.assertRaises(ValueError):
+            actions_minutes.since("ayer", read)
 
 
 if __name__ == "__main__":

@@ -10,13 +10,14 @@ Revisa todas las palancas que pueden traer visitas gratuitas a una web, exige un
 python3 -m orchestrator.site_crawl https://www.ejemplo.com/ RASTREO.json
 python3 -m orchestrator.seo_expert --template > JUICIO.json      # lo rellena el experto
 python3 -m orchestrator.seo_expert RASTREO.json --review JUICIO.json --search META.json EXPORTACION \
-    --previous ANTERIOR.json --json INFORME.json
+    --previous ANTERIOR.json --news NOVEDADES.json --json INFORME.json
 ```
 
 Solo el primer archivo es obligatorio. Salida: 0 hecho, 2 rechazado.
 
 ## Reglas
 
+- Regla de oro: las fuentes oficiales de `watch` se leen cada semana. Sin eso, el informe avisa arriba de que sus consejos pueden estar viejos. El programa comprueba las fechas anotadas, no que de verdad se hayan leído.
 - Una palanca que nadie ha mirado sale como «sin comprobar», nunca como buena. Una página que no respondió, también.
 - Un juicio sin decir qué se ha visto se rechaza. Uno por mejorar necesita además una acción.
 - Lo que mide el programa no se puede sustituir por una opinión.

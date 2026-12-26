@@ -1,5 +1,13 @@
 {
  "schema": 1,
+ "watch": [
+  {"name": "Google: estado de las actualizaciones de posiciones", "url": "https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history"},
+  {"name": "Google: cambios en su documentación", "url": "https://developers.google.com/search/updates"},
+  {"name": "Google: blog de Search Central", "url": "https://developers.google.com/search/blog"},
+  {"name": "Bing: blog para webmasters", "url": "https://blogs.bing.com/webmaster"},
+  {"name": "OpenAI: rastreadores de ChatGPT", "url": "https://developers.openai.com/api/docs/bots"},
+  {"name": "Perplexity: rastreadores", "url": "https://docs.perplexity.ai/guides/bots"}
+ ],
  "levers": [
   {"id": "crawl.indexable", "area": "rastreo", "by": "crawl", "impact": 5, "effort": 1, "who": "dvs", "source": {"kind": "official", "url": "https://developers.google.com/search/docs/essentials", "read_at": "2026-12-25"}, "name": "Google puede leer e indexar las páginas", "how": "Páginas del sitemap sin noindex ni bloqueo en robots.txt", "action": "Quitar lo que las oculta"},
   {"id": "crawl.status", "area": "rastreo", "by": "crawl", "impact": 5, "effort": 2, "who": "dvs", "source": {"kind": "official", "url": "https://developers.google.com/search/docs/crawling-indexing/troubleshoot-crawling-errors", "read_at": "2026-12-25"}, "name": "Las páginas y los enlaces internos responden bien", "how": "Todo lo que se enlaza o figura en el sitemap responde 200, sin redirecciones ni errores", "action": "Corregir el enlace o la página"},

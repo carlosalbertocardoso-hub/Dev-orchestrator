@@ -6,12 +6,18 @@ from pathlib import Path
 
 import yaml
 
+from orchestrator import board
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
 class WatchWorkflow(unittest.TestCase):
     flow = yaml.safe_load((ROOT / ".github/workflows/watch.yml").read_text())
     job = flow["jobs"]["health"]
+
+    def test_the_board_knows_its_name(self):
+        self.assertEqual(list(self.flow["jobs"]), [board.WATCHER])
+        self.assertNotIn("name", self.job)
 
     def test_it_only_reads(self):
         self.assertEqual(set(self.flow["permissions"].values()), {"read"})

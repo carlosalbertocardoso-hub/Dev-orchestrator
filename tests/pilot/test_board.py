@@ -220,6 +220,13 @@ class Alerts(Case):
         seen = board.build(data(main_checks=[check("failure")], stale_capabilities=["x"]))["alerts"]
         self.assertEqual(["critical", "medium", "low"], [a["severity"] for a in seen])
 
+    def test_the_watcher_says_nothing_about_the_code_of_main(self):
+        for state in (("failure",), (None, "in_progress"), ("cancelled",)):
+            watcher = {**check(*state), "name": board.WATCHER}
+            self.assertEqual("green", board.build(data(main_checks=[check(), watcher]))["main_ci"])
+            self.assertEqual("red", board.build(data(main_checks=[check("failure"), watcher]))["main_ci"])
+        self.assertEqual("unknown", board.build(data(main_checks=[{**check(), "name": board.WATCHER}]))["main_ci"])
+
     def test_unread_ci_of_main_is_unknown_not_green(self):
         self.assertEqual("unknown", board.build(data(main_checks=None))["main_ci"])
 

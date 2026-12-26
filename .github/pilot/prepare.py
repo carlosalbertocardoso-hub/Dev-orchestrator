@@ -141,7 +141,9 @@ def expand(brief, checkout, *, now, projects=None, records=None):
         "branch": f"orch/{brief['task_id']}", "base_sha": base,
         "allowed_paths": list(dict.fromkeys(outputs + context)),
         "excluded_paths": [".env.example", ".github"],
-        "restrictions": [budget["restriction"], "Do not change dependencies", "No network access"],
+        "restrictions": [budget["restriction"], "Do not change dependencies", "No network access",
+                         "Every file ends with a newline and holds only printable characters, newlines and tabs; "
+                         "write any other character as an escape such as \\u00a0"],
         "required_capabilities": ["code", "tests"], "acceptance_criteria": criteria,
         "verification_commands": ["npm test", "tsc --noEmit"] if node else
                                  ["python3 -m unittest discover -s tests/orchestrator"],

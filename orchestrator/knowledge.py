@@ -77,7 +77,7 @@ def passages(documents):
                    "title": title, "date": fields.get("date")}
 
 
-def search(question, documents, limit=3):
+def search(question, documents, limit=3, coverage=MIN_COVERAGE):
     """Best passages first. An empty list means: the documents do not answer this."""
     if not isinstance(question, str) or not isinstance(documents, dict) or limit < 1:
         raise ValueError("question, documents or limit")
@@ -94,7 +94,7 @@ def search(question, documents, limit=3):
     total, scored = sum(r * (1 if w in known else UNKNOWN_WEIGHT) for w, r in rarity.items()), []
     for passage, count in zip(found, counts):
         present = asked & set(count)
-        if not present or sum(rarity[w] for w in present) / total < MIN_COVERAGE:
+        if not present or sum(rarity[w] for w in present) / total < coverage:
             continue
         norm = 1.2 * (0.25 + 0.75 * sum(count.values()) / average)
         score = sum(rarity[w] * count[w] * 2.2 / (count[w] + norm) for w in present)

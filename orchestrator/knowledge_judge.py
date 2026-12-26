@@ -19,6 +19,8 @@ from .data_contract import require
 from .knowledge_rerank import local_scorer
 
 CANDIDATES = 5
+PRESELECT = 30  # above this, words choose what the reranker reads: it takes about a second per long passage
+LONGEST = 1500  # characters of a passage that the models read; what is returned is whole
 PROMPT = """Eres el filtro de un buscador. Te doy una pregunta de un cliente y varios párrafos de un negocio.
 Devuelve los números de los párrafos que contestan a la pregunta.
 
@@ -29,7 +31,7 @@ Devuelve los números de los párrafos que contestan a la pregunta.
 
 
 def request_body(question, passages):
-    listed = "\n\n".join(f"[{n}] {(p['title'] + chr(10) + p['text']).strip()}" for n, p in enumerate(passages, 1))
+    listed = "\n\n".join(f"[{n}] {(p['title'] + chr(10) + p['text']).strip()[:LONGEST]}" for n, p in enumerate(passages, 1))
     schema = {"type": "object", "additionalProperties": False, "required": ["responden"],
               "properties": {"responden": {"type": "array", "maxItems": 3,
                                            "items": {"type": "integer", "minimum": 1, "maximum": len(passages)}}}}
@@ -63,7 +65,11 @@ def local_judge(url):
 
 def closest(question, documents, score):
     passages = list(knowledge.passages(documents))
-    values = score(question, [(p["title"] + "\n" + p["text"]).strip() for p in passages])
+    if len(passages) > PRESELECT:
+        passages = [dict(p, title="") for p in knowledge.search(question, documents, PRESELECT, coverage=0)]
+        if not passages:
+            return []
+    values = score(question, [(p["title"] + "\n" + p["text"]).strip()[:LONGEST] for p in passages])
     require(len(values) == len(passages), "rerank_scores")
     order = sorted(range(len(passages)), key=lambda i: (-values[i], passages[i]["source"], passages[i]["passage"]))
     return [passages[i] for i in order[:CANDIDATES]]

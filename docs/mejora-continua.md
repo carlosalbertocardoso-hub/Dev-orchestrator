@@ -43,7 +43,7 @@ python3 -m orchestrator.repeats compare antes despues               # lo que pid
 
 ## Ejercicios difíciles, varios por ejecución
 
-[Real] La ejecución de ejercicios está en uso desde el 25/12/2026, con `CONTROL_SHA` 9fb024e. La batería actual aún no se ha ejecutado.
+[Real] La ejecución de ejercicios está en uso desde el 25/12/2026, con `CONTROL_SHA` 9fb024e. La batería actual también se ejecutó ese día, una vez.
 
 ```bash
 python3 -m orchestrator.drills check                              # cada ejercicio falla como está anotado
@@ -51,7 +51,7 @@ python3 -m orchestrator.drills make --variant actual --out CARPETA
 python3 -m orchestrator.repeats compare actual cambio             # incluye qué empeora y qué mejora
 ```
 
-`drill_battery.json` tiene 18 ejercicios en 4 tandas. En cada uno hay que reconstruir un módulo entero: se quitan los cuerpos de todas sus funciones y quedan nombres, constantes, documentación y comentarios de fuera. El agente ve las pruebas del módulo, las demás pruebas que fallan sin él y los módulos que importa, para que nada haya que adivinarlo. [Pruebas] Preparados, sin ejecutar todavía.
+`drill_battery.json` tiene 18 ejercicios en 4 tandas. En cada uno hay que reconstruir un módulo entero: se quitan los cuerpos de todas sus funciones y quedan nombres, constantes, documentación y comentarios de fuera. El agente ve las pruebas del módulo, las demás pruebas que fallan sin él y los módulos que importa, para que nada haya que adivinarlo. [Real] Una pasada el 25/12/2026 (variante `actual-2`, control `b6bf6ce6`): 16 de 18. Fallaron `seo`, por un carácter invisible, y `ml_forecast`. También pasa del 80 %: no sirve para comparar variantes.
 
 - El código de partida es un commit de `main`. Los errores van en el encargo y solo existen en las copias de la ejecución.
 - Cada ejercicio se juzga por separado, con todas las pruebas de `tests/orchestrator`. Una respuesta mala no arrastra a las demás.

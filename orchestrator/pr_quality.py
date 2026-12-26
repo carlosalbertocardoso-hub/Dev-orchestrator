@@ -41,7 +41,7 @@ _TASK = re.compile(r"orch/([a-z0-9][a-z0-9-]{0,39})")
 _SENSITIVE = re.compile(
     r"(^|/)\.|^executor/|(^|/)(AGENTS|CLAUDE)\.md$|auth|security|secret|credential|deploy"
     r"|^orchestrator/(policies|selection|model_policy|router|task_spec|task_preflight|prompt_compiler"
-    r"|redaction|ledger|critic|planner|pr_quality|quality_gate|loop|refill)\.py$|^kaggle/.*\.py$"
+    r"|redaction|ledger|critic|planner|pr_quality|quality_gate|loop|refill|board|failures)\.py$|^kaggle/.*\.py$"
     r"|^orchestrator/(projects|catalog)\.json$", re.I)
 _TEST = re.compile(r"([+-])\s*(?:async\s+)?def (test\w*)\(")
 _SKIP = re.compile(r"\+.*(\bskip(Test|If|Unless)?\(|SkipTest|expectedFailure)")

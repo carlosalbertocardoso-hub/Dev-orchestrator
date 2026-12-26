@@ -26,13 +26,14 @@ import dispatch  # noqa: E402
 import executor  # noqa: E402
 
 UTC, HOUR = datetime.timezone.utc, datetime.timedelta(hours=1)
-SLOT_MINUTE, SLOT_EVERY = 23, 2  # the cron of executor/execute.yml, in UTC; a test compares them
-LATE = 2 * HOUR  # GitHub delivered a real scheduled run 1 h 22 min late; that is not a failure
+SLOT_MINUTE, SLOT_EVERY = 23, 1  # the cron of executor/execute.yml, in UTC; a test compares them
+LATE = 3 * HOUR  # GitHub delivered real scheduled runs 1 h 22 min and 2 h 27 min late; that is not a failure
 SILENT_SLOTS = 2
 EXPIRES_SOON, READY_TOO_LONG, STALE_DAYS = 48 * HOUR, 24 * HOUR, 30
 CODEX_ID = 199175422
 CODEX_STATE = re.compile(r"<!-- codex-review-state:v1 (\{.*?\}) -->", re.S)
 DIFF_READ = re.compile(r"<!-- dvs-diff-read:([0-9a-f]{40}) -->")  # declared by Claude, not independent
+WATCHER = "health"  # the job of .github/workflows/watch.yml; a test compares them
 GREEN = ("success", "skipped", "neutral")
 SEVERITIES = ("critical", "high", "medium", "low")
 NEXT = {  # state: (what follows, who does it)
@@ -221,7 +222,8 @@ def build(data):
               since=sorted(f for f in failed_at if f.date() == now.date())[executor.DAILY_FAILURES - 1])
     for task_id in quota:
         alert("quota", "critical", "carlos", "stop the queue: a run had extra usage or an unconfirmed quota", task_id)
-    main_ci = ci(data["main_checks"])
+    # The watcher runs on main too, and its red says that DVS stopped, not that the code is broken.
+    main_ci = ci([c for c in data["main_checks"] or () if c.get("name") != WATCHER])
     if main_ci == "red":
         alert("main_ci_red", "critical", "claude", "repair main before anything else")
     for row in rows:

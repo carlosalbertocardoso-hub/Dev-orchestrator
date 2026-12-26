@@ -81,7 +81,7 @@ class States(Case):
 
     def test_only_valid_tasks_take_a_turn(self):
         rows = board.build(data(tasks={"a": task(), "b": task("expired"), "c": task()}))["tasks"]
-        self.assertEqual(["2026-12-24T08:23:00Z", None, "2026-12-24T10:23:00Z"],
+        self.assertEqual(["2026-12-24T08:23:00Z", None, "2026-12-24T09:23:00Z"],
                          [r.get("expected_at") for r in rows])
 
     def test_failed_and_unfinished_receipts(self):
@@ -158,7 +158,7 @@ class States(Case):
 
 class Alerts(Case):
     def test_the_silent_schedule_of_2026_12_24(self):
-        """Tasks queued from 07:05 to 07:46 UTC, last receipt at 07:28: no start came at 08:23 or 10:23."""
+        """Tasks queued from 07:05 to 07:46 UTC, last receipt at 07:28: no start came at 08:23 or later."""
         real = data(tasks={"q-gate-1": task(queued="2026-12-24T07:04:59Z"),
                            "q-headers-1": task(queued="2026-12-24T07:46:39Z"),
                            "q-html-1": task(queued="2026-12-24T07:05:02Z")},
@@ -220,6 +220,13 @@ class Alerts(Case):
         seen = board.build(data(main_checks=[check("failure")], stale_capabilities=["x"]))["alerts"]
         self.assertEqual(["critical", "medium", "low"], [a["severity"] for a in seen])
 
+    def test_the_watcher_says_nothing_about_the_code_of_main(self):
+        for state in (("failure",), (None, "in_progress"), ("cancelled",)):
+            watcher = {**check(*state), "name": board.WATCHER}
+            self.assertEqual("green", board.build(data(main_checks=[check(), watcher]))["main_ci"])
+            self.assertEqual("red", board.build(data(main_checks=[check("failure"), watcher]))["main_ci"])
+        self.assertEqual("unknown", board.build(data(main_checks=[{**check(), "name": board.WATCHER}]))["main_ci"])
+
     def test_unread_ci_of_main_is_unknown_not_green(self):
         self.assertEqual("unknown", board.build(data(main_checks=None))["main_ci"])
 
@@ -228,7 +235,7 @@ class Alerts(Case):
 
     def test_a_task_queued_at_the_minute_of_a_start_waits_for_the_next(self):
         row = self.row(data(tasks={"a": task(queued="2026-12-24T08:23:00Z")}))
-        self.assertEqual("2026-12-24T10:23:00Z", row["expected_at"])
+        self.assertEqual("2026-12-24T09:23:00Z", row["expected_at"])
 
     def test_a_cancelled_run_is_neither_green_nor_a_broken_main(self):
         self.assertEqual("unknown", board.build(data(main_checks=[check(), check("cancelled")]))["main_ci"])

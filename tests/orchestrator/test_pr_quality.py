@@ -171,7 +171,8 @@ class AssessTest(unittest.TestCase):
     def test_sensitive_files_are_left_to_the_owner(self):
         for path in (".github/workflows/tests.yml", ".github/pilot/executor.py", "executor/execute.yml", "AGENTS.md",
                      "CLAUDE.md", "orchestrator/redaction.py", "docs/auth.md", "orchestrator/pr_quality.py",
-                     "orchestrator/quality_gate.py", "orchestrator/loop.py", "kaggle/run_pilot.py"):
+                     "orchestrator/quality_gate.py", "orchestrator/loop.py", "orchestrator/board.py", "orchestrator/failures.py",
+                     "kaggle/run_pilot.py"):
             with self.subTest(path=path):
                 report = q.assess(facts(files=[file(path)]))
                 self.assertEqual(report["merge"]["needs_owner"], [path])

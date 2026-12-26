@@ -838,12 +838,39 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(self.text.count("-X DELETE installation/token"), 3)
         self.assertEqual(self.text.count("persist-credentials: false"), 4)
 
-    def test_the_chain_follows_only_a_delivered_success(self):
+    def chains(self, enabled="true", failures=(), **results):
+        """The real condition of the job, evaluated with these results and the evidence as it is written."""
+        evidence = json.dumps({"contradiction": '"failures": ["proposal_invalid"]', "failures": list(failures)},
+                              sort_keys=True)
+        text = " ".join(self.jobs["chain"]["if"].split()).replace("always()", "True")
+        text, found = re.subn(r"contains\(needs\.propose\.outputs\.evidence, '([^']*)'\)",
+                              lambda m: repr(m[1] in evidence), text)
+        self.assertEqual(1, found)
+        text = text.replace("vars.AUTO_ENABLED", repr(enabled)).replace("&&", "and").replace("||", "or")
+        return eval(re.sub(r"needs\.(\w+)\.result", lambda m: repr(results[m[1]]), text), {"__builtins__": {}})
+
+    def test_the_chain_goes_on_after_an_answer_and_never_without_its_count(self):
         chain = self.jobs["chain"]
-        self.assertEqual(chain["needs"], ["prepare", "reserve", "verify", "deliver"])
-        for condition in ("vars.AUTO_ENABLED == 'true'", "needs.reserve.result == 'success'",
-                          "needs.verify.result == 'success'", "needs.deliver.result == 'success'"):
-            self.assertIn(condition, chain["if"])
+        self.assertEqual(chain["needs"], ["prepare", "reserve", "propose", "verify", "deliver", "halt"])
+        good = dict(reserve="success", propose="success", verify="success", deliver="success", halt="skipped")
+        wrong = dict(good, verify="failure", halt="success")
+        self.assertTrue(self.chains(**good))
+        self.assertTrue(self.chains(**wrong))
+        # v-claims-1, 2026-12-26: an answer with a character that is not allowed never reached `verify`
+        refused = dict(wrong, propose="failure", verify="skipped")
+        self.assertTrue(self.chains(failures=["proposal_invalid"], **refused))
+        for failures in ((), ["quota_unconfirmed"], ["proposal_invalid", "quota_unconfirmed"]):
+            self.assertFalse(self.chains(failures=failures, **refused), failures)
+        for case in (dict(wrong, halt="failure"), dict(wrong, halt="skipped"), dict(wrong, halt="cancelled"),
+                     dict(wrong, verify="cancelled"), dict(refused, halt="failure")):
+            self.assertFalse(self.chains(failures=["proposal_invalid"] if case["verify"] == "skipped" else (), **case))
+        for job in ("reserve", "deliver"):
+            for result in ("failure", "skipped", "cancelled"):
+                self.assertFalse(self.chains(**dict(good, **{job: result})), job)
+        self.assertFalse(self.chains(enabled="", **good))
+
+    def test_the_chain_starts_this_workflow_and_nothing_else(self):
+        chain = self.jobs["chain"]
         start = " ".join(self.jobs["prepare"]["if"].split())
         self.assertIn("github.actor_id == '41898282' && vars.AUTO_ENABLED == 'true' && inputs.quota_checked && "
                       "inputs.task_id == '' && inputs.digest == ''", start)

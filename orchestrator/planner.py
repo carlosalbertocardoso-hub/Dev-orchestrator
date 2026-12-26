@@ -7,6 +7,7 @@ PLAN.json: {"subtasks": [{"id", "kind", "data", "complexity", "risk", "traits", 
 
 import argparse
 import json
+import sys
 from types import SimpleNamespace
 
 from .capabilities import load
@@ -109,8 +110,18 @@ def plan(request, registry=None, catalog=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m orchestrator.planner", description=__doc__)
     parser.add_argument("plan")
-    print(json.dumps(plan(load_catalog(parser.parse_args(argv).plan)), indent=2, ensure_ascii=False))
+    path = parser.parse_args(argv).plan
+    try:
+        request = load_catalog(path)
+        if type(request) is not dict or type(request.get("subtasks")) is not list:
+            raise ValueError("a plan is an object with a list of subtasks")
+        result = plan(request)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
+        print(f"planner refused: {type(error).__name__}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

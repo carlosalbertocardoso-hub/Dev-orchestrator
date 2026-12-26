@@ -20,6 +20,7 @@ La petición en lenguaje natural la traduce el coordinador; no hay intérprete a
 python3 .github/pilot/coordinator.py plan PLAN.json        # reparte subtareas; marca lo que exige aprobación
 python3 .github/pilot/coordinator.py prepare ENCARGO.json --checkout CLON --out DIR
 python3 -m orchestrator.board                              # tablero de la cola D1: estado, turno, avisos y quién actúa (solo lectura)
+python3 -m orchestrator.health                             # ¿está vivo DVS? qué está roto, parado o sin comprobar; con --private, también los registros privados
 python3 .github/pilot/coordinator.py status                # concilia runs y PR desde GitHub
 python3 .github/pilot/coordinator.py materialize TASK_ID --checkout CLON --publish
 python3 .github/pilot/coordinator.py repair TASK_ID --out ENCARGO.json

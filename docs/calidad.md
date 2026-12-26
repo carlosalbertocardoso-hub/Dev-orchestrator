@@ -91,9 +91,22 @@ Lo que el perfil exige y nadie ha comprobado sale como `unknown`. Aviso de priva
 
 El informe no demuestra que la carpeta analizada sea la del commit de `code`. `html.*` mira el archivo tal como está escrito y solo avisa: idioma y título ya los juzga el navegador. El informe lleva fecha, tarea y origen (`task`, `source`).
 
+## Una web publicada o en vista previa
+
+```bash
+node orchestrator/capture.cjs https://www.ejemplo.es CARPETA /contacto --without=www.googletagmanager.com
+python3 -m orchestrator.quality CARPETA/objetivo.json --markdown
+```
+
+Copia esa página; sin ruta, todas las del mapa del sitio. Solo hace lecturas de esa web y nunca envía un formulario; usa el Playwright de la sesión. También sirve con una web en marcha en la propia máquina (`http://127.0.0.1:3000`). Una página por carpeta para accesibilidad y velocidad; el SEO necesita la web entera, y para una publicada es mejor el [experto en SEO](seo.md).
+
+Lo que la página carga de otros servidores no se copia: la orden los lista en `outside` y la página queda en `unknown`. `--without` disculpa los programas de un servidor cuando quien lo ejecuta ha comprobado que no cambian lo que se ve, como un contador de visitas; el informe lo dice y su efecto queda sin medir. Un estilo, una letra o una imagen que falten no se disculpan nunca.
+
+[Real] 26/12/2026, tres páginas de iclinicas.es. La primera vez, 34 de 38 comprobaciones salieron `unknown`: no se aceptaba nada de fuera, una descarga abandonada por la página se esperaba siempre y no se entendían las direcciones sin `.html`. Además, el control del teclado acusaba en falso a las páginas con menús que se abren al pasar. Corregido, y contrastado con otro navegador automático y con los colores leídos en la web.
+
 ## SEO técnico
 
-Forma parte del informe único cuando el objetivo indica `address`, la dirección pública prevista. Lee todas las páginas de la carpeta (hasta 50) después de ejecutar sus scripts. No visita esa dirección.
+Forma parte del informe único cuando el objetivo indica `address`, la dirección pública prevista. Lee todas las páginas de la carpeta (hasta 200) después de ejecutar sus scripts. No visita esa dirección.
 
 | Comprobación | Falla cuando |
 |---|---|

@@ -160,7 +160,8 @@ def review(portfolio):
                         "cash_collected_eur": entry["card"]["cash_collected_eur"],
                         "cost_eur": entry["card"]["cost_eur"], "margin_eur": margin,
                         "cash_change_eur": _change(entry, "cash_collected_eur"),
-                        "cost_change_eur": _change(entry, "cost_eur")})
+                        "cost_change_eur": _change(entry, "cost_eur"),
+                        "next_action": entry["card"]["next_action"]})
     alerts.sort(key=lambda a: (LEVELS.index(a["level"]), a["id"]))
 
     work = portfolio["work"]

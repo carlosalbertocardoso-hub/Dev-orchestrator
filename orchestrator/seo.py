@@ -15,7 +15,7 @@ from . import browser, sitemap_check
 
 IDS = ("seo.indexable", "seo.canonical", "seo.title", "seo.description", "seo.headings", "seo.links",
        "seo.structured_data", "seo.hreflang", "seo.status", "seo.sitemap")
-MAX_PAGES, MAX_DETAILS = 50, 20
+MAX_PAGES, MAX_DETAILS = 200, 20
 _LANGUAGE = re.compile(r"x-default|[a-z]{2,3}(-[a-z]{4})?(-([a-z]{2}|[0-9]{3}))?", re.I)
 _READ = """(() => {
   const all = (q, f) => [...document.querySelectorAll(q)].map(f), low = s => (s || '').toLowerCase();
@@ -39,9 +39,11 @@ def address(text):
     return f"https://{parts.netloc.lower()}/"
 
 
-def public(root, path):
-    """/a/index.html is published as /a/."""
-    return urljoin(root, path[:-len("index.html")] if path.endswith("/index.html") else path)
+def public(root, path, answers=()):
+    """/a/index.html is published as /a/, or as /a when that is the address whose response was saved."""
+    url = urljoin(root, path[:-len("index.html")] if path.endswith("/index.html") else path)
+    bare = url.rstrip("/")
+    return bare if url != root and url not in answers and bare in answers else url
 
 
 def sitemap_addresses(text):
@@ -140,12 +142,12 @@ def _repeated(found, check, texts):
 def judge(pages, files, root, responses=None, private=()):
     """`pages`: {path: what the browser read}; `files`: {path: bytes} of the whole site."""
     found = _Findings()
-    where = {**{urljoin(root, path): path for path in files}, **{public(root, path): path for path in pages}}
-    robots = files.get("/robots.txt", b"").decode("utf-8", "replace")
     answers = responses or {}
+    where = {**{urljoin(root, path): path for path in files}, **{public(root, path, answers): path for path in pages}}
+    robots = files.get("/robots.txt", b"").decode("utf-8", "replace")
     hidden = set()
     for path, page in pages.items():
-        url = public(root, path)
+        url = public(root, path, answers)
         header = [v for k, v in answers.get(url, {}).get("headers", {}).items() if k.lower() == "x-robots-tag"]
         reasons = [reason for reason, bad in (("noindex", _hidden(page["robots"] + header)),
                                               ("robots.txt", blocked(robots, urlsplit(url).path))) if bad]
@@ -164,7 +166,7 @@ def judge(pages, files, root, responses=None, private=()):
 
     def target(page, path, href):
         """The file behind a link: a path, None if outside, or a reason to doubt."""
-        url = _rooted(join(public(root, path), href).split("#")[0])
+        url = _rooted(join(public(root, path, answers), href).split("#")[0])
         if not url.lower().startswith(("http:", "https:")) or urlsplit(url).netloc.lower() != urlsplit(root).netloc:
             return None, url
         url = url.split("?")[0]
@@ -188,7 +190,7 @@ def judge(pages, files, root, responses=None, private=()):
                 found.failed["seo.canonical"].append(f"{path} has {len(canonical)}")
             else:
                 file, url = target(page, path, canonical[0])
-                if not canonical[0].lower().startswith("https://") or file not in shown or unquote(url) != public(root, file):
+                if not canonical[0].lower().startswith("https://") or file not in shown or unquote(url) != public(root, file, answers):
                     found.failed["seo.canonical"].append(f"{path} points to a wrong address")
         if not page["h1"]:
             found.failed["seo.headings"].append(f"{path} has no h1")
@@ -201,12 +203,12 @@ def judge(pages, files, root, responses=None, private=()):
             found.failed["seo.structured_data"].append(path)
     _languages(found, shown, root, target)
     for path in shown:
-        answer = answers.get(public(root, path))
+        answer = answers.get(public(root, path, answers))
         if answer is None:
             found.unknown["seo.status"].append(f"{path} without a saved response")
         elif answer["status"] != 200:
             found.failed["seo.status"].append(f"{path} answers {answer['status']}")
-    return found.report(_sitemap(found, files, shown, root))
+    return found.report(_sitemap(found, files, shown, root, answers))
 
 
 def _languages(found, shown, root, target):
@@ -229,7 +231,7 @@ def _languages(found, shown, root, target):
                 found.failed["seo.hreflang"].append(f"{path} is not named back")
 
 
-def _sitemap(found, files, shown, root):
+def _sitemap(found, files, shown, root, answers=()):
     raw = files.get("/sitemap.xml")
     if raw is None:
         found.unknown["seo.sitemap"].append("no sitemap.xml")
@@ -244,7 +246,7 @@ def _sitemap(found, files, shown, root):
         found.failed["seo.sitemap"].append("invalid sitemap.xml")
         return checks
     listed = {unquote(url) for url in sitemap_addresses(text)}
-    wanted = {public(root, path) for path in shown}
+    wanted = {public(root, path, answers) for path in shown}
     found.failed["seo.sitemap"] += [f"{urlsplit(u).path} listed but not a page to index" for u in sorted(listed - wanted)]
     found.failed["seo.sitemap"] += [f"{urlsplit(u).path} not listed" for u in sorted(wanted - listed)]
     return checks

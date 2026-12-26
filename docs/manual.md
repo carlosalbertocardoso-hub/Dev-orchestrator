@@ -52,7 +52,7 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 - Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. No detiene el ejecutor: eso lo hace él con `AUTO_ENABLED`.
 - Con dos encargos distintos fallidos en el día (UTC; un encargo y sus correcciones cuentan como uno) la corrección queda en cola y el ejecutor no la toma hasta el siguiente. El ejecutor hace esta misma pasada tras cada fallo ([detalle](d1-ejecutor.md)); a mano sirve para revisar o para lo que quedó retenido.
 
-**Ruta antigua.** Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
+**Ruta antigua** (suspendida). Si falla: `status` lo registra y `repair` crea un encargo nuevo (máximo dos) con archivos completos; como pide Opus, esta ruta ya no lo acepta y va por la cola. Si es ambiguo, no se reintenta.
 
 ## Qué tipos de cambio admite
 

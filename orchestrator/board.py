@@ -310,11 +310,17 @@ def added(clone, ref):
     return times
 
 
-def problem(task_id, digest, directory, clone, now, records):
+def shown(name):
+    """A name of the queue as it may be written in a report: agents write the queue, and it is not a message."""
+    return name if re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", name) else "(nombre no válido)"
+
+
+def problem(task_id, digest, directory, clone, now, records, failed=()):
     """Why the executor would skip this entry, by its own rules; None when it would take it."""
     try:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", task_id):
             return "file"
+        executor.check_again(task_id, failed)
         _, spec, manifest = executor.check_task(task_id, digest, str(directory), str(ROOT), now, records)
         executor.check_automatic(spec)
         executor.check_sources(manifest, str(clone))
@@ -346,7 +352,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
                 try:
                     decisions[base[:-5]] = dict(json.loads(git(clone, "show", f"{queue}:{name}")))
                 except (ValueError, TypeError):
-                    unknown.append(f"decision on {base[:-5]}")
+                    unknown.append(f"decision on {shown(base[:-5])}")
         for name in names:
             folder, _, base = name.partition("/")
             if folder != "tasks" or not base.endswith(".json") or "/" in base:
@@ -361,7 +367,7 @@ def gather(clone=ROOT, read=gh, now=None, fetch=True, records=None):
                 manifest = expires = None
             tasks[task_id] = {"digest": digest, "manifest": manifest, "queued_at": times[name], "expires_at": expires,
                               "problem": None if task_id in results
-                              else problem(task_id, digest, directory, clone, now, records)}
+                              else problem(task_id, digest, directory, clone, now, records, results)}
 
     def ask(name, *arguments):
         try:

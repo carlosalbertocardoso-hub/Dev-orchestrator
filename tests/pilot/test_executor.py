@@ -219,6 +219,25 @@ class GateTests(unittest.TestCase):
         for name, stem in (("fix-range", "fix-range"), ("x-r1", "x"), ("x-n1", "x"), ("x-r1x", "x-r1x"), ("w-n10", "w-n10")):
             self.assertEqual(executor.first(name), stem)
 
+    def test_the_name_of_a_correction_is_only_for_one(self):
+        def halts(*names):
+            return [f"refs/tags/halt/2026-12-23/{name}" for name in names]
+
+        def queued(name, *failed):
+            manifest = manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64})
+            manifest["task_id"] = manifest["spec"]["task_id"] = name
+            manifest["spec"]["preferred_model"] = "claude-opus-5-6" if "-r" in name else "claude-sonnet-5-6"
+            (self.tasks / f"{name}.json").write_text(json.dumps(manifest))
+            found, log = self.queue([f"refs/tags/attempt/{TASK}", *halts(*failed)])
+            (self.tasks / f"{name}.json").unlink()
+            return found or re.search(rf"Skipped {name}.json: (\w+)", log)[1]
+        for name, before in (("x-r1", "x"), ("x-r2", "x-r1"), ("x-n1", "x"), ("x-n1-r1", "x-n1"), ("x-n1-r2", "x-n1-r1")):
+            self.assertEqual(queued(name, before), name)
+            self.assertEqual(queued(name, "y"), "correction_of_nothing")
+        self.assertEqual(queued("x"), "x")
+        for name in ("x-r3", "x-r0", "x-r01", "x-r2026", "x-r1-r1", "x-r1-r2", "x-n1-n1", "x-r1-n1"):
+            self.assertEqual(queued(name, "x", "x-r1", "x-r2", "x-n1"), "correction_name", name)
+
     def test_the_chain_still_ends_when_everything_fails(self):
         """Each failure queues its next correction, up to the limits; the starts of one day are few and known."""
         waiting, halted, ran = ["a-1", "b-1", "c-1"], [], 0
@@ -795,7 +814,7 @@ class JourneyTests(unittest.TestCase):
         decision = self.queued(f"decisions/{TASK}.json")
         self.assertEqual(("repair", f"{TASK}-r1"), (decision["action"], decision["next_task"]))
         (self.tasks / f"{TASK}-r1.json").write_text(json.dumps(self.queued(f"tasks/{TASK}-r1.json")))
-        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\nrefs/tags/digest/{self.digest}\n")
+        (self.dir / "refs").write_text(f"refs/tags/attempt/{TASK}\nrefs/tags/digest/{self.digest}\nrefs/tags/halt/2026-12-24/{TASK}\n")
         (self.dir / "event.json").write_text("{}")
         found = self.step("gate", "proposed", self.trusted, "merged", "refs", GITHUB_EVENT_NAME="schedule",
                           AUTO_ENABLED="true")

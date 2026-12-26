@@ -76,7 +76,7 @@ def judge(snapshot, view, pushed_at):
         if name in ALERTS:
             check, status, text = ALERTS[name]
             seen.add(check)
-            found.append(item(check, status, f"{text}{f': {subject}' if subject else ''}"))
+            found.append(item(check, status, f"{text}{f': {board.shown(subject)}' if subject else ''}"))
     last = max((r["stored_at"] for r in snapshot["results"].values()), default=None)
     waiting = [t for t in view["tasks"] if t["state"] in ("PENDIENTE", "SIN_RESPUESTA")]
     if "executor" not in seen:
@@ -89,7 +89,7 @@ def judge(snapshot, view, pushed_at):
                         ("DESCONOCIDO", "tiene un resultado que no se ha podido leer")):
         for task in view["tasks"]:
             if task["state"] == state and not (task.get("decision") or {}).get("next_task"):
-                found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{task['task_id']} {text}"))
+                found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{board.shown(task['task_id'])} {text}"))
     if pushed_at is None:
         found.append(item("activity", "unknown", "No se ha podido leer la actividad del repositorio"))
     else:
@@ -241,6 +241,7 @@ def status(snapshot, view, found):
 
 def insert(body, block):
     """The comment with its computed block replaced, or put first. Refused if the marks are not one clean pair."""
+    require(block.count(START) == block.count(END) == 1, "status_marks")
     if START not in body and END not in body:
         return f"{block}\n\n{body}"
     before, start, rest = body.partition(START)
@@ -307,7 +308,6 @@ def main(argv=None):
         # First and apart: that GitHub does not answer must not leave the records without a copy.
         if args.private:
             found += private(args.private, now, args.cycle, args.end, args.note)
-            found.append(watcher(board.gh, now))
     except (OSError, ValueError) as error:
         print(f"health refused: {error}", file=sys.stderr)
         return 2
@@ -315,6 +315,8 @@ def main(argv=None):
         snapshot = board.gather(fetch=not args.no_fetch)
         view = board.build(snapshot)
         shared = judge(snapshot, view, last_push(board.gh))
+        if args.private or args.publish:  # the watcher itself has no permission to read its own runs
+            shared.append(watcher(board.gh, now))
         found = shared + found
     except (OSError, ValueError) as error:
         found.append(item("board", "unknown", f"No se ha podido leer la cola ni GitHub ({error})"))

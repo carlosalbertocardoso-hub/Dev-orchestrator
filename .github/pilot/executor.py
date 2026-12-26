@@ -119,6 +119,26 @@ def first(task_id):
     return AGAIN.sub("", task_id) or task_id
 
 
+def check_again(task_id, failed):
+    """A name that says "correction" is only for one: the previous attempt failed, and there are few.
+    The queue is written by agents, and that name spares the pause of the day and gives a stronger model."""
+    import coordinator
+    ending = task_id[len(first(task_id)):]
+    if not ending:
+        return
+    found = re.fullmatch(r"(-n1)?(?:-r([1-9]))?", ending)
+    require(found and int(found[2] or 0) <= coordinator.MAX_REPAIRS, "correction_name")
+    stem = first(task_id) + (found[1] or "")
+    number = int(found[2] or 0)
+    before = first(task_id) if not number else stem if number == 1 else f"{stem}-r{number - 1}"
+    require(before in failed, "correction_of_nothing")
+
+
+def halted(reserved):
+    """The tasks whose failure was counted, on any day."""
+    return {ref.split("/", 4)[4] for ref in reserved if ref.startswith("refs/tags/halt/") and ref.count("/") == 4}
+
+
 def paused(names):
     """Whether these failures of one day stop it. A task and its corrections are one failure: they are few by
     their own limit, and a second different task that fails is what shows a common cause."""
@@ -141,6 +161,7 @@ def from_queue(tasks, root, clone, now, recorded, reserved):
                     and not os.path.islink(path), "file")
             with open(path, "rb") as handle:
                 digest = dispatch.sha256(handle.read())
+            check_again(name[:-5], halted(reserved))
             found = check_task(name[:-5], digest, tasks, root, now, recorded, reserved)
             check_automatic(found[1])
             check_sources(found[2], clone)
@@ -167,6 +188,8 @@ def gate(tasks, root, clone, refs):
         print("Nothing to run")
         return
     identity, spec, manifest = found
+    if asked:
+        check_again(manifest["task_id"], halted(reserved))
     if asked and spec.repository == core.REPOSITORY:
         check_sources(manifest, clone)
     with open(os.path.join(tasks, manifest["task_id"] + ".json"), "rb") as handle:

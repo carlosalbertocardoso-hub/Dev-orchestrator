@@ -128,6 +128,14 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(answer(money={"collected_eur": 0}, experiment={"verdict": "change"}),
                          ("change", ["clients_not_paying"], []))
 
+    def test_one_client_and_one_euro_already_count(self):
+        self.assertEqual(answer(money={"collected_eur": 0}, funnel={"clientes": 1}), ("change", ["clients_not_paying"], []))
+        self.assertEqual(answer(money={"collected_eur": 0.5}), ("continue", ["collects_with_margin"], []))
+
+    def test_the_experiment_is_the_first_reason(self):
+        self.assertEqual(answer(experiment={"verdict": "change"}, money={"net_cash_eur": -1, "overdue_share": 1}),
+                         ("change", ["experiment_between_thresholds", "spends_more_than_it_collects", "collects_late"], []))
+
     def test_criteria_are_the_owners_to_change(self):
         criteria = copy.deepcopy(decision.load_criteria())
         criteria.update(status="approved", approved_at="2026-12-25")
@@ -186,6 +194,12 @@ class RefusalTest(unittest.TestCase):
 
 
 class CommandTest(unittest.TestCase):
+    def test_a_missing_file_is_named_as_such(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = decision.main(["/nonexistent/SENTINEL.json"])
+        self.assertEqual((code, err.getvalue()), (2, "decision refused: FileNotFoundError\n"))
+
     def test_accepted_and_refused_without_repeating_the_input(self):
         def run(content):
             out, err = io.StringIO(), io.StringIO()

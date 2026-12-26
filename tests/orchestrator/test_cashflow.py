@@ -185,6 +185,50 @@ class FiguresTest(unittest.TestCase):
         self.assertEqual(cashflow.compute(book(opening_cash=-50))["runway_months"], 0)
         self.assertIsNone(cashflow.compute(book(opening_cash=None))["runway_months"])
 
+    def test_one_cent_a_month_already_counts(self):
+        nobody = {"acquisition_hours": 0, "delivery_hours": 0, "hour_eur": None}
+        tiny = cashflow.compute(book(
+            opening_cash=0, owner=nobody, customers=[customer("c1", monthly=0.01)],
+            invoices=[{"id": "f1", "customer": "c1", "date": "2026-01-01", "due": "2026-01-01", "amount": 0.01}],
+            receipts=[{"invoice": "f1", "date": "2026-01-01", "type": "collection", "amount": 0.01}],
+            payments=[{"date": "2026-01-02", "category": "fixed", "amount": 0.03}]))
+        self.assertEqual((tiny["gross_margin"], tiny["break_even_possible"], tiny["break_even_customers"]), (1, True, 2))
+        self.assertEqual((tiny["closing_cash_eur"], tiny["runway_months"]), (-0.02, 0))  # loses one cent a month
+        self.assertEqual(tiny["unit"]["monthly_contribution"], 0.01)
+
+        half = book(customers=[customer("c1", monthly=0.01), customer("c2", monthly=0), customer("c3", monthly=0)],
+                    owner=nobody)
+        half["payments"][1]["amount"] = 250
+        self.assertIs(cashflow.compute(half)["break_even_possible"], True)  # half a cent of contribution
+
+    def test_a_margin_of_zero_is_known(self):
+        data = book(owner={"acquisition_hours": 0, "delivery_hours": 0, "hour_eur": None})
+        data["payments"][1]["amount"] = 500
+        figures = cashflow.compute(data)
+        self.assertEqual((figures["gross_margin"], figures["break_even_possible"]), (0, False))
+        self.assertEqual(figures["unit"]["monthly_contribution"], 0)
+
+    def test_what_is_due_and_what_is_late(self):
+        def share(amount, paid):
+            return cashflow.compute(book(
+                invoices=[{"id": "f1", "customer": "c1", "date": "2026-01-01", "due": "2026-01-01", "amount": amount}],
+                receipts=[{"invoice": "f1", "date": "2026-01-01", "type": "collection", "amount": paid}]))["overdue_share"]
+        self.assertEqual((share(1, 1), share(1, 0.99), share(1, 0)), (0, 0.01, 1))
+        self.assertEqual(cashflow.compute(book(invoices=[], receipts=[]))["overdue_share"], 0)
+
+    def test_the_first_day_without_service_may_be_the_last_of_the_period(self):
+        figures = cashflow.compute(book(customers=[customer("c1", until="2026-02-28"), customer("c2"), customer("c3")]))
+        self.assertEqual((figures["active_customers"], figures["mrr_eur"]), (2, 200))
+
+    def test_figures_keep_their_decimals(self):
+        three = [customer(name, "2026-01-10") for name in ("c1", "c2", "c3")]
+        self.assertEqual(cashflow.compute(book(customers=three))["cac_eur"], 26.67)
+        self.assertEqual(cashflow.compute(book(opening_cash=533))["runway_months"], 3.3)
+
+    def test_the_months_of_a_period_across_two_years(self):
+        months = cashflow.read(book(period_start="2025-11-01"))["months"]
+        self.assertEqual([str(month) for month in months], ["2025-11-01", "2025-12-01", "2026-01-01", "2026-02-01"])
+
 
 class RefusalTest(unittest.TestCase):
     def test_books(self):
@@ -201,6 +245,9 @@ class RefusalTest(unittest.TestCase):
                 cashflow.compute(book(**change))
         with self.assertRaisesRegex(ValueError, "^opening_cash$"):
             cashflow.compute(book(opening_cash=10 ** 13))
+        with self.assertRaisesRegex(ValueError, "^opening_cash$"):
+            cashflow.compute(book(opening_cash=10 ** 12 + 1))
+        self.assertEqual(cashflow.compute(book(opening_cash=10 ** 12))["closing_cash_eur"], 10 ** 12 - 200)
 
     def test_periods_that_are_not_whole_months(self):
         for start, end in (("2026-01-01", "2026-02-27"), ("2026-02-01", "2026-01-31"), ("2026-01-15", "2026-01-31")):
@@ -244,6 +291,12 @@ class CommandTest(unittest.TestCase):
     def test_accepted(self):
         code, out, err = self.run_command(json.dumps(book()))
         self.assertEqual((code, json.loads(out), err), (0, cashflow.compute(book()), ""))
+
+    def test_a_missing_file_is_named_as_such(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = cashflow.main(["/nonexistent/SENTINEL.json"])
+        self.assertEqual((code, err.getvalue()), (2, "cashflow refused: FileNotFoundError\n"))
 
     def test_refused_without_repeating_the_input(self):
         for bad in ("SENTINEL", '{"SENTINEL": 1}', json.dumps(book(project="SENTINEL")), "[" * 100000):

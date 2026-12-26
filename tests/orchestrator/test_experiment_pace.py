@@ -36,6 +36,9 @@ class PaceTest(unittest.TestCase):
             with self.subTest(changes=changes):
                 self.assertEqual(pace(data(**changes)), expected)
 
+    def test_a_sample_of_one_is_a_sample(self):
+        self.assertEqual(pace(data(min_sample=1)), result(7, 6, 0, True))
+
     def test_rejected_inputs(self):
         missing = data()
         del missing["sample"]

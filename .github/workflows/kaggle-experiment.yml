@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       experiment:
-        description: ID of a file in orchestrator/experiments, or a search of kaggle/run_search.py (docs/buscador.md)
+        description: ID of a file in orchestrator/experiments, or a search of kaggle/run_search.py, or video-001 (kaggle/run_video.py)
         type: string
         required: true
 permissions:
@@ -32,6 +32,8 @@ jobs:
         run: |
           if [[ "$EXPERIMENT" == search-* ]]; then
             python kaggle/run_search.py "$EXPERIMENT"
+          elif [[ "$EXPERIMENT" == video-001 ]]; then
+            python kaggle/run_video.py
           else
             python kaggle/run_experiment.py "$EXPERIMENT"
           fi

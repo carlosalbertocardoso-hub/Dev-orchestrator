@@ -105,15 +105,16 @@ def state_of(ref, ask=ask):
     return None
 
 
-def launch(ref, text, experiment, ask=ask, models=()):
+def launch(ref, text, experiment, ask=ask, models=(), gpu=False, internet=False):
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "experiment.py").write_text(text, encoding="utf-8")
         Path(folder, "kernel-metadata.json").write_text(json.dumps({
             "id": ref, "title": ref.split("/")[1], "code_file": "experiment.py", "language": "python",
-            "kernel_type": "script", "is_private": True, "enable_gpu": False, "enable_tpu": False,
-            "enable_internet": False, "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
+            "kernel_type": "script", "is_private": True, "enable_gpu": gpu, "enable_tpu": False,
+            "enable_internet": internet, "dataset_sources": [], "competition_sources": [], "kernel_sources": [],
             "model_sources": list(models)}))
-        code, reply = ask("kernels", "push", "-p", folder, "--timeout", str(experiment["max_seconds"] + 60))
+        card = ("--accelerator", "NvidiaTeslaT4") if gpu else ()
+        code, reply = ask("kernels", "push", "-p", folder, "--timeout", str(experiment["max_seconds"] + 60), *card)
     if code or "error" in reply.lower():
         limited = re.search(r"quota|limit|maximum", reply, re.I)
         raise KaggleFailed("launch_refused_by_a_limit" if limited else "launch_refused")

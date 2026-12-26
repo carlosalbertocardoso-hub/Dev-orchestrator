@@ -153,6 +153,15 @@ class ReportTest(unittest.TestCase):
             entry.update(last_activity=last, kpi=figure)
             self.assertIn("**tienda-demo**: hay una caída sin resolver.", self.page())
 
+    def test_the_next_step_of_each_card_is_told(self):
+        cards = [entry["card"] for entry in self.portfolio["projects"]]
+        for card, status in zip(cards, ("active", "paused", "frozen")):
+            card["status"], card["next_action"] = status, {"text": f"Paso {status}", "owner": "", "due": "2026-03-02"}
+        text = self.section("2. Dónde trabajar ahora")
+        self.assertIn("Paso active (sin responsable, 2 de marzo de 2026)", text)
+        self.assertIn("Paso paused", text)
+        self.assertNotIn("Paso frozen", text)
+
     def test_long_lists_say_what_they_leave_out(self):
         base = self.portfolio["projects"][1]
         self.portfolio["projects"] += [{**base, "card": {**base["card"], "project": f"p{n}"}} for n in range(12)]

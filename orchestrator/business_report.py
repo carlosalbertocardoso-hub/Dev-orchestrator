@@ -166,6 +166,19 @@ def _where(focus, cases):
     return lines or ["Ninguna tarea que se pueda recomendar."]
 
 
+def _steps(review, cases):
+    """The next step written in the card of each project that is not frozen, with who does it and when."""
+    lines = []
+    for item in review["projects"]:
+        step = item["next_action"]
+        if item["status"] == "frozen" or item["project"] in _stopping(cases) or not step["text"].strip():
+            continue
+        who = _plain(step["owner"]) or "sin responsable"
+        when = _date(step["due"]) if step["due"] else "sin fecha"
+        lines.append(f"- **{item['project']}**: {_plain(step['text'])} ({who}, {when}).")
+    return ["", "Siguiente paso anotado en cada ficha:", "", *_cut(lines, "")] if lines else []
+
+
 def _stops(review, cases):
     lines = [f"- **{a['project']}**: {_ALERTS[a['type']]}{'' if a['new'] else ' (ya avisado)'}."
              for a in review["alerts"] if a["level"] == "stop"]
@@ -292,7 +305,7 @@ def write(review, cases=()):
              f"**En breve:** decisiones tuyas, {len(questions)}; avisos urgentes, {urgent}; proyectos, "
              f"{len(review['projects'])}.", ""]
     for title, body in (("1. Qué ha cambiado", _changes(review)),
-                        ("2. Dónde trabajar ahora", _where(review["focus"], cases)),
+                        ("2. Dónde trabajar ahora", _where(review["focus"], cases) + _steps(review, cases)),
                         ("3. Qué parar", _stops(review, cases)),
                         ("4. Decisiones que te tocan", _cut(questions, "Ninguna.")),
                         ("5. Datos que faltan", _gaps(review, cases))):

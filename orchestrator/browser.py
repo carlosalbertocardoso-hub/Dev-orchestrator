@@ -17,13 +17,16 @@ import sys
 import tempfile
 import threading
 import time
+from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 NAMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
 START_TIMEOUT = 60  # a busy machine may need long to start Chrome; that says nothing about the page
 HOLD = 5  # at most this long is an answer held back
-MAX_FILES, MAX_BYTES = 500, 50_000_000
+MAX_FILES, MAX_BYTES = 2000, 100_000_000
+EXCUSED = {"Script", "XHR", "Fetch", "Ping"}  # a style, a font or an image that is missing always changes the page
+STALLED = 3  # an answer that began and brought nothing for so long was abandoned by the page
 MOBILE = {"width": 360, "height": 800, "deviceScaleFactor": 1, "mobile": True}
 DESKTOP = {"width": 1280, "height": 800, "deviceScaleFactor": 1, "mobile": False}
 # Chrome reads commands on descriptor 3 and answers on 4; pipes may already use those numbers.
@@ -82,8 +85,14 @@ def _server(site, answering, refusing):
             answering.wait(HOLD)
             path = unquote(urlsplit(self.path).path)
             path += "index.html" if path.endswith("/") else ""
-            body = site.get(path)
-            kind = mimetypes.guess_type(path)[0] or "application/octet-stream"
+            body = site.get(path, site.get(path + "/index.html"))  # many servers publish /a/index.html as /a
+            query = self.path.partition("?")[2]
+            # An answer saved with its query by capture.cjs, which names it in this same way.
+            saved = f"{unquote(urlsplit(self.path).path)}?{sha256(f'?{query}'.encode()).hexdigest()[:32]}"
+            if query and saved in site:
+                path, body = saved, site[saved]
+            kind = mimetypes.guess_type(path.split("?")[0])[0] or (
+                "application/octet-stream" if path in site else "text/html")
             self.send_response(404 if body is None else 200)
             if kind.startswith("text/"):
                 kind += "; charset=utf-8"
@@ -105,8 +114,9 @@ def _server(site, answering, refusing):
 class Browser:
     """with Browser(site) as browser: page = browser.open("/index.html", MOBILE)"""
 
-    def __init__(self, site, executable=None, timeout=30):
-        self.site, self.timeout = site, timeout
+    def __init__(self, site, executable=None, timeout=30, without=()):
+        """`without`: hosts whose scripts may be missing, such as a visit counter. Anything else that lacks spoils the page."""
+        self.site, self.timeout, self.without = site, timeout, frozenset(without)
         self.answering = threading.Event()  # cleared for a moment, it makes the local server slow to answer
         self.answering.set()
         self.refusing = threading.Event()  # set, the local server answers every form with an error
@@ -254,12 +264,16 @@ class Page:
                 self.said.append(params["payload"])
             elif name == "Network.requestWillBeSent":
                 self.requests[params["requestId"]] = {
-                    "url": params["request"]["url"], "status": None, "bytes": None,
+                    "url": params["request"]["url"], "status": None, "bytes": None, "so_far": 0, "type": params.get("type"),
+                    "seen": time.monotonic(),
                     "method": params["request"]["method"], "body": params["request"].get("postData", "")}
             elif params.get("requestId") in self.requests:
                 request = self.requests[params["requestId"]]
+                request["seen"] = time.monotonic()
                 if name == "Network.responseReceived":
                     request["status"] = params["response"]["status"]
+                elif name == "Network.dataReceived":
+                    request["so_far"] += params["encodedDataLength"]
                 elif name == "Network.loadingFinished":
                     request["bytes"] = params["encodedDataLength"]
                 elif name == "Network.loadingFailed":
@@ -284,6 +298,10 @@ class Page:
             self.browser._pump(time.monotonic() + 0.05)
             before = len(self.requests)
             self._collect()
+            for request in self.http():
+                # A page may drop an answer half read, and then Chrome never says that it ended.
+                if request["bytes"] is None and request["status"] and time.monotonic() - request["seen"] > STALLED:
+                    request["bytes"] = request["so_far"]
             if len(self.requests) != before or any(r["bytes"] is None for r in self.http()):
                 since = time.monotonic()
 
@@ -293,7 +311,11 @@ class Page:
 
     def incomplete(self):
         """How many resources were outside the folder or missing: the page is then not the real one."""
-        return sum(not r["url"].startswith(self.browser.origin + "/") or r["status"] != 200 for r in self.http())
+        def lacks(request):
+            if request["url"].startswith(self.browser.origin + "/"):
+                return request["status"] != 200
+            return request["type"] not in EXCUSED or urlsplit(request["url"]).hostname not in self.browser.without
+        return sum(map(lacks, self.http()))
 
     def moved(self):
         return self.evaluate("location.href.split('#')[0]") != self.url

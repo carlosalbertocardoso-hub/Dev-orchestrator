@@ -271,9 +271,28 @@ class Command(unittest.TestCase):
             self.assertEqual(0, code)
             self.assertIn("Encargos de la cola que salieron bien a la primera: 1 de 1", out)
             self.assertIn("Siguiente paso: ", out)
+            self.assertIn("Espera de la cola, últimos 7 días: mediana ", out)
             self.assertEqual(1, json.loads(self.run_main("--json")[1])["tasks"])
         with mock.patch.object(board, "gather", side_effect=ValueError("git_failed: fetch")):
             self.assertEqual((2, ""), self.run_main()[:2])
+
+
+class Waits(unittest.TestCase):
+    def test_only_what_could_run_in_the_last_days(self):
+        def queued(at, problem=None):
+            return {"queued_at": board.moment(at), "problem": problem}
+
+        def stored(at):
+            return {"stored_at": board.moment(at)}
+        snapshot = {"now": board.moment("2026-12-26T12:00:00Z"), "tasks": {
+            "old": queued("2026-12-01T00:00:00Z"), "one": queued("2026-12-26T08:00:00Z"),
+            "two": queued("2026-12-26T09:00:00Z"), "next": queued("2026-12-26T11:00:00Z"),
+            "expired": queued("2026-12-24T11:00:00Z", "expired"), "rewritten": queued("2026-12-26T10:00:00Z")},
+            "results": {"old": stored("2026-12-20T00:00:00Z"), "one": stored("2026-12-26T08:30:00Z"),
+                        "two": stored("2026-12-26T12:00:00Z"), "rewritten": stored("2026-12-25T10:00:00Z")}}
+        self.assertEqual({"days": 7, "finished": 2, "pending": 1, "median_minutes": 105.0, "longest_minutes": 180.0},
+                         improve.waits(snapshot))
+        self.assertIsNone(improve.waits({**snapshot, "tasks": {}})["median_minutes"])
 
 
 class Pieces(unittest.TestCase):
@@ -284,17 +303,20 @@ class Pieces(unittest.TestCase):
                  "orchestrator/alone.py": "from . import inside\n" + body,
                  "orchestrator/named.py": "", "orchestrator/pilot.py": "",
                  "docs/ciclo.md": "`python3 -m orchestrator.inside X` y `named`", "docs/other.md": "orchestrator.alone",
+                 "orchestrator/far.py": "", "kaggle/go.py": "from orchestrator import far\n",
+                 ".github/workflows/k.yml": "run: python kaggle/go.py x; python kaggle/gone.py",
                  ".github/pilot/run.py": "from orchestrator import pilot\n"}
         with tempfile.TemporaryDirectory() as folder:
             for name, content in files.items():
                 path = Path(folder, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
-            self.assertEqual({"modules": 5, "not_started": ["alone"], "repeated_functions": 1}, improve.pieces(folder))
+            self.assertEqual({"modules": 6, "not_started": ["alone"], "repeated_functions": 1}, improve.pieces(folder))
 
     def test_the_cycle_starts_what_it_names(self):
         waiting = improve.pieces()["not_started"]
-        for name in ("actions_minutes", "business_path", "duplicates", "ledger_experience", "sample_size"):
+        for name in ("actions_minutes", "business_path", "duplicates", "ledger_experience", "sample_size",
+                     "business_report", "quality", "queue_times", "ml_forecast"):
             self.assertNotIn(name, waiting)
 
     def test_jobs_are_asked_to_github(self):

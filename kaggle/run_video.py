@@ -107,7 +107,8 @@ def execute(out, ask=base.ask, **timing):
     base.wait(ref, LIMITS, ask, **timing)
     result, _ = base.collect(ref, out, ask, {"schema", "error", "gpu", "chrome_gpu", "seconds"})
     if result["error"] is not None:
-        # The text stays in the artifact: the log only says that it failed.
+        # Our own steps in a notebook without credentials: the log can say what failed.
+        print("render_error: " + str(result["error"])[:900], file=sys.stderr)
         raise base.ExperimentFailed("the_render_failed")
     size = fetch_video(ref, out, ask)
     return {"experiment": "video-001", "notebook": name, "launched": state is None, "gpu": result["gpu"],

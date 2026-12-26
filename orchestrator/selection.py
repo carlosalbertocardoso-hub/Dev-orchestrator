@@ -1,22 +1,30 @@
 """Authorized-profile selection. Pure: it only says what may be requested."""
 
+import re
+
 from .model_policy import candidates
 from .router import route
+
+REPAIR = re.compile(r"-r([0-9]+)$")  # the names that `coordinator.repair` gives
+UNPROVEN = "route_not_validated:partial"
 
 
 def select(spec, catalog, context="small", quota=None):
     """The first policy candidate with an authorized profile. Never changes agent.
 
     ``model_policy`` says what the task needs; the catalog says what is accredited.
+    A repair may use a profile that no run has accredited yet: the ordinary one has just failed, the answer passes
+    the same checks, and that is how it gets accredited. Nothing else may.
     Returns (selection or None, rejections).
     """
+    repair = REPAIR.search(spec.task_id)
     decision = route({"id": spec.task_id, "type": spec.task_type, "difficulty": spec.complexity,
                       "risk": spec.risk, "context": context,
                       "required_capabilities": list(spec.required_capabilities),
                       "acceptance_criteria": list(spec.acceptance_criteria)}, catalog)
     routes = {item["id"]: item for item in catalog["routes"]}
     rejected = []
-    for choice in candidates(spec):
+    for choice in candidates(spec, int(repair[1]) if repair else 0):
         wanted = [choice.family, choice.effort_requested]
         for item in routes.values():
             profile = item.get("profile", {})
@@ -26,6 +34,8 @@ def select(spec, catalog, context="small", quota=None):
             reasons = [r for r in reasons if r != "lower_priority"]
             if choice.family is None:  # a GitHub review has no model or effort to raise
                 reasons = [r for r in reasons if r != "insufficient_tier"]
+            if repair:
+                reasons = [r for r in reasons if r != UNPROVEN]
             state = quota or item["quota"]
             if state == "exhausted":
                 reasons.append("quota_exhausted")

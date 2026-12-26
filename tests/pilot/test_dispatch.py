@@ -191,8 +191,10 @@ class ProposalTests(Case):
                 ("file_missing", {"files": GOOD["files"][:1]}),
                 ("file_too_large", change(content="#" * 20001 + "\n")),
                 ("total_too_large", {"files": [dict(f, content=f["content"] + "#" * 17000 + "\n") for f in GOOD["files"]]}),
-                ("content_characters", change(content="x = 1\r\n")),
-                ("content_characters", change(content="# \u202e\n")),
+                ("content_unprintable_character", change(content="x = 1\r\n")),
+                ("content_unprintable_character", change(content="# \u202e\n")),
+                ("content_without_final_newline", change(content="x = 1")),
+                ("content_shape", change(content=None)),
                 ("secret_shaped_content", change(content="KEY = 'sk-abcdefghijklmnopqrstuvwx'\n")),
                 ("not_python", change(content="def (:\n")),
                 ("test_does_not_import_module", change(1, content="import unittest\n"))):

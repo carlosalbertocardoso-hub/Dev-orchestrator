@@ -149,7 +149,8 @@ def prepared(decision, data, clone):
         raise ValueError("not_prepared: " + "; ".join(plan["blockers"])[:200])
     with tempfile.TemporaryDirectory() as directory:
         Path(directory, f"{new}.json").write_bytes(raw)
-        problem = board.problem(new, sha256(raw).hexdigest(), directory, clone, now, data["records"])
+        problem = board.problem(new, sha256(raw).hexdigest(), directory, clone, now, data["records"],
+                                data["results"])
     if problem:
         raise ValueError(f"queue_would_skip_it: {problem}")
     return raw

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / ".github/pilot"), str(ROOT)]
@@ -109,6 +110,25 @@ class PrepareTests(unittest.TestCase):
             with self.subTest(spec=spec, extra=extra):
                 plan, raw = self.prepare(self.request(spec=spec, **extra))
                 self.assertEqual((plan["status"], plan["selection"], raw), ("blocked", None, None))
+
+    def test_only_a_repair_may_use_the_profile_that_no_run_has_accredited(self):
+        opus = {"model": "claude-opus-5-6", "effort": "high"}
+        for name in ("toy-1-r1", "toy-1-r2"):
+            plan, raw = self.prepare(self.request(spec={"task_id": name}))
+            self.assertEqual((plan["selection"]["requested"], plan["selection"]["availability"]), (opus, "partial"))
+            spec, _ = prepare.dispatch.preflight(json.loads(raw), str(ROOT))
+            self.assertEqual(prepare.dispatch.requested(spec), opus)
+        manifest = json.loads(raw)
+        for wanted in ("claude-sonnet-5-6", "claude-haiku-5-5"):  # the queue cannot choose another one
+            manifest["spec"]["preferred_model"] = wanted
+            with self.assertRaisesRegex(prepare.dispatch.Refused, "policy_requires_another_route"):
+                prepare.dispatch.preflight(manifest, str(ROOT))
+        catalog = prepare.load_catalog(ROOT / "orchestrator/catalog.json")
+        route = next(r for r in catalog["routes"] if r["id"] == "claude-code-high")
+        spec = prepare.dispatch.preflight(json.loads(raw), str(ROOT))[0]
+        for change in ({"status": "pending"}, {"available": False}, {"incremental_cost_eur": 1}, {"quota": "exhausted"}):
+            with self.subTest(change=change), mock.patch.dict(route, change):
+                self.assertIsNone(prepare.select(spec, catalog)[0])
 
     def test_review_stays_with_codex_without_a_model(self):
         spec = {"task_type": "review", "permissions": ["read"], "required_capabilities": ["review"],

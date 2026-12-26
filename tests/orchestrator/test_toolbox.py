@@ -1,5 +1,6 @@
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -30,6 +31,15 @@ class SkillSelectionTests(unittest.TestCase):
         reply = subprocess.run([sys.executable, "-B", "-m", "orchestrator.toolbox", "nothing", "claude"],
                                capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2])
         self.assertEqual((reply.returncode, reply.stdout, len(reply.stderr.splitlines())), (2, "", 1))
+
+    def test_the_planner_refuses_a_broken_plan_in_one_line(self):
+        with tempfile.TemporaryDirectory() as place:
+            plan = Path(place, "plan.json")
+            for bad in ("", "null", "[]", "{}", '{"subtasks": [null]}', '{"subtasks": [{}]}', "[" * 100000):
+                plan.write_text(bad)
+                reply = subprocess.run([sys.executable, "-B", "-m", "orchestrator.planner", str(plan)],
+                                       capture_output=True, text=True, cwd=Path(__file__).resolve().parents[2])
+                self.assertEqual((reply.returncode, reply.stdout, len(reply.stderr.splitlines())), (2, "", 1), bad[:20])
 
     def test_the_planner_names_skills_and_the_smallest_accelerator(self):
         self.assertEqual(["codex-review"], assign({"kind": "review"})["skills"])

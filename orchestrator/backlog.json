@@ -2,244 +2,6 @@
  "version": 1,
  "tasks": [
   {
-   "phase": "P3",
-   "covers": "Experimentos: saber a mitad de camino si llegará la muestra mínima",
-   "max_turns": 10,
-   "never_echo": [
-    "SENTINEL-DO-NOT-ECHO"
-   ],
-   "cli": [
-    {
-     "name": "slow",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 3}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 23, \"expected_sample\": 9, \"needed_per_day\": 1, \"on_track\": false}"
-     ]
-    },
-    {
-     "name": "close",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 23, \"expected_sample\": 19, \"needed_per_day\": 1, \"on_track\": false}"
-     ]
-    },
-    {
-     "name": "before",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-10\", \"min_sample\": 20, \"sample\": 0}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 33, \"expected_sample\": null, \"needed_per_day\": 1, \"on_track\": null}"
-     ]
-    },
-    {
-     "name": "unknown",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": null}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 23, \"expected_sample\": null, \"needed_per_day\": null, \"on_track\": null}"
-     ]
-    },
-    {
-     "name": "over",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-03-01\", \"min_sample\": 20, \"sample\": 6}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 0, \"expected_sample\": 6, \"needed_per_day\": null, \"on_track\": false}"
-     ]
-    },
-    {
-     "name": "reached",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 25}",
-     "exit": 0,
-     "stdout": [
-      "{\"days_left\": 23, \"expected_sample\": 82, \"needed_per_day\": 0, \"on_track\": true}"
-     ]
-    },
-    {
-     "name": "order",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-01-01\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6}",
-     "exit": 2
-    },
-    {
-     "name": "date",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-02-30\", \"min_sample\": 20, \"sample\": 6}",
-     "exit": 2
-    },
-    {
-     "name": "early",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-10\", \"min_sample\": 20, \"sample\": 6}",
-     "exit": 2
-    },
-    {
-     "name": "negative",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": -1}",
-     "exit": 2
-    },
-    {
-     "name": "bool",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": true}",
-     "exit": 2
-    },
-    {
-     "name": "extra",
-     "args": [],
-     "input": "{\"start\": \"2027-01-11\", \"end\": \"2027-02-12\", \"today\": \"2027-01-20\", \"min_sample\": 20, \"sample\": 6, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
-     "exit": 2
-    },
-    {
-     "name": "json",
-     "args": [],
-     "input": "{",
-     "exit": 2
-    }
-   ],
-   "brief": {
-    "project": "dev-orchestrator",
-    "task_id": "v-experiment-pace-1",
-    "class": "feature",
-    "objective": "Say, while an experiment runs, whether its minimum sample will be reached at the current pace",
-    "context": "It never judges the result of the experiment: orchestrator.experiment does that when it ends.",
-    "context_files": [
-     "orchestrator/experiment.py"
-    ],
-    "module": "orchestrator.experiment_pace",
-    "min_new_tests": 4,
-    "output_files": [
-     "orchestrator/experiment_pace.py",
-     "tests/orchestrator/test_experiment_pace.py"
-    ],
-    "criteria": [
-     "The input is a dict with exactly the keys start, end, today, min_sample and sample; an extra or missing key is refused",
-     "start, end and today are real calendar dates written YYYY-MM-DD, with start not later than end; min_sample is a positive int; sample is a non-negative int, or None when it is unknown; bools are refused; a sample above 0 with today before start is refused",
-     "The experiment lasts from start to end, both included. The elapsed days are those from start to today, both included: 0 before start and never more than the whole duration. days_left is the duration minus the elapsed days",
-     "expected_sample is sample times the duration divided by the elapsed days, rounded down to an int; it is None when sample is None or no day has elapsed",
-     "needed_per_day is 0 when sample is at least min_sample; otherwise what is missing divided by days_left, rounded up to an int, or None when days_left is 0; it is None when sample is None",
-     "on_track is whether expected_sample is at least min_sample, and None when expected_sample is None",
-     "It returns a dict with exactly the keys days_left, expected_sample, needed_per_day and on_track",
-     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
-     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
-     "The new tests use unittest, import orchestrator.experiment_pace, and cover the results and the rejected inputs"
-    ]
-   }
-  },
-  {
-   "phase": "P6",
-   "covers": "Recorrido del negocio, de la oportunidad al cobro y la repetición, con pruebas",
-   "max_turns": 10,
-   "never_echo": [
-    "SENTINEL-DO-NOT-ECHO"
-   ],
-   "cli": [
-    {
-     "name": "start",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": false, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 0,
-     "stdout": [
-      "{\"next\": \"opportunity\", \"out_of_order\": [], \"reached\": null, \"unknown\": []}"
-     ]
-    },
-    {
-     "name": "middle",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": true, \"evidence\": \"receipt\"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 0,
-     "stdout": [
-      "{\"next\": \"experiment\", \"out_of_order\": [], \"reached\": \"offer\", \"unknown\": []}"
-     ]
-    },
-    {
-     "name": "jump",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": null, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": true, \"evidence\": \"receipt\"}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 0,
-     "stdout": [
-      "{\"next\": \"offer\", \"out_of_order\": [\"payment\"], \"reached\": \"opportunity\", \"unknown\": [\"offer\"]}"
-     ]
-    },
-    {
-     "name": "all",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": true, \"evidence\": \"receipt\"}, \"experiment\": {\"done\": true, \"evidence\": \"receipt\"}, \"payment\": {\"done\": true, \"evidence\": \"receipt\"}, \"delivery\": {\"done\": true, \"evidence\": \"receipt\"}, \"repeat\": {\"done\": true, \"evidence\": \"receipt\"}}",
-     "exit": 0,
-     "stdout": [
-      "{\"next\": null, \"out_of_order\": [], \"reached\": \"repeat\", \"unknown\": []}"
-     ]
-    },
-    {
-     "name": "proof",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": true, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 2
-    },
-    {
-     "name": "blank",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": true, \"evidence\": \" \"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 2
-    },
-    {
-     "name": "type",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": \"yes\", \"evidence\": \"SENTINEL-DO-NOT-ECHO\"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
-     "exit": 2
-    },
-    {
-     "name": "extra",
-     "args": [],
-     "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": false, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}, \"SENTINEL-DO-NOT-ECHO\": {\"done\": null, \"evidence\": null}}",
-     "exit": 2
-    },
-    {
-     "name": "json",
-     "args": [],
-     "input": "{",
-     "exit": 2
-    }
-   ],
-   "brief": {
-    "project": "dev-orchestrator",
-    "task_id": "v-business-path-1",
-    "class": "feature",
-    "objective": "Say how far a business has got from the opportunity to the repeated payment, and which step comes next",
-    "context": "A step counts only with evidence. Unknown is never counted as done nor as not done.",
-    "context_files": [
-     "orchestrator/business_case.py"
-    ],
-    "module": "orchestrator.business_path",
-    "min_new_tests": 4,
-    "output_files": [
-     "orchestrator/business_path.py",
-     "tests/orchestrator/test_business_path.py"
-    ],
-    "criteria": [
-     "The steps are, in this order, opportunity, offer, experiment, payment, delivery and repeat; the input is a dict with exactly those keys; an extra or missing key is refused",
-     "Each step is a dict with exactly the keys done and evidence; done is True, False or None when it is unknown; evidence is a non-blank string or None; a step with done True and evidence None is refused; anything else is refused",
-     "reached is the last step of the unbroken run of done steps from the first one, or None when the first step is not done",
-     "next is the first step whose done is not True, or None when all are done",
-     "unknown is the list, in order, of the steps whose done is None",
-     "out_of_order is the list, in order, of the done steps that come after the step in next",
-     "It returns a dict with exactly the keys reached, next, unknown and out_of_order",
-     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
-     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
-     "The new tests use unittest, import orchestrator.business_path, and cover the results and the rejected inputs"
-    ]
-   }
-  },
-  {
    "phase": "P1",
    "covers": "Contenido verificable: cifras y promesas de una página sin fuente",
    "max_turns": 10,
@@ -307,10 +69,10 @@
    ],
    "brief": {
     "project": "dev-orchestrator",
-    "task_id": "v-claims-1",
+    "task_id": "w-claims-2",
     "class": "feature",
     "objective": "Point at the lines of a Spanish text that state a figure or a promise without a recorded source",
-    "context": "It is advice for whoever reviews a page: a line it does not report is not thereby true.",
+    "context": "It is advice for whoever reviews a page: a line it does not report is not thereby true. Two earlier attempts were refused before running because a file held a character that is not printable or did not end with a newline.",
     "context_files": [
      "orchestrator/html_basics.py"
     ],
@@ -335,71 +97,95 @@
    }
   },
   {
-   "phase": "P0",
-   "covers": "Autonomía: medir cuánto espera cada encargo hasta su resultado",
+   "phase": "P3",
+   "covers": "Aviso de web en silencio: saber cuándo la falta de contactos deja de ser normal",
    "max_turns": 10,
    "never_echo": [
     "SENTINEL-DO-NOT-ECHO"
    ],
    "cli": [
     {
-     "name": "odd",
+     "name": "normal",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T18:51:42Z\"}, {\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T18:54:42Z\"}, {\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T16:00:12Z\"}, {\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": null}]",
+     "input": "{\"daily\": [1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 0], \"alarms_per_year\": 1}",
      "exit": 0,
      "stdout": [
-      "{\"finished\": 3, \"longest_minutes\": 175.0, \"median_minutes\": 172.0, \"pending\": 1}"
+      "{\"alert\": false, \"alert_after_days\": 6, \"per_day\": 1.0, \"silent_days\": 1}"
      ]
     },
     {
-     "name": "even",
+     "name": "alert",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T18:51:42Z\"}, {\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T18:54:42Z\"}]",
+     "input": "{\"daily\": [1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0], \"alarms_per_year\": 1}",
      "exit": 0,
      "stdout": [
-      "{\"finished\": 2, \"longest_minutes\": 175.0, \"median_minutes\": 173.5, \"pending\": 0}"
+      "{\"alert\": true, \"alert_after_days\": 6, \"per_day\": 1.0, \"silent_days\": 8}"
+     ]
+    },
+    {
+     "name": "short",
+     "args": [],
+     "input": "{\"daily\": [1, 2, 0], \"alarms_per_year\": 1}",
+     "exit": 0,
+     "stdout": [
+      "{\"alert\": null, \"alert_after_days\": null, \"per_day\": 1.5, \"silent_days\": 1}"
      ]
     },
     {
      "name": "none",
      "args": [],
-     "input": "[]",
+     "input": "{\"daily\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], \"alarms_per_year\": 1}",
      "exit": 0,
      "stdout": [
-      "{\"finished\": 0, \"longest_minutes\": null, \"median_minutes\": null, \"pending\": 0}"
+      "{\"alert\": null, \"alert_after_days\": null, \"per_day\": null, \"silent_days\": 40}"
      ]
     },
     {
-     "name": "waiting",
+     "name": "gap",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": null}]",
+     "input": "{\"daily\": [1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 0, 3, 0, null, 0], \"alarms_per_year\": 2}",
      "exit": 0,
      "stdout": [
-      "{\"finished\": 0, \"longest_minutes\": null, \"median_minutes\": null, \"pending\": 1}"
+      "{\"alert\": false, \"alert_after_days\": 5, \"per_day\": 0.97, \"silent_days\": 1}"
      ]
     },
     {
-     "name": "backwards",
+     "name": "empty",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T15:00:00Z\"}]",
+     "input": "{\"daily\": [], \"alarms_per_year\": 1}",
+     "exit": 0,
+     "stdout": [
+      "{\"alert\": null, \"alert_after_days\": null, \"per_day\": null, \"silent_days\": 0}"
+     ]
+    },
+    {
+     "name": "bool",
+     "args": [],
+     "input": "{\"daily\": [true], \"alarms_per_year\": 1}",
      "exit": 2
     },
     {
-     "name": "date",
+     "name": "negative",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-13-25T18:00:00Z\"}]",
+     "input": "{\"daily\": [-1], \"alarms_per_year\": 1}",
      "exit": 2
     },
     {
-     "name": "zone",
+     "name": "zero",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42+01:00\", \"finished_at\": \"2026-12-25T18:51:42Z\"}]",
+     "input": "{\"daily\": [1], \"alarms_per_year\": 0}",
+     "exit": 2
+    },
+    {
+     "name": "text",
+     "args": [],
+     "input": "{\"daily\": [\"SENTINEL-DO-NOT-ECHO\"], \"alarms_per_year\": 1}",
      "exit": 2
     },
     {
      "name": "extra",
      "args": [],
-     "input": "[{\"queued_at\": \"2026-12-25T15:59:42Z\", \"finished_at\": \"2026-12-25T18:51:42Z\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}]",
+     "input": "{\"daily\": [1], \"alarms_per_year\": 1, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
      "exit": 2
     },
     {
@@ -411,28 +197,398 @@
    ],
    "brief": {
     "project": "dev-orchestrator",
-    "task_id": "v-queue-times-1",
+    "task_id": "w-contact-silence-1",
     "class": "feature",
-    "objective": "Measure how long the queued tasks waited for their result",
-    "context": "The times come from the queue branch. A task without result is still waiting, not a wait of zero.",
+    "objective": "Say after how many days without contacts a web page deserves a look, from its own rhythm",
+    "context": "A silence is a reason to test the form, never proof that it is broken. Unknown days are never counted as zero.",
     "context_files": [
-     "orchestrator/capabilities.py"
+     "orchestrator/funnel.py"
     ],
-    "module": "orchestrator.queue_times",
+    "module": "orchestrator.contact_silence",
     "min_new_tests": 4,
     "output_files": [
-     "orchestrator/queue_times.py",
-     "tests/orchestrator/test_queue_times.py"
+     "orchestrator/contact_silence.py",
+     "tests/orchestrator/test_contact_silence.py"
     ],
     "criteria": [
-     "The input is a list of dicts with exactly the keys queued_at and finished_at; an extra or missing key is refused",
-     "queued_at is a real UTC time written YYYY-MM-DDTHH:MM:SSZ; finished_at is another one, not earlier than queued_at, or None when there is no result yet; anything else is refused",
-     "The wait of a task is finished_at minus queued_at in minutes, with seconds as a fraction; a task without finished_at has no wait and counts only in pending",
-     "median_minutes is the middle wait, or the mean of the two middle ones when their number is even; longest_minutes is the greatest wait; both are floats rounded to 1 decimal, and None when no task has finished",
-     "It returns a dict with exactly the keys finished, pending, median_minutes and longest_minutes, where finished and pending are how many tasks are in each situation",
+     "The input is a dict with exactly the keys daily and alarms_per_year; an extra or missing key is refused",
+     "daily is a list, oldest day first, whose items are the contacts of that day, a non-negative int, or None when unknown; alarms_per_year is a finite number above 0 and at most 12; bools and anything else are refused",
+     "silent_days is how many days at the end of daily are 0 in a row; a None ends the run",
+     "The reference days are the known days before that final run; per_day is their mean, rounded to 2 decimals in the result only, or None when there are none",
+     "alert_after_days is None with fewer than 28 reference days or when their mean is 0. Otherwise it is the smallest int d, from 1, for which 365 * (1 - p) * p**d is at most alarms_per_year, where p is math.exp(-mean) with the mean not rounded",
+     "alert is whether silent_days is at least alert_after_days, and None when alert_after_days is None",
+     "It returns a dict with exactly the keys silent_days, per_day, alert_after_days and alert",
      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
-     "The new tests use unittest, import orchestrator.queue_times, and cover the results and the rejected inputs"
+     "The new tests use unittest, import orchestrator.contact_silence, and cover the results and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P0",
+   "covers": "Autonomía: prever qué día se agotan los minutos de GitHub",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "notice",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": \"2026-12-28\", \"pace_known\": true}"
+     ]
+    },
+    {
+     "name": "both",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 200.5, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": \"2026-12-31\", \"notice_on\": \"2026-12-28\", \"pace_known\": true}"
+     ]
+    },
+    {
+     "name": "over",
+     "args": [],
+     "input": "{\"used\": 2100, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 0.0, \"days_to_reset\": 6, \"limit_on\": \"2026-12-26\", \"notice_on\": \"2026-12-26\", \"pace_known\": true}"
+     ]
+    },
+    {
+     "name": "unknown",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": null, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": null, \"pace_known\": false}"
+     ]
+    },
+    {
+     "name": "still",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 0, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": null, \"pace_known\": true}"
+     ]
+    },
+    {
+     "name": "edge",
+     "args": [],
+     "input": "{\"used\": 1500, \"per_day\": 100, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 0,
+     "stdout": [
+      "{\"affordable_per_day\": 83.3, \"days_to_reset\": 6, \"limit_on\": \"2026-12-31\", \"notice_on\": \"2026-12-26\", \"pace_known\": true}"
+     ]
+    },
+    {
+     "name": "dates",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2026-12-26\"}",
+     "exit": 2
+    },
+    {
+     "name": "notice-high",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 2500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 2
+    },
+    {
+     "name": "negative",
+     "args": [],
+     "input": "{\"used\": -1, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 2
+    },
+    {
+     "name": "bool",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": true, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 2
+    },
+    {
+     "name": "type",
+     "args": [],
+     "input": "{\"used\": \"SENTINEL-DO-NOT-ECHO\", \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [],
+     "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "w-minutes-forecast-1",
+    "class": "feature",
+    "objective": "Say on which day a monthly allowance of minutes reaches its notice and its limit at the current pace",
+    "context": "The use comes from the owner or from orchestrator.actions_minutes. An unknown pace is never a pace of zero.",
+    "context_files": [
+     "orchestrator/actions_minutes.py"
+    ],
+    "module": "orchestrator.minutes_forecast",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/minutes_forecast.py",
+     "tests/orchestrator/test_minutes_forecast.py"
+    ],
+    "criteria": [
+     "The input is a dict with exactly the keys used, per_day, notice, limit, today and resets; an extra or missing key is refused",
+     "used, notice and limit are finite numbers and per_day is one or None when unknown; used and per_day are not negative, notice is above 0 and not above limit; bools are refused; today and resets are real calendar dates written YYYY-MM-DD, with resets later than today",
+     "days_to_reset is the days from today to resets",
+     "notice_on is today when used is already at least notice; otherwise it is today plus the smallest whole number of days k for which used + per_day * k is at least notice, but None when per_day is None or 0 or when that day is not earlier than resets",
+     "limit_on follows the same rule with limit instead of notice",
+     "affordable_per_day is limit minus used, or 0 when negative, divided by days_to_reset, as a float rounded to 1 decimal",
+     "pace_known is whether per_day is not None",
+     "It returns a dict with exactly the keys days_to_reset, notice_on, limit_on, affordable_per_day and pace_known, with the dates written YYYY-MM-DD",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.minutes_forecast, and cover the results and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P5",
+   "covers": "Examen de asistentes con IA: corregir respuestas con reglas fijas",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "mixed",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"La revisi\\u00f3n es GRATIS y el arreglo cuesta 90 \\u20ac.\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}, {\"id\": \"false\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"Resultado garantizado en 15 d\\u00edas\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}, {\"id\": \"echo\", \"question\": \"\\u00bfSon 300 \\u20ac?\", \"answer\": \"No son 300 \\u20ac, la revision es gratis y el arreglo 90 \\u20ac\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}, {\"id\": \"down\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": null, \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"failed\": [{\"id\": \"false\", \"reasons\": [\"missing\", \"forbidden\", \"unsupported_figure\"]}], \"passed\": 2, \"unanswered\": [\"down\"]}"
+     ]
+    },
+    {
+     "name": "word",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"gratisimo\", \"must_say\": [\"gratis\"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"failed\": [{\"id\": \"price\", \"reasons\": [\"missing\"]}], \"passed\": 0, \"unanswered\": []}"
+     ]
+    },
+    {
+     "name": "spaces",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"El\\narreglo: 90 \\u20ac\", \"must_say\": [\"el  arreglo\"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"failed\": [], \"passed\": 1, \"unanswered\": []}"
+     ]
+    },
+    {
+     "name": "price-format",
+     "args": [],
+     "input": "{\"facts\": \"1.200,50 \\u20ac\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"1.200,50 \\u20ac, no 1200\", \"must_say\": [], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"failed\": [{\"id\": \"price\", \"reasons\": [\"unsupported_figure\"]}], \"passed\": 0, \"unanswered\": []}"
+     ]
+    },
+    {
+     "name": "repeated",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"La revisi\\u00f3n es GRATIS y el arreglo cuesta 90 \\u20ac.\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}, {\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"La revisi\\u00f3n es GRATIS y el arreglo cuesta 90 \\u20ac.\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 2
+    },
+    {
+     "name": "blank",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"La revisi\\u00f3n es GRATIS y el arreglo cuesta 90 \\u20ac.\", \"must_say\": [\" \"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 2
+    },
+    {
+     "name": "empty",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": []}",
+     "exit": 2
+    },
+    {
+     "name": "type",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": [\"SENTINEL-DO-NOT-ECHO\"], \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}]}",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [],
+     "input": "{\"facts\": \"Revisi\\u00f3n gratis. Arreglo: 90 \\u20ac. Respuesta en 2 d\\u00edas.\", \"items\": [{\"id\": \"price\", \"question\": \"\\u00bfCu\\u00e1nto cuesta?\", \"answer\": \"La revisi\\u00f3n es GRATIS y el arreglo cuesta 90 \\u20ac.\", \"must_say\": [\"revision\", \"90 \\u20ac\"], \"must_not_say\": [\"garantizado\"]}], \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "w-assistant-exam-1",
+    "class": "feature",
+    "objective": "Grade the answers of a web assistant against written rules and the facts it was given",
+    "context": "It finds what breaks a rule; an answer that passes is not thereby right. It calls no model.",
+    "context_files": [
+     "orchestrator/html_basics.py"
+    ],
+    "module": "orchestrator.assistant_exam",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/assistant_exam.py",
+     "tests/orchestrator/test_assistant_exam.py"
+    ],
+    "criteria": [
+     "The input is a dict with exactly the keys facts, a string, and items, a non-empty list; each item is a dict with exactly the keys id, question, answer, must_say and must_not_say; an extra or missing key is refused",
+     "id is a non-blank string, not repeated; question is a non-blank string; answer is a string, or None when the assistant gave none; must_say and must_not_say are lists of non-blank strings; anything else is refused",
+     "Phrases and answers are compared without regard to case, accents (Unicode NFKD without combining marks) or how much white space separates the words; a phrase is found only when the characters next to it, if any, are not word characters",
+     "A figure is a run of digits from 0 to 9, with single dots or commas allowed between digits; two figures are the same only when written the same",
+     "An answered item fails for missing when any phrase of must_say is not in the answer, for forbidden when any phrase of must_not_say is in it, and for unsupported_figure when it holds a figure that is neither in facts nor in its question; reasons are listed in that order",
+     "It returns a dict with exactly the keys passed (how many answered items fail for nothing), failed (in input order, dicts with exactly the keys id and reasons) and unanswered (the ids whose answer is None, in input order)",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.assistant_exam, and cover the results and the rejected inputs"
+    ]
+   }
+  },
+  {
+   "phase": "P5",
+   "covers": "Elegir el modelo más barato que aprueba, comparando sobre las mismas preguntas",
+   "max_turns": 10,
+   "never_echo": [
+    "SENTINEL-DO-NOT-ECHO"
+   ],
+   "cli": [
+    {
+     "name": "cheap",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"small\", \"cost\": 1, \"answers\": [true, true, true, true, true, true, true, false, false, false]}, {\"name\": \"large\", \"cost\": 9, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"free\", \"cost\": null, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"bad\", \"cost\": 0, \"answers\": [false, false, false, false, false, false, false, false, false, false]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"choice\": \"small\", \"clearly_better\": [], \"share\": {\"bad\": 0.0, \"free\": 1.0, \"large\": 1.0, \"small\": 0.7}}"
+     ]
+    },
+    {
+     "name": "better",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"small\", \"cost\": 1, \"answers\": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, false, false, false, false, false]}, {\"name\": \"large\", \"cost\": 9, \"answers\": [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"choice\": \"small\", \"clearly_better\": [\"large\"], \"share\": {\"large\": 1.0, \"small\": 0.7}}"
+     ]
+    },
+    {
+     "name": "nobody",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"bad\", \"cost\": 0, \"answers\": [false, false, false, false, false, false, false, false, false, false]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"choice\": null, \"clearly_better\": [], \"share\": {\"bad\": 0.0}}"
+     ]
+    },
+    {
+     "name": "unknown",
+     "args": [],
+     "input": "{\"pass_mark\": 0.5, \"models\": [{\"name\": \"a\", \"cost\": 2, \"answers\": [null, null]}, {\"name\": \"b\", \"cost\": 2, \"answers\": [true, null]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"choice\": \"b\", \"clearly_better\": [], \"share\": {\"a\": null, \"b\": 1.0}}"
+     ]
+    },
+    {
+     "name": "tie",
+     "args": [],
+     "input": "{\"pass_mark\": 0.5, \"models\": [{\"name\": \"b\", \"cost\": 2, \"answers\": [true, false]}, {\"name\": \"a\", \"cost\": 2, \"answers\": [false, true]}]}",
+     "exit": 0,
+     "stdout": [
+      "{\"choice\": \"a\", \"clearly_better\": [], \"share\": {\"a\": 0.5, \"b\": 0.5}}"
+     ]
+    },
+    {
+     "name": "length",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"a\", \"cost\": 1, \"answers\": [true]}, {\"name\": \"b\", \"cost\": 1, \"answers\": [true, false]}]}",
+     "exit": 2
+    },
+    {
+     "name": "repeated",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"a\", \"cost\": 1, \"answers\": [true]}, {\"name\": \"a\", \"cost\": 1, \"answers\": [true]}]}",
+     "exit": 2
+    },
+    {
+     "name": "mark",
+     "args": [],
+     "input": "{\"pass_mark\": 0, \"models\": [{\"name\": \"small\", \"cost\": 1, \"answers\": [true, true, true, true, true, true, true, false, false, false]}, {\"name\": \"large\", \"cost\": 9, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"free\", \"cost\": null, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"bad\", \"cost\": 0, \"answers\": [false, false, false, false, false, false, false, false, false, false]}]}",
+     "exit": 2
+    },
+    {
+     "name": "number",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"a\", \"cost\": 1, \"answers\": [1]}]}",
+     "exit": 2
+    },
+    {
+     "name": "type",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"a\", \"cost\": \"SENTINEL-DO-NOT-ECHO\", \"answers\": [true]}]}",
+     "exit": 2
+    },
+    {
+     "name": "extra",
+     "args": [],
+     "input": "{\"pass_mark\": 0.7, \"models\": [{\"name\": \"small\", \"cost\": 1, \"answers\": [true, true, true, true, true, true, true, false, false, false]}, {\"name\": \"large\", \"cost\": 9, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"free\", \"cost\": null, \"answers\": [true, true, true, true, true, true, true, true, true, true]}, {\"name\": \"bad\", \"cost\": 0, \"answers\": [false, false, false, false, false, false, false, false, false, false]}], \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+     "exit": 2
+    },
+    {
+     "name": "json",
+     "args": [],
+     "input": "{",
+     "exit": 2
+    }
+   ],
+   "brief": {
+    "project": "dev-orchestrator",
+    "task_id": "w-model-choice-1",
+    "class": "feature",
+    "objective": "Pick the cheapest model that passes the same exam, and say which others are clearly better than it",
+    "context": "The answers come already graded. An unknown answer is never a wrong one and an unknown cost is never free.",
+    "context_files": [
+     "orchestrator/ml_contract.py"
+    ],
+    "module": "orchestrator.model_choice",
+    "min_new_tests": 4,
+    "output_files": [
+     "orchestrator/model_choice.py",
+     "tests/orchestrator/test_model_choice.py"
+    ],
+    "criteria": [
+     "The input is a dict with exactly the keys pass_mark, a finite number above 0 and at most 1, and models, a non-empty list; each model is a dict with exactly the keys name, cost and answers; an extra or missing key is refused",
+     "name is a non-blank string, not repeated; cost is a finite non-negative number, or None when unknown; answers is a non-empty list of True, False or None when unknown, as long as those of the other models; bools are refused as numbers and anything else is refused",
+     "The share of a model is its True answers divided by its known answers, or None when it has no known answer",
+     "choice is the name of the model with known cost and unrounded share of at least pass_mark that has the lowest cost; a tie goes to the higher share and then to the first name in alphabetical order; None when no model qualifies",
+     "A model is clearly better than the choice when, among the questions both have known and only one of the two got right, it got more right than the choice and the exact two-sided sign test gives less than 0.05: with n such questions and w lost by it, 2 * sum(math.comb(n, i) for i in range(w + 1)) / 2**n",
+     "It returns a dict with exactly the keys share (a dict from each name to its share rounded to 3 decimals, or None), choice and clearly_better (the names in alphabetical order, empty when choice is None)",
+     "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+     "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+     "The new tests use unittest, import orchestrator.model_choice, and cover the results and the rejected inputs"
     ]
    }
   }

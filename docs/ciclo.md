@@ -2,6 +2,7 @@
 
 DVS tenía las piezas (medir, proponer, corregir) y nadie las ponía en marcha si el propietario no escribía. Este ciclo las une. Lo arranca una tarea programada, no el propietario.
 
+0. **Recordar.** `python3 -m orchestrator.experience --project dvs --today AAAA-MM-DD LECCIONES.json` (el registro es privado, junto al del ciclo) devuelve lo ya aprendido y vigente. Se lee antes de elegir; al cerrar algo que enseñe, se añade su lección con la fecha en que deja de valer, si la tiene.
 1. **Comprobar lo anterior.** `python3 -m orchestrator.cycle REGISTRO.json` dice qué resultado toca mirar. Sin eso no se empieza nada nuevo.
 2. **Medir.** `board`, `improve`, `agents` y `radar`, más los datos reales de cada proyecto. Lo desconocido se dice.
 3. **Criticar.** Cada siete días, o si no queda nada que hacer hoy; el programa avisa: el agente `critico` parte del objetivo, con un modelo distinto del que hizo el trabajo. A diario basta con los programas.

@@ -28,7 +28,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import accessibility, browser, conversion, html_basics, http_headers, page_speed, quality_gate, quality_report, seo
+from . import accessibility, browser, conversion, http_headers, page_speed, quality_gate, quality_report, seo
 
 _CODE = ("code.tests", "code.secrets", "code.diff_read", "code.review")
 _WEB = (*_CODE, *accessibility.IDS, "headers.hsts", "headers.nosniff", "headers.csp", "perf.lcp", "perf.cls",
@@ -102,16 +102,6 @@ def validate(target):
         datetime.date.fromisoformat(entry["date"])
 
 
-def _written(site, page):
-    """The page as it was written, before any script runs: what a simple crawler reads."""
-    if page not in site:
-        raise ValueError("page_not_in_site")
-    try:
-        return html_basics.check(site[page].decode("utf-8"))
-    except ValueError:  # another encoding, or too long to read with certainty
-        return [{**check, "status": "unknown"} for check in html_basics.check("")]
-
-
 def _responses(data):
     if type(data) is not dict or not all(
             type(r) is dict and set(r) == {"status", "headers"} and type(r["status"]) is int and type(r["headers"]) is dict
@@ -148,7 +138,6 @@ def gather(target, folder):
         checks += http_headers.check(_json(folder / target["headers"]))
     if "site" in target:
         site, page = browser.read_site(folder / target["site"]), "/" + target.get("page", "index.html").lstrip("/")
-        checks += _written(site, page)
         search = None
         if "address" in target:
             responses = _responses(_json(folder / target["responses"])) if "responses" in target else None

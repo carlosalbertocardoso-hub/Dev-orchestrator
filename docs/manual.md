@@ -50,7 +50,7 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 - Repara solo causas reparables, con el diagnóstico en el encargo nuevo: `ID-r1` y `ID-r2` como máximo. Si la causa se repite, para antes. Una cuenta de pruebas mal hecha se corrige una vez (`ID-n1`) y no gasta ronda.
 - Cuota, entorno, aislamiento, falta de veredicto o causa desconocida no se reintentan: deja un informe de diez líneas como máximo.
 - Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. No detiene el ejecutor: eso lo hace él con `AUTO_ENABLED`.
-- Con dos fallos en el día (UTC) la corrección queda en cola y el ejecutor no la toma hasta el siguiente. El ejecutor hace esta misma pasada tras cada fallo ([detalle](d1-ejecutor.md)); a mano sirve para revisar o para lo que quedó retenido.
+- Con dos encargos distintos fallidos en el día (UTC; un encargo y sus correcciones cuentan como uno) la corrección queda en cola y el ejecutor no la toma hasta el siguiente. El ejecutor hace esta misma pasada tras cada fallo ([detalle](d1-ejecutor.md)); a mano sirve para revisar o para lo que quedó retenido.
 
 **Ruta antigua.** Si falla: `status` lo registra, `repair` crea un encargo nuevo (máximo dos) que necesita otra aprobación y devuelve archivos completos. Si es ambiguo, no se reintenta.
 
@@ -62,7 +62,7 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 
 ## Modelos, esfuerzo y consumo
 
-- Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Cualquier otro requisito bloquea y se escala.
+- Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Las correcciones piden `claude-opus-5-6` con `high`. Cualquier otro requisito bloquea y se escala.
 - Revisión: Codex (modelo no seleccionable ni observable).
 - Lo determinista (conciliar, preparar, aplicar, comprobar) no usa LLM.
 - Las actualizaciones devuelven solo los fragmentos cambiados (en el caso de `store.py` de la PR #31: 971 bytes frente a 15.859; ahorro de tokens sin medir).

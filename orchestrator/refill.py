@@ -23,6 +23,7 @@ from . import board, ledger, loop
 from .pr_quality import _SENSITIVE
 
 import coordinator  # noqa: E402  (board adds its directory to the path)
+import executor  # noqa: E402
 import prepare  # noqa: E402
 
 BACKLOG = "orchestrator/backlog.json"
@@ -34,11 +35,6 @@ OPTIONAL = {"after", "cli", "never_echo", "max_turns"}
 WAITING = ("PENDIENTE", "SIN_RESPUESTA")
 UNMERGED = ("VERIFICADA_SIN_PR", "EN_REVISION", "LISTA", "DESCONOCIDO")
 COUNT = "import sys, unittest; print(unittest.defaultTestLoader.discover(sys.argv[1]).countTestCases())"
-
-
-def first(task_id):
-    """The task a repair or a recount comes from."""
-    return loop.round_of(task_id.removesuffix(loop.RECOUNTED))[0]
 
 
 def check(backlog):
@@ -53,7 +49,7 @@ def check(backlog):
             raise ValueError("backlog_entry")
         brief, name = entry["brief"], entry["brief"].get("task_id")
         if type(name) is not str or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,36}", name) or name in seen \
-                or name.startswith("m-") or first(name) != name:
+                or name.startswith("m-") or executor.first(name) != name:
             raise ValueError("backlog_task_id")  # room is left for the suffix of a repair
         if not re.fullmatch(r"P[0-6]", str(entry["phase"])) or type(entry["covers"]) is not str \
                 or not entry["covers"].strip():
@@ -76,8 +72,8 @@ def decide(data, entries, touched):
     """What to queue now. Pure: the input of `board.build`, the backlog and the files of the open PRs."""
     view = board.build(data)
     rows, alerts = view["tasks"], {alert["id"].split(":")[0] for alert in view["alerts"]}
-    used = {first(name) for name in set(data["tasks"]) | {r["task_id"] for r in rows + data["records"]}}
-    merged = {first(row["task_id"]) for row in rows if row["state"] == "FUSIONADA"}
+    used = {executor.first(name) for name in set(data["tasks"]) | {r["task_id"] for r in rows + data["records"]}}
+    merged = {executor.first(row["task_id"]) for row in rows if row["state"] == "FUSIONADA"}
     left = [entry for entry in entries if entry["brief"]["task_id"] not in used]
     unmerged = [row["task_id"] for row in rows if row["state"] in UNMERGED]
     recent = sum(data["now"] - task["queued_at"] < WINDOW for task in data["tasks"].values())

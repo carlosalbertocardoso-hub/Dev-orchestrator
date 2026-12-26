@@ -30,8 +30,6 @@ concurrency:
 env:
   # Reviewed commit of Dev-orchestrator. All zeros: nothing runs.
   CONTROL_SHA: "0000000000000000000000000000000000000000"
-  MODEL: claude-sonnet-5-6
-  EFFORT: medium
 
 jobs:
   # Holds the read-only App key. No Claude credential, no generated code.
@@ -53,6 +51,8 @@ jobs:
       digest: ${{ steps.gate.outputs.digest }}
       base_sha: ${{ steps.gate.outputs.base_sha }}
       max_turns: ${{ steps.gate.outputs.max_turns }}
+      model: ${{ steps.gate.outputs.model }}
+      effort: ${{ steps.gate.outputs.effort }}
       event: ${{ steps.gate.outputs.event }}
       agent_sha256: ${{ steps.pack.outputs.agent_sha256 }}
       verify_sha256: ${{ steps.pack.outputs.verify_sha256 }}
@@ -189,6 +189,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
+      # Chosen by the gate among the profiles of the control commit; never free text of the queue.
+      MODEL: ${{ needs.prepare.outputs.model }}
+      EFFORT: ${{ needs.prepare.outputs.effort }}
       TASK_ID: ${{ needs.prepare.outputs.task_id }}
       TASK_DIGEST: ${{ needs.prepare.outputs.digest }}
     outputs:
@@ -374,7 +377,7 @@ jobs:
 
   # Ask for the next queued task instead of waiting for the schedule. No secret, no third-party code.
   # It goes on after a bad answer, refused or failed by its tests, once `halt` has counted it: the next
-  # start sees the count, so two failures still pause the day. Any other failure of `propose` (quota,
+  # start sees the count, so two different failed tasks still pause the day. Any other failure of `propose` (quota,
   # Claude down) ends the chain, and so does an empty queue, which starts nothing.
   chain:
     needs: [prepare, reserve, propose, verify, deliver, halt]
@@ -396,7 +399,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/execute.yml/dispatches" \
             -f ref=main -f 'inputs[quota_checked]=true' --silent
 
-  # Two failures in one day pause the queue until the next day.
+  # Two different tasks failing in one day pause the queue until the next day.
   halt:
     needs: [prepare, reserve, verify, deliver]
     if: always() && needs.reserve.result == 'success' && (needs.verify.result != 'success' || needs.deliver.result != 'success')

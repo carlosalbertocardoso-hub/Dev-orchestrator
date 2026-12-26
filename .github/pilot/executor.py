@@ -26,7 +26,8 @@ MAX_PACKAGE_BYTES = 256_000
 QUEUE = "dvs-queue"  # branch of the control repository: tasks/ID.json in, results/ID.txt out
 MAX_QUEUE = 500
 CHAIN_SENDER = 41898282  # github-actions[bot]: the executor starting its own next task
-DAILY_FAILURES = 2  # no daily cap on tasks: the owner removed it on 2026-12-24
+DAILY_FAILURES = 2  # different tasks, each with its corrections; no daily cap on tasks: the owner removed it on 2026-12-24
+AGAIN = re.compile(r"(-n1|-r[0-9]+)+$")  # the names of a recount and of a repair
 OUTPUTS = {"PILOT_EVENT": "event", "PILOT_EVIDENCE": "evidence", "PILOT_VERIFICATION": "verification"}
 
 
@@ -70,10 +71,11 @@ def check_task(task_id, digest, tasks, root, now, recorded=(), reserved=()):
             and not {f"refs/tags/attempt/{task_id}", f"refs/tags/digest/{digest}"} & set(reserved),
             "already_attempted")
     spec, compiled = dispatch.preflight(manifest, root)
+    profile = dispatch.requested(spec)
     return {"pilot_id": task_id, "digest": digest, "base_sha": spec.base_sha, "comment_id": None,
             "executor": EXECUTOR, "repository": spec.repository, "sender_id": core.OWNER_ID,
-            "fingerprint": compiled.fingerprint, "model_requested": dispatch.MODEL,
-            "effort_requested": dispatch.EFFORT}, spec, manifest
+            "fingerprint": compiled.fingerprint, "model_requested": profile["model"],
+            "effort_requested": profile["effort"]}, spec, manifest
 
 
 def check_automatic(spec):
@@ -112,11 +114,22 @@ def check_sources(manifest, clone):
         dispatch.check_current(manifest, clone, "origin/main")
 
 
+def first(task_id):
+    """The task that a repair or a recount comes from."""
+    return AGAIN.sub("", task_id) or task_id
+
+
+def paused(names):
+    """Whether these failures of one day stop it. A task and its corrections are one failure: they are few by
+    their own limit, and a second different task that fails is what shows a common cause."""
+    return len(set(map(first, names))) >= DAILY_FAILURES
+
+
 def from_queue(tasks, root, clone, now, recorded, reserved):
     """The first valid task. A bad entry is reported and skipped, so it cannot block the others."""
-    day = now.strftime("%Y-%m-%d")
-    if sum(ref.startswith(f"refs/tags/halt/{day}/") for ref in reserved) >= DAILY_FAILURES:
-        print(f"Queue paused until tomorrow: {DAILY_FAILURES} failures today")
+    halts = f"refs/tags/halt/{now:%Y-%m-%d}/"
+    if paused(ref.removeprefix(halts) for ref in reserved if ref.startswith(halts)):
+        print(f"Queue paused until tomorrow: {DAILY_FAILURES} different tasks failed today")
         return None
     names = sorted((n for n in (os.listdir(tasks) if os.path.isdir(tasks) else ()) if n.endswith(".json")),
                    key=lambda n: (dispatch.measured(n), n))  # real work first
@@ -163,7 +176,8 @@ def gate(tasks, root, clone, refs):
         handle.write(raw)
     for name, value in (("task_id", manifest["task_id"]), ("digest", identity["digest"]),
                         ("base_sha", spec.base_sha), ("max_turns", spec.max_turns),
-                        ("repository", spec.repository), ("repo_name", spec.repository.split("/")[1])):
+                        ("repository", spec.repository), ("repo_name", spec.repository.split("/")[1]),
+                        ("model", identity["model_requested"]), ("effort", identity["effort_requested"])):
         core.output(name, value)
     core.report("PILOT_EVENT", dict(identity, run_id=int(os.environ["GITHUB_RUN_ID"]),
                                     control_sha=os.environ["CONTROL_SHA"], accepted=True))

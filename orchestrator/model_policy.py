@@ -10,7 +10,7 @@ from dataclasses import dataclass
 CRITICAL_TRAITS = frozenset({
     "architecture", "concurrency", "persistence", "security", "permissions", "provider-integration"})
 TRAITS = CRITICAL_TRAITS | {"mechanical"}
-REPEATED_FAILURES = 2
+REPEATED_FAILURES = 1  # the second attempt already goes to the strongest: repeating the same one costs a turn
 
 # Within Claude only, and never to something weaker than Sonnet/high for hard work.
 _FALLBACK = {
@@ -44,14 +44,14 @@ def candidates(spec, failures=0):
                           "a GitHub review neither accepts nor reports a model or effort"),)
     critical = sorted(CRITICAL_TRAITS.intersection(spec.traits))
     if failures >= REPEATED_FAILURES:
-        choice, reason = ("opus", "high"), f"{failures} failed attempts"
+        choice, reason = ("opus", "high"), f"earlier failed attempts: {failures}"
     elif critical:
         choice, reason = ("opus", "high"), "traits: " + ", ".join(critical)
     elif spec.risk in ("high", "critical"):
         choice, reason = ("opus", "high"), f"risk: {spec.risk}"
     elif spec.complexity == "high":
         choice, reason = ("sonnet", "high"), "complexity: high"
-    elif "mechanical" in spec.traits and spec.complexity == spec.risk == "low" and not failures:
+    elif "mechanical" in spec.traits and spec.complexity == spec.risk == "low":
         choice, reason = ("haiku", "low"), "mechanical, low complexity and risk"
     else:
         choice, reason = ("sonnet", "medium"), "ordinary development"

@@ -187,11 +187,11 @@ def build(data):
                                decision=data["decisions"].get(task_id))
                     if found["cause"] == "quota" and not (row["decision"] or {}).get("cleared"):
                         quota.append(task_id)
-                    failed_at.append(receipt["stored_at"])
+                    failed_at.append((task_id, receipt["stored_at"]))
         rows.append(row)
 
     def paused(when):
-        return sum(f.date() == when.date() and f <= when for f in failed_at) >= executor.DAILY_FAILURES
+        return executor.paused(name for name, f in failed_at if f.date() == when.date() and f <= when)
 
     if valid:
         reference = max([r["stored_at"] for r in results.values()]
@@ -219,7 +219,7 @@ def build(data):
         alert("queue_empty", "medium", "claude", "prepare the next tasks of the plan")
     if paused(now):
         alert("executor_paused", "high", "claude", "diagnose today's failures; the queue resumes tomorrow (UTC)",
-              since=sorted(f for f in failed_at if f.date() == now.date())[executor.DAILY_FAILURES - 1])
+              since=min(f for _, f in failed_at if f.date() == now.date() and paused(f)))
     for task_id in quota:
         alert("quota", "critical", "carlos", "stop the queue: a run had extra usage or an unconfirmed quota", task_id)
     # The watcher runs on main too, and its red says that DVS stopped, not that the code is broken.

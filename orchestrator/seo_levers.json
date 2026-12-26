@@ -6,7 +6,11 @@
   {"name": "Google: blog de Search Central", "url": "https://developers.google.com/search/blog"},
   {"name": "Bing: blog para webmasters", "url": "https://blogs.bing.com/webmaster"},
   {"name": "OpenAI: rastreadores de ChatGPT", "url": "https://developers.openai.com/api/docs/bots"},
-  {"name": "Perplexity: rastreadores", "url": "https://docs.perplexity.ai/guides/bots"}
+  {"name": "Perplexity: rastreadores", "url": "https://docs.perplexity.ai/guides/bots"},
+  {"name": "Comunidad: Search Engine Roundtable (recoge los foros)", "url": "https://www.seroundtable.com/"},
+  {"name": "Comunidad: Search Engine Journal", "url": "https://www.searchenginejournal.com/category/seo/"},
+  {"name": "Comunidad: Search Engine Land, actualizaciones de Google", "url": "https://searchengineland.com/library/platforms/google/google-algorithm-updates"},
+  {"name": "Comunidad: foro de ayuda de Google Search Console", "url": "https://support.google.com/webmasters/community?hl=es"}
  ],
  "levers": [
   {"id": "crawl.indexable", "area": "rastreo", "by": "crawl", "impact": 5, "effort": 1, "who": "dvs", "source": {"kind": "official", "url": "https://developers.google.com/search/docs/essentials", "read_at": "2026-12-25"}, "name": "Google puede leer e indexar las páginas", "how": "Páginas del sitemap sin noindex ni bloqueo en robots.txt", "action": "Quitar lo que las oculta"},

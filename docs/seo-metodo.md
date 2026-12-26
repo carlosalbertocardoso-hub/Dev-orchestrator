@@ -8,11 +8,11 @@ Una revisión no termina cuando la parte técnica está bien. En una web pequeñ
 
 Los buscadores cambian cada semana. Ningún consejo se da sin haber mirado qué ha cambiado. Lo pidió el propietario el 26/12/2026 y vale para SEO, GEO y todo el posicionamiento gratuito.
 
-1. Al menos una vez por semana, y antes de cada informe si han pasado más de 7 días, leer las fuentes oficiales de `watch` en `orchestrator/seo_levers.json`: estado de las actualizaciones de Google, sus cambios de documentación y su blog, Bing, y los rastreadores de ChatGPT y Perplexity. Buscar además si hay algo nuevo sobre cómo se indexa o se muestran los resultados.
+1. Al menos una vez por semana, y antes de cada informe si han pasado más de 7 días, leer las fuentes oficiales de `watch` en `orchestrator/seo_levers.json`: estado de las actualizaciones de Google, sus cambios de documentación y su blog, Bing, y los rastreadores de ChatGPT y Perplexity. También las comunidades y foros de la lista, y buscar lo que se comente en otros (WebmasterWorld, Reddit o X no siempre se dejan abrir). Buscar además si hay algo nuevo sobre cómo se indexa o se muestran los resultados.
 2. Anotarlo en el archivo de novedades: cada fuente con la fecha en que se leyó, y cada cambio con fecha, enlace y qué obliga a hacer. Una fuente que no se pudo abrir no se anota como leída.
 3. Pasar ese archivo al programa con `--news`. Si falta una lectura de la semana, el informe lo dice arriba.
 4. Si un cambio deja mal una palanca o un consejo del catálogo, corregir el catálogo y su fecha en una PR.
-5. Lo que diga un tercero (blogs, herramientas) sirve para buscar, no para afirmar: se confirma en la fuente oficial o se dice que no está confirmado.
+5. Lo que diga un tercero (blogs, foros, herramientas) sirve para buscar, no para afirmar: se confirma en la fuente oficial o se dice que no está confirmado.
 6. Contarle al propietario solo lo que le cambie algo, con la fecha y el enlace.
 
 ## 1. Medir

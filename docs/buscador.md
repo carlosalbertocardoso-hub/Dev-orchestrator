@@ -108,4 +108,18 @@ Un modelo mayor no lo arregla con este método: el umbral que evita respuestas f
 
 Adoptarlo exigiría tener un modelo de 1,2 GB en marcha; con palabras no hace falta nada.
 
-    python3 -m orchestrator.knowledge_rerank --url http://127.0.0.1:8091
+    python3 -m orchestrator.knowledge_rerank --url http://127.0.0.1:8091   # cuarto intento (el tercero está en el historial)
+
+## Cuarto intento: otra regla para elegir cuándo callar. Tampoco se adopta
+
+[Real] 26/12/2026, en la sesión, 0 €. Mismo modelo. La regla, guardada en git antes de escribir las preguntas que deciden: el umbral es el que más acierta en las baterías ya usadas (1, 2 y 4), restando un punto más por cada respuesta falsa. El listón para adoptar no cambia. Preguntas nuevas: `orchestrator/knowledge_battery_5.json` (una escuela de cocina inventada).
+
+| Confirmación, 30 preguntas | Aciertos | Respuestas falsas | Umbral |
+|---|---:|---:|---:|
+| Palabras (la actual) | 10 | 0 de 9 | |
+| Modelo | 16 | 3 de 9 | 0,014 |
+| Palabras y después modelo | 11 | 0 de 9 | 0,929 |
+
+**Decisión: no se adopta.** El modelo acierta más, pero contesta cuando no debe. Un mismo umbral no sirve para negocios distintos: lo que separa bien en una batería no separa en otra.
+
+Van dos rondas sobre el umbral, así que se para. Si se retoma, hace falta otro enfoque, no otro número (por ejemplo, que un modelo que razone diga si el pasaje responde a la pregunta).

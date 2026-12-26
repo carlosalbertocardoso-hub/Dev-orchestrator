@@ -27,6 +27,15 @@ class KnowledgeRerankTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             knowledge_rerank.rank(self.batteries, lambda question, texts: [0.5])
 
+    def test_the_new_rule_lets_one_false_answer_pay_for_several_right_ones(self):
+        tuning = [knowledge_rerank.load(path) for path in knowledge_rerank.TUNING]
+        confirmation = knowledge_rerank.load(knowledge_rerank.NEW_CONFIRMATION)
+        self.batteries = tuning + [confirmation]
+        ranks = knowledge_rerank.rank(self.batteries, self.perfect())
+        report = knowledge_rerank.decide_many(tuning, confirmation, ranks)
+        self.assertEqual(report["meaning"]["confirmation"]["false_answers"], 0)
+        self.assertIsNotNone(report["adopt"])
+
 
 if __name__ == "__main__":
     unittest.main()

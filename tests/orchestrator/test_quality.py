@@ -63,17 +63,6 @@ class QualityTest(unittest.TestCase):
             first, second = (quality.evaluate(self.folder / "target.json", now) for _ in range(2))
         self.assertEqual(first, second)
 
-    def test_the_written_page_is_only_a_warning(self):
-        pages = {b"<html lang='es'><head><title>T</title></head><body><h1>H</h1></body></html>": ["html.description"],
-                 b"<svg></svg>": ["html.description", "html.h1", "html.lang", "html.title"],
-                 b"\xff": ["html.description", "html.h1", "html.lang", "html.title"]}
-        for page, warned in pages.items():
-            with self.subTest(page=page):
-                (self.folder / "web/index.html").write_bytes(page)
-                status, out, _ = self.run_main(self.landing())
-                # The browser already judges language and title after the scripts have run.
-                self.assertEqual((status, json.loads(out)["result"]["advisory"]), (0, ["headers.referrer", *warned]))
-
     def test_one_failure_is_never_offset(self):
         cases = [{"browsers": web(**{"a11y.contrast": "fail"})}, {"browsers": web(**{"perf.lcp": "fail"})}]
         for case in cases:

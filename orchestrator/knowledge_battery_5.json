@@ -1,0 +1,344 @@
+{
+ "note": "Invented cooking school. 30 questions written on 2026-12-26, after fixing the rule of the fourth try and before running any model on them. Only to compare finished searches: never adjust one with these.",
+ "documents": {
+  "cursos.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Escuela de cocina La Sartén\n\n## Cursos\n\nHay cursos de cocina básica, repostería y cocina vegetariana. No enseñamos coctelería.\n\n## Edad\n\nLos cursos son para mayores de 18 años. En verano hay un taller para niños de 8 a 12.\n\n## Tamaño de grupo\n\nCada grupo tiene como máximo diez alumnos.\n\n## Certificado\n\nAl terminar se entrega un diploma de asistencia, que no es un título oficial.\n",
+  "precios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Precios\n\n## Curso mensual\n\nEl curso de cuatro clases cuesta 120 euros.\n\n## Clase suelta\n\nUna clase suelta cuesta 35 euros.\n\n## Ingredientes\n\nLos ingredientes y el delantal están incluidos en el precio.\n\n## Regalo\n\nSe venden tarjetas regalo que caducan al año.\n\n## Descuento\n\nQuien se apunta con otra persona tiene un diez por ciento de rebaja.\n\n## Devoluciones\n\nSi se avisa con una semana de antelación, se devuelve el importe completo.\n",
+  "precios-2025.md": "---\nstatus: superseded\ndate: 2025-09-01\n---\n# Precios del año pasado\n\n## Curso mensual\n\nEl curso de cuatro clases cuesta 100 euros.\n",
+  "horarios.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Horarios\n\n## Turnos\n\nHay turno de mañana, de 10:00 a 13:00, y de tarde, de 18:00 a 21:00.\n\n## Cierre\n\nLa escuela cierra los lunes y todo el mes de enero.\n\n## Reservas\n\nLas plazas se reservan en la página web o en el mostrador.\n\n## Faltas\n\nUna clase perdida se puede recuperar en otro grupo dentro del mismo mes.\n",
+  "normas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Normas\n\n## Alergias\n\nHay que indicar las alergias al apuntarse para adaptar las recetas.\n\n## Calzado\n\nEs obligatorio llevar calzado cerrado.\n\n## Comida\n\nLo cocinado se puede llevar a casa en recipientes propios.\n\n## Acceso\n\nEl local está a pie de calle y no tiene escalones.\n\n## Fotos\n\nSe pueden hacer fotos de los platos, pero no de otros alumnos sin su permiso.\n",
+  "preguntas.md": "---\nstatus: current\ndate: 2026-09-01\n---\n# Preguntas frecuentes\n\n## Vino\n\nEn las clases de tarde se sirve una copa de vino.\n\n## Sin alcohol\n\nPor seguridad no se sirve alcohol en ninguna clase.\n\n## Acompañantes\n\nSe puede venir con un acompañante a mirar.\n\n## Solo alumnos\n\nEn la cocina solo entran los alumnos inscritos.\n"
+ },
+ "questions": [
+  {
+   "id": "c01",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Me enseñáis a preparar cócteles?",
+   "expected": [
+    [
+     "cursos.md",
+     "No enseñamos coctelería"
+    ]
+   ]
+  },
+  {
+   "id": "c02",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Mi hija tiene diez años, ¿hay algo para ella?",
+   "expected": [
+    [
+     "cursos.md",
+     "niños de 8 a 12"
+    ]
+   ]
+  },
+  {
+   "id": "c03",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cuánta gente hay en cada clase?",
+   "expected": [
+    [
+     "cursos.md",
+     "como máximo diez alumnos"
+    ]
+   ]
+  },
+  {
+   "id": "c04",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Me sirve el diploma para trabajar como titulado?",
+   "expected": [
+    [
+     "cursos.md",
+     "no es un título oficial"
+    ]
+   ]
+  },
+  {
+   "id": "c05",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Solo quiero ir un día, ¿cuánto pago?",
+   "expected": [
+    [
+     "precios.md",
+     "35 euros"
+    ]
+   ]
+  },
+  {
+   "id": "c06",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Tengo que comprar la comida que se usa?",
+   "expected": [
+    [
+     "precios.md",
+     "están incluidos en el precio"
+    ]
+   ]
+  },
+  {
+   "id": "c07",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Quiero obsequiar un curso a mi padre",
+   "expected": [
+    [
+     "precios.md",
+     "tarjetas regalo"
+    ]
+   ]
+  },
+  {
+   "id": "c08",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si venimos dos, ¿sale más barato?",
+   "expected": [
+    [
+     "precios.md",
+     "diez por ciento de rebaja"
+    ]
+   ]
+  },
+  {
+   "id": "c09",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Me ha surgido un imprevisto, ¿recupero mi dinero?",
+   "expected": [
+    [
+     "precios.md",
+     "se devuelve el importe completo"
+    ]
+   ]
+  },
+  {
+   "id": "c10",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Cómo cojo sitio en un curso?",
+   "expected": [
+    [
+     "horarios.md",
+     "en la página web o en el mostrador"
+    ]
+   ]
+  },
+  {
+   "id": "c11",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Si me pierdo una sesión, ¿qué pasa?",
+   "expected": [
+    [
+     "horarios.md",
+     "recuperar en otro grupo"
+    ]
+   ]
+  },
+  {
+   "id": "c12",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Soy celíaco, ¿qué hago?",
+   "expected": [
+    [
+     "normas.md",
+     "indicar las alergias"
+    ]
+   ]
+  },
+  {
+   "id": "c13",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Puedo ir en chanclas?",
+   "expected": [
+    [
+     "normas.md",
+     "calzado cerrado"
+    ]
+   ]
+  },
+  {
+   "id": "c14",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Me llevo lo que prepare?",
+   "expected": [
+    [
+     "normas.md",
+     "llevar a casa"
+    ]
+   ]
+  },
+  {
+   "id": "c15",
+   "split": "test",
+   "kind": "answerable",
+   "question": "Voy en silla de ruedas, ¿podré entrar?",
+   "expected": [
+    [
+     "normas.md",
+     "no tiene escalones"
+    ]
+   ]
+  },
+  {
+   "id": "c16",
+   "split": "test",
+   "kind": "answerable",
+   "question": "¿Se permite sacar imágenes durante la clase?",
+   "expected": [
+    [
+     "normas.md",
+     "fotos de los platos"
+    ]
+   ]
+  },
+  {
+   "id": "c17",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Cómo se llama el chef?",
+   "expected": []
+  },
+  {
+   "id": "c18",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Hay aparcamiento para clientes?",
+   "expected": []
+  },
+  {
+   "id": "c19",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Vendéis cuchillos?",
+   "expected": []
+  },
+  {
+   "id": "c20",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Dais cursos por internet?",
+   "expected": []
+  },
+  {
+   "id": "c21",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Enseñáis cocina japonesa?",
+   "expected": []
+  },
+  {
+   "id": "c22",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Se puede alquilar la cocina para un cumpleaños?",
+   "expected": []
+  },
+  {
+   "id": "c23",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Puedo pagar con Bizum?",
+   "expected": []
+  },
+  {
+   "id": "c24",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Quién ganó el último concurso de cocina de la tele?",
+   "expected": []
+  },
+  {
+   "id": "c25",
+   "split": "test",
+   "kind": "unanswerable",
+   "question": "¿Tenéis ofertas de trabajo para ayudantes?",
+   "expected": []
+  },
+  {
+   "id": "c26",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuánto vale?",
+   "expected": [
+    [
+     "precios.md",
+     "120 euros"
+    ],
+    [
+     "precios.md",
+     "35 euros"
+    ]
+   ]
+  },
+  {
+   "id": "c27",
+   "split": "test",
+   "kind": "ambiguous",
+   "question": "¿Cuándo no hay clase?",
+   "expected": [
+    [
+     "horarios.md",
+     "cierra los lunes"
+    ],
+    [
+     "horarios.md",
+     "mes de enero"
+    ]
+   ]
+  },
+  {
+   "id": "c28",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Se bebe vino en clase?",
+   "expected": [
+    [
+     "preguntas.md",
+     "se sirve una copa de vino"
+    ],
+    [
+     "preguntas.md",
+     "no se sirve alcohol"
+    ]
+   ]
+  },
+  {
+   "id": "c29",
+   "split": "test",
+   "kind": "contradictory",
+   "question": "¿Puede acompañarme alguien a ver la clase?",
+   "expected": [
+    [
+     "preguntas.md",
+     "acompañante a mirar"
+    ],
+    [
+     "preguntas.md",
+     "solo entran los alumnos"
+    ]
+   ]
+  },
+  {
+   "id": "c30",
+   "split": "test",
+   "kind": "outdated",
+   "question": "¿Qué precio tiene el curso de un mes?",
+   "expected": [
+    [
+     "precios.md",
+     "120 euros"
+    ]
+   ]
+  }
+ ]
+}

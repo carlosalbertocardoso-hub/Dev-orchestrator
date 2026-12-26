@@ -206,7 +206,7 @@ class GateTests(unittest.TestCase):
             with self.subTest(change=change):
                 task, log = self.queue()
                 self.assertEqual(task, found, log)
-                self.assertEqual("auto_risk" in log, found is None)
+                self.assertEqual("auto_risk" in log or "policy_requires_another_route" in log, found is None, log)
 
     def test_two_failures_in_a_day_pause_the_queue_and_successes_never_do(self):
         def refs(kind, day, count):

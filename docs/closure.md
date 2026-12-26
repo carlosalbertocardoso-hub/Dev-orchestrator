@@ -14,7 +14,7 @@ Estados: **Operativo** = probado en ejecución real. **Verificado** = probado en
 | Ejecutor privado D1 (#35) | Operativo | cola, horario y encadenado: PR #50, #52, #53, #61, #63, #65, #66, #68, #69, #71, #72; [detalle](d1-ejecutor.md) | sin acreditar fallo real ni otros repos |
 | Revisión independiente de Codex (#3, #7) | Operativo | PR #25, #28, #30 | se pide por comentario |
 | Modificar archivos existentes (#26) | Operativo | [51280408572](https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/actions/runs/51280408572): 191 pruebas previas y 4 nuevas, PR #31 revisada por Codex y fusionada | hasta 2 archivos |
-| Selección de agente, modelo, esfuerzo y skills (#3, #11) | Operativo con un perfil; skills verificadas | runs con modelo servido igual al pedido; `tests/orchestrator/test_toolbox.py` | Haiku, Opus y `high` sin acreditar: bloquean. La selección no cambia el esfuerzo del dispatcher (`medium`) |
+| Selección de agente, modelo, esfuerzo y skills (#3, #11) | Operativo con un perfil; skills verificadas | runs con modelo servido igual al pedido; `tests/orchestrator/test_toolbox.py` | Haiku, sin acreditar: bloquea. Opus/`high` se usa en correcciones y encargos difíciles, sin acreditar todavía. La selección no cambia el esfuerzo del dispatcher (`medium`) |
 | Escalada automática tras fallo (#3) | Verificado solo en simulación | `tests/orchestrator/` | la ruta real no escala: `repair` + nueva aprobación |
 | TaskSpec, compilador y crítica del prompt (#7, #8) | Verificado | pruebas; `prepare.py` | crítica determinista; la semántica es la revisión de Codex del manifest, no un crítico LLM aparte |
 | Bucles acotados y recuperación (#7, #9) | Verificado | un intento por digest, `repair` máx. 2 | sin bucle automático dentro del run |

@@ -230,7 +230,7 @@ jobs:
             --model ${{ env.MODEL }}
             --effort ${{ env.EFFORT }}
             --max-turns ${{ needs.prepare.outputs.max_turns }}
-            --max-budget-usd 1.00
+            --max-budget-usd 2.00
             --tools "Read"
             --disallowedTools "mcp__*" "Read(//proc/**)"
             --permission-mode dontAsk

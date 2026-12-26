@@ -105,6 +105,8 @@ class PrepareTests(unittest.TestCase):
         plan, _ = self.prepare(self.request(spec=mechanical))
         self.assertEqual(plan["selection"]["fallback_from"], "haiku/low")
         for spec, extra in (({"preferred_model": "claude-haiku-5-5"}, {}),
+                            ({"traits": ["security"]}, {}), ({"traits": ["security"], "complexity": "high"}, {}),
+                            ({"risk": "high", "complexity": "high"}, {}),
                             ({}, {"quota": "exhausted"}),
                             ({"preferred_model": "claude-opus-5-6"}, {})):
             with self.subTest(spec=spec, extra=extra):
@@ -187,6 +189,12 @@ class PrepareTests(unittest.TestCase):
                           request["spec"]["max_turns"]), (self.base, 7, 8))
         plan, raw = self.prepare(request, records=[record])
         self.assertEqual(plan["status"], "awaiting_human_approval")
+        self.assertEqual("claude-sonnet-5-6", plan["selection"]["requested"]["model"])
+        hard, _ = self.prepare(prepare.expand({**brief, "complexity": "high"}, self.repo, now=NOW, records=[record]),
+                               records=[record])
+        self.assertEqual("claude-opus-5-6", hard["selection"]["requested"]["model"])
+        with self.assertRaisesRegex(prepare.Refused, "complexity"):
+            prepare.expand({**brief, "complexity": "extreme"}, self.repo, now=NOW, records=[record])
         for reason, changed in (("task_id_already_attempted", {"task_id": "toy-2"}),
                                 ("already_delivered", {"verification": {
                                     "baseline_tests": 7, "files": brief["output_files"]}})):

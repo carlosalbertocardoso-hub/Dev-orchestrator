@@ -66,7 +66,7 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 - Revisión: Codex (modelo no seleccionable ni observable).
 - Lo determinista (conciliar, preparar, aplicar, comprobar) no usa LLM.
 - Las actualizaciones devuelven solo los fragmentos cambiados (en el caso de `store.py` de la PR #31: 971 bytes frente a 15.859; ahorro de tokens sin medir).
-- Ahorro en el run: contexto de 6 archivos como máximo, solo la herramienta `Read`, sin MCP ni sesión persistente, turnos por clase (5 a 8), tope `--max-budget-usd 1.00` y parada ante cuota agotada.
+- Ahorro en el run: contexto de 6 archivos como máximo, solo la herramienta `Read`, sin MCP ni sesión persistente, turnos por clase (5 a 8), tope `--max-budget-usd` (2.00, por los encargos con Opus; es una medida, no un cobro) y parada ante cuota agotada.
 - Medido en tres runs: 13 turnos, 19.761 tokens de salida, 16.368 de lectura de caché, 0,35 USD **estimados** (no cargos), sin uso extra. `status` muestra los totales.
 
 ## Skills y herramientas

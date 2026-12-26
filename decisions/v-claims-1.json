@@ -1,0 +1,20 @@
+{
+  "action": "repair",
+  "cause": "proposal_invalid",
+  "causes": [
+    "proposal_invalid"
+  ],
+  "cleared": false,
+  "decided_at": "2026-12-26T00:16:33Z",
+  "facts": {
+    "num_turns": 3,
+    "proposal_refused": "content_characters"
+  },
+  "next_task": "v-claims-1-r1",
+  "owner": "claude",
+  "reason": null,
+  "round": 0,
+  "run_id": 51869366822,
+  "task_id": "v-claims-1",
+  "version": 1
+}

@@ -198,6 +198,15 @@ class GateTests(unittest.TestCase):
             self.write(manifest)
             with self.subTest(change=change):
                 self.assertIsNone(self.queue()[0])
+        for change, found in (({}, TASK), ({"traits": ["security"]}, None), ({"traits": ["permissions"]}, None),
+                              ({"risk": "medium"}, None)):  # hard goes to the strongest model; delicate waits for a person
+            manifest = manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64})
+            manifest["spec"].update({"complexity": "high", "preferred_model": "claude-opus-5-6", **change})
+            self.write(manifest)
+            with self.subTest(change=change):
+                task, log = self.queue()
+                self.assertEqual(task, found, log)
+                self.assertEqual("auto_risk" in log, found is None)
 
     def test_two_failures_in_a_day_pause_the_queue_and_successes_never_do(self):
         def refs(kind, day, count):

@@ -19,7 +19,7 @@ class SelectionTests(unittest.TestCase):
             (chosen(**dict(low, risk="medium")), ("sonnet", "medium")),
             (chosen(), ("sonnet", "medium")),
             (chosen(1), ("opus", "high")),
-            (chosen(complexity="high"), ("sonnet", "high")),
+            (chosen(complexity="high"), ("opus", "high")),
             (chosen(risk="high"), ("opus", "high")),
             (chosen(2), ("opus", "high")),
             (chosen(traits=("security",), xhigh_justification="Key rotation"), ("opus", "xhigh")),

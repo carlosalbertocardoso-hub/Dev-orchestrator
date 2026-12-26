@@ -50,7 +50,7 @@ def candidates(spec, failures=0):
     elif spec.risk in ("high", "critical"):
         choice, reason = ("opus", "high"), f"risk: {spec.risk}"
     elif spec.complexity == "high":
-        choice, reason = ("sonnet", "high"), "complexity: high"
+        choice, reason = ("opus", "high"), "complexity: high"  # the owner, 2026-12-26: hard work goes to Opus
     elif "mechanical" in spec.traits and spec.complexity == spec.risk == "low":
         choice, reason = ("haiku", "low"), "mechanical, low complexity and risk"
     else:

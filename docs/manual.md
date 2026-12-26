@@ -62,7 +62,7 @@ Lo demás (cambios grandes, interfaz, infraestructura, protegidos) no pasa por e
 
 ## Modelos, esfuerzo y consumo
 
-- Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Las correcciones piden `claude-opus-5-6` con `high`. Cualquier otro requisito bloquea y se escala.
+- Desarrollo: `claude-sonnet-5-6`, esfuerzo `medium`; es el único perfil acreditado. Los encargos difíciles y las correcciones piden `claude-opus-5-6` con `high`. Cualquier otro requisito bloquea y se escala.
 - Revisión: Codex (modelo no seleccionable ni observable).
 - Lo determinista (conciliar, preparar, aplicar, comprobar) no usa LLM.
 - Las actualizaciones devuelven solo los fragmentos cambiados (en el caso de `store.py` de la PR #31: 971 bytes frente a 15.859; ahorro de tokens sin medir).

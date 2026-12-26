@@ -83,6 +83,10 @@ class ComputeTest(unittest.TestCase):
         self.assertEqual(result["ltv_to_cac"], 0.0)
         self.assertIsNone(result["payback_months"])
 
+    def test_a_whole_margin_and_a_negative_zero(self):
+        self.assertEqual(unit_economics.compute(offer(gross_margin=1))["monthly_contribution"], 100)
+        self.assertEqual(str(unit_economics.compute(offer(gross_margin=-0.0))["monthly_contribution"]), "0.0")
+
     def test_rejected_inputs(self):
         missing = offer()
         del missing["gross_margin"]

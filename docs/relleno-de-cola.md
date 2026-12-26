@@ -26,7 +26,7 @@ El tope de 50 sale del gasto: un encargo cuesta unos 17 minutos de GitHub. Cinco
 
 ## Añadir encargos
 
-Una entrada lleva `phase`, `covers` y `brief` (el formato breve de `prepare.py`, sin `baseline_tests`), y puede llevar `after`, `cli`, `never_echo` y `max_turns`. No puede tocar archivos que decide el propietario. Antes de subirla, comprobar los casos de `cli` con una implementación de referencia propia, que no se publica.
+Una entrada lleva `phase`, `covers` y `brief` (el formato breve de `prepare.py`, sin `baseline_tests`), y puede llevar `after`, `cli`, `never_echo` y `max_turns`. No puede tocar archivos que decide el propietario. Si crea un módulo, la PR del archivo de encargos dice quién lo arrancará (el ciclo, un agente, GitHub u otro módulo) y quien fusione el módulo lo conecta: el 26/12/2026 había 28 de 69 que no arrancaba nada. Antes de subirla, comprobar los casos de `cli` con una implementación de referencia propia, que no se publica.
 
 ## Estado
 

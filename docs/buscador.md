@@ -148,7 +148,7 @@ Límites de la primera medida: documentos inventados y cortos (unos 20 pasajes),
 | Palabras | 6 de 20 | 0 |
 | Dos pasos con preselección | **15 de 20** | 0 |
 
-En contra: pasa por uno. Tres de los quince aciertos son un párrafo distinto del previsto que también contesta, a juicio de la misma sesión; contando solo el previsto serían 12. Calla o falla en una de cada tres preguntas con respuesta. Tarda unos 35 segundos por pregunta. Las preguntas y las respuestas obtenidas se guardan fuera del repositorio.
+En contra: pasa por uno. Tres de los quince aciertos son un párrafo distinto del previsto que también contesta, a juicio de la misma sesión; contando solo el previsto serían 12. Calla o falla en una de cada tres preguntas con respuesta. Tarda unos 35 segundos por pregunta. Otro modelo, viendo solo pregunta y párrafo, dio por buenos esos tres; de otros tres que se habían dado por malos también aceptó uno que no contesta, así que tiende algo al sí. Las preguntas y las respuestas obtenidas se guardan fuera del repositorio.
 
 ### Cómo se usa
 

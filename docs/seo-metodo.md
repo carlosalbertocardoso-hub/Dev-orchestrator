@@ -4,6 +4,17 @@ Método propio de DVS para mejorar las visitas gratuitas de una web. El programa
 
 Una revisión no termina cuando la parte técnica está bien. En una web pequeña lo normal es que lo técnico no sea el freno, y que lo sean la demanda elegida, el contenido y la autoridad.
 
+## Regla de oro: estar al día
+
+Los buscadores cambian cada semana. Ningún consejo se da sin haber mirado qué ha cambiado. Lo pidió el propietario el 26/12/2026 y vale para SEO, GEO y todo el posicionamiento gratuito.
+
+1. Al menos una vez por semana, y antes de cada informe si han pasado más de 7 días, leer las fuentes oficiales de `watch` en `orchestrator/seo_levers.json`: estado de las actualizaciones de Google, sus cambios de documentación y su blog, Bing, y los rastreadores de ChatGPT y Perplexity. También las comunidades y foros de la lista, y buscar lo que se comente en otros (WebmasterWorld, Reddit o X no siempre se dejan abrir). Buscar además si hay algo nuevo sobre cómo se indexa o se muestran los resultados.
+2. Anotarlo en el archivo de novedades: cada fuente con la fecha en que se leyó, y cada cambio con fecha, enlace y qué obliga a hacer. Una fuente que no se pudo abrir no se anota como leída.
+3. Pasar ese archivo al programa con `--news`. Si falta una lectura de la semana, el informe lo dice arriba.
+4. Si un cambio deja mal una palanca o un consejo del catálogo, corregir el catálogo y su fecha en una PR.
+5. Lo que diga un tercero (blogs, foros, herramientas) sirve para buscar, no para afirmar: se confirma en la fuente oficial o se dice que no está confirmado.
+6. Contarle al propietario solo lo que le cambie algo, con la fecha y el enlace.
+
 ## 1. Medir
 
 1. Rastrear la web y sacar el informe. Leer el texto de las páginas principales en el archivo del rastreo: es lo que ve un buscador.
@@ -59,4 +70,4 @@ Rellenar la plantilla (`--template`), una entrada por palanca:
 3. Repetir cada mes con `--previous`. Si una acción no movió nada, decirlo y probar otra palanca.
 4. Si el sitio no tiene visitas porque nadie busca lo que ofrece, decirlo: el SEO no crea la demanda.
 
-Cada tres meses se vuelven a leer las fuentes del catálogo: en 2026 Google retiró los resultados FAQ y añadió el control de IA, y un consejo viejo hace perder el tiempo.
+Además de la regla de oro, cada tres meses se vuelven a leer las fuentes de cada palanca: en 2026 Google retiró los resultados FAQ y añadió el control de IA, y un consejo viejo hace perder el tiempo.

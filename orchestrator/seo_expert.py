@@ -2,13 +2,15 @@
 
     python3 -m orchestrator.site_crawl https://www.example.com/ SNAPSHOT.json
     python3 -m orchestrator.seo_expert SNAPSHOT.json [--search META.json EXPORT] [--search-before META.json EXPORT]
-            [--review REVIEW.json] [--previous REPORT.json] [--json REPORT.json]
+            [--review REVIEW.json] [--previous REPORT.json] [--news NEWS.json] [--json REPORT.json]
     python3 -m orchestrator.seo_expert --template    # an empty review, with what has to be looked at in each lever
 
 The levers are in seo_levers.json, each with an official source. The program checks by itself the ones that can be
 read in the site or in a Search Console export. The rest need judgement: a session looks at them, following
 docs/seo-metodo.md, and writes what it saw in REVIEW.json. A lever nobody looked at is listed as such; it
 never counts as good. The order is impact by confidence divided by effort; the first two are estimates.
+Golden rule: search engines change, so the official sources in "watch" are read every week and written in NEWS.json.
+The report says so at the top when one of them was not read in the last 7 days; it never presents old advice as current.
 It changes nothing, contacts nobody and promises no position: nobody outside Google knows how it orders results.
 Exit code: 0 done, 2 refused.
 """
@@ -32,6 +34,8 @@ READERS = {"crawl": "rastreo", "search": "Search Console", "session": "experto"}
 _LEVER = {"id", "area", "name", "by", "impact", "effort", "who", "source", "how", "action"}
 _ENTRY = {"lever", "status", "seen", "action", "impact", "effort"}
 MOST_ACTIONS, MOST_DETAILS = 10, 8
+# The owner asked on 26/12/2026 that the expert is never more than a week behind.
+NEWS_DAYS, NEWS_SHOWN = 7, 31
 # Proposed limits, not rules of any search engine.
 MIN_WORDS, MAX_DEPTH, SAME_TEXT, OLD_DAYS, FIRST_PAGE = 50, 3, 0.5, 365, 10.0
 LOW_CTR = 0.01
@@ -44,7 +48,9 @@ _ARTICLES = {"Article", "BlogPosting", "NewsArticle"}
 
 def load(path=LEVERS):
     data = read_json(Path(path).read_text(encoding="utf-8"))
-    require(set(data) == {"schema", "levers", "myths"} and data["schema"] == 1, "levers_schema")
+    require(set(data) == {"schema", "watch", "levers", "myths"} and data["schema"] == 1, "levers_schema")
+    require(data["watch"] and all(set(w) == {"name", "url"} and w["url"].startswith("https://") for w in data["watch"]),
+            "watch_sources")
     for lever in data["levers"]:
         require(set(lever) == _LEVER and lever["by"] in READERS and lever["who"] in ("dvs", "owner"), "lever_keys")
         require(all(type(lever[k]) is int and 1 <= lever[k] <= 5 for k in ("impact", "effort")), "lever_numbers")
@@ -487,9 +493,33 @@ def template(levers, address="https://www.example.com/", today=None):
          "impact": None, "effort": None} for lever in levers if lever["by"] == "session"]}
 
 
+# --- what changed in the search engines --------------------------------------
+
+def check_news(news, watch, today):
+    """What the official sources said, and which of them nobody has read this week."""
+    read, changes = {}, []
+    if news is not None:
+        require(type(news) is dict and set(news) == {"schema", "sources", "changes"} and news["schema"] == 1
+                and type(news["sources"]) is list and type(news["changes"]) is list, "news_schema")
+        for source in news["sources"]:
+            require(type(source) is dict and set(source) == {"url", "read_at"}, "news_source")
+            day = parse_date(source["read_at"], "news_read_at")
+            require(day <= today + datetime.timedelta(1), "news_date_in_the_future")
+            read[source["url"]] = day
+        for change in news["changes"]:
+            require(type(change) is dict and set(change) == {"date", "title", "url", "effect"}
+                    and all(is_text(change[k]) and len(change[k]) <= 500 for k in ("title", "url", "effect"))
+                    and change["url"].startswith("https://"), "news_change")
+            require(not any(has_secret(change[k]) for k in ("title", "effect")), "news_private")
+            if (today - parse_date(change["date"], "news_date")).days <= NEWS_SHOWN:
+                changes.append(dict(change))
+    stale = [w["name"] for w in watch if w["url"] not in read or (today - read[w["url"]]).days > NEWS_DAYS]
+    return {"stale": stale, "changes": sorted(changes, key=lambda c: c["date"], reverse=True)}
+
+
 # --- the report -------------------------------------------------------------
 
-def audit(snapshot, search=None, before=None, review=None, previous=None, today=None, catalog=None):
+def audit(snapshot, search=None, before=None, review=None, previous=None, today=None, catalog=None, news=None):
     today = today or datetime.date.today()
     catalog = load() if catalog is None else catalog
     levers, site = catalog["levers"], _Site(snapshot, today)
@@ -523,7 +553,8 @@ def audit(snapshot, search=None, before=None, review=None, previous=None, today=
                            for n, r in pending.items()])["ranked"]
     report = {"schema": 1, "address": site.root, "date": today.isoformat(), "crawled_at": snapshot["taken_at"],
               "pages": len(site.html), "counts": {s: sum(r["status"] == s for r in results) for s in STATUSES},
-              "actions": [{"id": o["id"], "score": o["score"]} for o in order], "levers": results, "change": None}
+              "actions": [{"id": o["id"], "score": o["score"]} for o in order], "levers": results, "change": None,
+              "news": check_news(news, catalog["watch"], today)}
     if previous is not None:
         require(type(previous) is dict and previous.get("schema") == 1 and previous.get("address") == site.root,
                 "previous_of_another_site")
@@ -545,6 +576,13 @@ def markdown(report, catalog=None):
     lines = [f"# SEO de {urlsplit(report['address']).netloc}, {report['date']}", "",
              f"{len(levers)} palancas en {report['pages']} páginas: " + ", ".join(
                  f"{counts[s]} {_WORDS[s]}" for s in STATUSES if counts[s]) + "."]
+    news = report["news"]
+    if news["stale"]:
+        lines += ["", "**Aviso: sin revisar en los últimos 7 días: " + "; ".join(news["stale"]) +
+                  ". No des por actuales los consejos hasta revisarlo.**"]
+    if news["changes"]:
+        lines += ["", "## Qué ha cambiado en los buscadores", ""]
+        lines += [f"- {c['date']}: {plain(c['title'])}. {plain(c['effect'])} ([fuente]({c['url']}))." for c in news["changes"]]
     if report["change"]:
         moved = report["change"]["levers"]
         lines += ["", f"## Desde el {report['change']['since']}", ""]
@@ -578,6 +616,7 @@ def main(argv=None):
     parser.add_argument("--search-before", nargs=2, metavar=("META", "EXPORT"))
     parser.add_argument("--review")
     parser.add_argument("--previous")
+    parser.add_argument("--news")
     parser.add_argument("--json", metavar="REPORT")
     parser.add_argument("--template", action="store_true")
     args = parser.parse_args(argv)
@@ -593,7 +632,7 @@ def main(argv=None):
             return 0
         require(args.snapshot, "snapshot_needed")
         report = audit(read(args.snapshot), export(args.search), export(args.search_before), read(args.review),
-                       read(args.previous))
+                       read(args.previous), news=read(args.news))
         if args.json:
             Path(args.json).write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
     except (OSError, ValueError, KeyError, TypeError) as error:

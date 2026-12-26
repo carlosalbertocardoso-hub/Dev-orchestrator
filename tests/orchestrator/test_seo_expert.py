@@ -257,6 +257,40 @@ class Judged(unittest.TestCase):
         self.assertEqual({r["status"] for r in report["levers"] if r["by"] == "session"}, {"unknown"})
 
 
+class News(unittest.TestCase):
+    def news(self, read_at=TODAY, changes=()):
+        return {"schema": 1, "changes": list(changes),
+                "sources": [{"url": w["url"], "read_at": read_at.isoformat()} for w in CATALOG["watch"]]}
+
+    def test_without_this_weeks_reading_the_report_says_so(self):
+        for news in (None, self.news(TODAY - datetime.timedelta(8))):
+            report = seo_expert.audit(snapshot(), today=TODAY, catalog=CATALOG, news=news)
+            self.assertEqual(len(report["news"]["stale"]), len(CATALOG["watch"]))
+            self.assertIn("No des por actuales", seo_expert.markdown(report))
+
+    def test_a_week_old_is_current_and_one_source_missing_is_named(self):
+        news = self.news(TODAY - datetime.timedelta(7))
+        self.assertEqual(seo_expert.audit(snapshot(), today=TODAY, news=news)["news"]["stale"], [])
+        news["sources"].pop()
+        self.assertEqual(seo_expert.audit(snapshot(), today=TODAY, news=news)["news"]["stale"],
+                         [CATALOG["watch"][-1]["name"]])
+
+    def test_recent_changes_are_shown_and_old_ones_are_not(self):
+        change = {"title": "Cambio reciente", "url": "https://example.com/a", "effect": "Revisar."}
+        news = self.news(changes=[dict(change, date=TODAY.isoformat()),
+                                  dict(change, title="Cambio viejo", date=(TODAY - datetime.timedelta(60)).isoformat())])
+        text = seo_expert.markdown(seo_expert.audit(snapshot(), today=TODAY, news=news))
+        self.assertIn("Cambio reciente", text)
+        self.assertNotIn("Cambio viejo", text)
+        self.assertNotIn("No des por actuales", text)
+
+    def test_a_reading_from_the_future_or_without_address_is_refused(self):
+        for news in (self.news(TODAY + datetime.timedelta(3)),
+                     self.news(changes=[{"date": TODAY.isoformat(), "title": "x", "url": "nada", "effect": "x"}])):
+            with self.assertRaises(ValueError):
+                seo_expert.audit(snapshot(), today=TODAY, news=news)
+
+
 class Report(unittest.TestCase):
     def test_what_keeps_a_page_out_of_google_goes_first(self):
         snap = snapshot(pages={"uno": page("uno", [("dos", "Aquí")], "<meta name='robots' content='noindex'>")})

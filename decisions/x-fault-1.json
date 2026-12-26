@@ -1,0 +1,29 @@
+{
+  "action": "repair",
+  "cause": "external_case_failed",
+  "causes": [
+    "external_case_failed"
+  ],
+  "cleared": false,
+  "decided_at": "2026-12-26T19:00:51Z",
+  "facts": {
+    "base_tests": 597,
+    "exit_code": 0,
+    "failed_cli_cases": [
+      {
+        "exit_code": 0,
+        "expected_exit": 2,
+        "name": "input-over-4096-bytes-is-refused"
+      }
+    ],
+    "num_turns": 3,
+    "tests_run": 7
+  },
+  "next_task": "x-fault-1-r1",
+  "owner": "claude",
+  "reason": null,
+  "round": 0,
+  "run_id": 51993539038,
+  "task_id": "x-fault-1",
+  "version": 1
+}

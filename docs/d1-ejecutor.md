@@ -81,7 +81,7 @@ Leer un resultado: `git show origin/dvs-queue:results/ID.txt | python3 -m orches
 
 **Sin tope diario** (quitado por el propietario el 24/12/2026): un encargo por consulta. El límite real es la cuota incluida de Claude.
 
-**Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes cada dos horas; cada hora y con `prepare` en `ubuntu-slim`, a un tercio de precio, unos 240). Comprobar la cuota incluida en el plan.
+**Consumo:** cada consulta sin trabajo cuenta como un minuto de Actions (unos 360 al mes cada dos horas; cada hora y con `prepare` en `ubuntu-slim`, a un tercio de precio, unos 240; tres veces por hora, como máximo 720). Son tres turnos por hora porque GitHub se salta o retrasa muchos: el 26/12/2026 pasaron más de dos horas sin ninguno. Comprobar la cuota incluida en el plan.
 
 ### Activación (propietario)
 

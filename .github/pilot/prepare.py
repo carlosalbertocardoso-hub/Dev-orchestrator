@@ -39,7 +39,7 @@ REQUEST_KEYS = {"project", "spec", "context_files", "output_files", "acceptance"
                 "expires_at", "quota", "compute", "base_branch", "update_files", "edit_format"}
 BRIEF_KEYS = {"project", "task_id", "class", "objective", "context_files", "output_files", "criteria",
               "context", "base_branch", "baseline_tests", "min_new_tests", "subjects", "module",
-              "quota", "compute", "update_files"}
+              "quota", "compute", "update_files", "complexity"}
 # Turn and size budgets per class of work. A real test task needed 3 turns, a module with tests 7.
 CLASSES = {"tests": {"max_turns": 5, "max_file_bytes": 8_000, "restriction": "Do not change product code"},
            "feature": {"max_turns": 8, "max_file_bytes": 12_000, "restriction": "Add only the listed new files"},
@@ -104,6 +104,7 @@ def expand(brief, checkout, *, now, projects=None, records=None):
     project = next((p for p in projects["projects"] if p["alias"] == brief["project"]), None)
     require(project is not None, "unknown_project")
     require(brief["class"] in CLASSES, "class")
+    require(brief.get("complexity", "low") in ("low", "medium", "high"), "complexity")
     budget = CLASSES[brief["class"]]
     require(not (project.get("explicit_base_branch") and "base_branch" not in brief), "base_branch_required")
     branch = brief.get("base_branch", project["default_branch"])
@@ -137,7 +138,7 @@ def expand(brief, checkout, *, now, projects=None, records=None):
     spec = {
         "task_id": brief["task_id"], "objective": brief["objective"],
         "context": brief.get("context", "Use only the listed files."), "task_type": "development",
-        "complexity": "low", "risk": "low", "impact": "low", "repository": project["repository"],
+        "complexity": brief.get("complexity", "low"), "risk": "low", "impact": "low", "repository": project["repository"],
         "branch": f"orch/{brief['task_id']}", "base_sha": base,
         "allowed_paths": list(dict.fromkeys(outputs + context)),
         "excluded_paths": [".env.example", ".github"],

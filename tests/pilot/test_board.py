@@ -81,7 +81,7 @@ class States(Case):
 
     def test_only_valid_tasks_take_a_turn(self):
         rows = board.build(data(tasks={"a": task(), "b": task("expired"), "c": task()}))["tasks"]
-        self.assertEqual(["2026-12-24T08:23:00Z", None, "2026-12-24T09:23:00Z"],
+        self.assertEqual(["2026-12-24T07:47:00Z", None, "2026-12-24T08:07:00Z"],
                          [r.get("expected_at") for r in rows])
 
     def test_failed_and_unfinished_receipts(self):
@@ -158,15 +158,15 @@ class States(Case):
 
 class Alerts(Case):
     def test_the_silent_schedule_of_2026_12_24(self):
-        """Tasks queued from 07:05 to 07:46 UTC, last receipt at 07:28: no start came at 08:23 or later."""
+        """Tasks queued from 07:05 to 07:46 UTC, last receipt at 07:28: no start came at 07:47 or later."""
         real = data(tasks={"q-gate-1": task(queued="2026-12-24T07:04:59Z"),
                            "q-headers-1": task(queued="2026-12-24T07:46:39Z"),
                            "q-html-1": task(queued="2026-12-24T07:05:02Z")},
                     results={"q-gate-1": result("2026-12-24T07:28:43Z", task="q-gate-1")})
-        self.assertNotIn("schedule_silent", self.alerts({**real, "now": at("2026-12-24T12:22:00Z")}))
-        seen = board.build({**real, "now": at("2026-12-24T12:23:00Z")})
+        self.assertNotIn("schedule_silent", self.alerts({**real, "now": at("2026-12-24T11:46:00Z")}))
+        seen = board.build({**real, "now": at("2026-12-24T11:47:00Z")})
         alert = next(a for a in seen["alerts"] if a["id"] == "schedule_silent")
-        self.assertEqual(("high", "carlos", "2026-12-24T08:23:00Z"),
+        self.assertEqual(("high", "carlos", "2026-12-24T07:47:00Z"),
                          (alert["severity"], alert["owner"], alert["since"]))
         self.assertEqual(["VERIFICADA_SIN_PR", "SIN_RESPUESTA", "PENDIENTE"],
                          [r["state"] for r in seen["tasks"]])
@@ -182,7 +182,7 @@ class Alerts(Case):
         paused = data(tasks={"c": task(queued="2026-12-24T06:00:00Z")}, results=failed, now=at("2026-12-24T20:00:00Z"))
         self.assertIn("executor_paused", self.alerts(paused))
         self.assertNotIn("schedule_silent", self.alerts(paused))
-        self.assertEqual("2026-12-25T00:23:00Z", board.build(paused)["tasks"][2]["expected_at"])
+        self.assertEqual("2026-12-25T00:07:00Z", board.build(paused)["tasks"][2]["expected_at"])
         self.assertNotIn("executor_paused", self.alerts({**paused, "now": at("2026-12-25T00:01:00Z")}))
 
     def test_a_task_and_its_correction_do_not_pause_it(self):
@@ -242,8 +242,8 @@ class Alerts(Case):
         self.assertEqual("running", board.build(data(main_checks=[check(), check(None, "in_progress")]))["main_ci"])
 
     def test_a_task_queued_at_the_minute_of_a_start_waits_for_the_next(self):
-        row = self.row(data(tasks={"a": task(queued="2026-12-24T08:23:00Z")}))
-        self.assertEqual("2026-12-24T09:23:00Z", row["expected_at"])
+        row = self.row(data(tasks={"a": task(queued="2026-12-24T08:27:00Z")}))
+        self.assertEqual("2026-12-24T08:47:00Z", row["expected_at"])
 
     def test_a_cancelled_run_is_neither_green_nor_a_broken_main(self):
         self.assertEqual("unknown", board.build(data(main_checks=[check(), check("cancelled")]))["main_ci"])
@@ -258,7 +258,7 @@ class Contract(Case):
         self.assertEqual(before, snapshot)
         text = board.table(board.build(snapshot))
         self.assertRegex(text, r"LISTA +t-1 +https://x/pull/9, CI green, SIN_ANOTAR +\w")
-        self.assertRegex(text, r"PENDIENTE +t-2 +turno 1: 12-24T08:23 ")
+        self.assertRegex(text, r"PENDIENTE +t-2 +turno 1: 12-24T07:47 ")
         self.assertIn("Sin avisos", text)
         self.assertEqual({"LISTA": 1, "PENDIENTE": 1}, board.build(snapshot)["counts"])
 
@@ -268,8 +268,8 @@ class Contract(Case):
         self.assertNotIn("Sin avisos", text)
 
     def test_the_slots_are_those_of_the_executor(self):
-        cron = re.search(r'cron: "(\d+) \*/(\d+) \* \* \*"', (ROOT / "executor/execute.yml").read_text())
-        self.assertEqual((board.SLOT_MINUTE, board.SLOT_EVERY), tuple(map(int, cron.groups())))
+        cron = re.search(r'cron: "([\d,]+) \* \* \* \*"', (ROOT / "executor/execute.yml").read_text())
+        self.assertEqual(board.SLOT_MINUTES, tuple(map(int, cron[1].split(","))))
 
 
 class Gather(unittest.TestCase):

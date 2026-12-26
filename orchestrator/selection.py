@@ -2,7 +2,7 @@
 
 import re
 
-from .model_policy import candidates
+from .model_policy import CRITICAL_TRAITS, candidates
 from .router import route
 
 REPAIR = re.compile(r"-r([0-9]+)$")  # the names that `coordinator.repair` gives
@@ -13,8 +13,8 @@ def select(spec, catalog, context="small", quota=None):
     """The first policy candidate with an authorized profile. Never changes agent.
 
     ``model_policy`` says what the task needs; the catalog says what is accredited.
-    A repair may use a profile that no run has accredited yet: the ordinary one has just failed, the answer passes
-    the same checks, and that is how it gets accredited. Nothing else may.
+    Hard work and repairs may use the strongest profile before a run accredits it: the owner decided it on 2026-12-26,
+    the answer passes the same checks, and that is how it gets accredited. No other unproven profile may be used.
     Returns (selection or None, rejections).
     """
     repair = REPAIR.search(spec.task_id)
@@ -23,6 +23,9 @@ def select(spec, catalog, context="small", quota=None):
                       "required_capabilities": list(spec.required_capabilities),
                       "acceptance_criteria": list(spec.acceptance_criteria)}, catalog)
     routes = {item["id"]: item for item in catalog["routes"]}
+    # Critical work keeps waiting for an accredited profile: the owner's decision was about hard work, not dangerous work.
+    hard = repair or (spec.complexity == "high" and spec.risk not in ("high", "critical")
+                      and not CRITICAL_TRAITS.intersection(spec.traits))
     rejected = []
     for choice in candidates(spec, int(repair[1]) if repair else 0):
         wanted = [choice.family, choice.effort_requested]
@@ -34,7 +37,7 @@ def select(spec, catalog, context="small", quota=None):
             reasons = [r for r in reasons if r != "lower_priority"]
             if choice.family is None:  # a GitHub review has no model or effort to raise
                 reasons = [r for r in reasons if r != "insufficient_tier"]
-            if repair:
+            if wanted == ["opus", "high"] and hard:
                 reasons = [r for r in reasons if r != UNPROVEN]
             state = quota or item["quota"]
             if state == "exhausted":

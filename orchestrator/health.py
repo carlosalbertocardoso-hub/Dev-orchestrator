@@ -45,7 +45,7 @@ CHECKPOINT = f"repos/{ledger.REPOSITORY}/issues/comments/8003328895"
 START, END = "<!-- dvs-status:start -->", "<!-- dvs-status:end -->"
 MERGED = 5  # merges that the published status names
 ALERTS = {  # alert of the board: (check, status, text)
-    "schedule_silent": ("executor", "fail", "El ejecutor lleva dos turnos sin responder"),
+    "schedule_silent": ("executor", "fail", "El ejecutor se ha saltado todos sus turnos de más de una hora"),
     # It works as designed and goes on by itself, so it is not a breakdown.
     "executor_paused": ("executor", "warn", "El ejecutor está en pausa prudente hasta mañana por los fallos de hoy"),
     "quota": ("executor", "fail", "Hay que revisar la cuota antes de seguir"),

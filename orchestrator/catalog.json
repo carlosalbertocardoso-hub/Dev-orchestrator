@@ -84,7 +84,7 @@
       "quota": "unknown",
       "quota_pool": "claude-subscription",
       "incremental_cost_eur": 0,
-      "evidence": "Only for repairs (orchestrator/selection.py): no run has accredited it yet."
+      "evidence": "For hard work and repairs (orchestrator/selection.py): no run has accredited it yet."
     },
     {
       "id": "codex-review",

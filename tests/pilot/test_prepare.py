@@ -104,17 +104,19 @@ class PrepareTests(unittest.TestCase):
         mechanical = {"traits": ["mechanical"], "complexity": "low", "risk": "low"}
         plan, _ = self.prepare(self.request(spec=mechanical))
         self.assertEqual(plan["selection"]["fallback_from"], "haiku/low")
-        for spec, extra in (({"complexity": "high"}, {}), ({"traits": ["security"]}, {}),
+        for spec, extra in (({"preferred_model": "claude-haiku-5-5"}, {}),
+                            ({"traits": ["security"]}, {}), ({"traits": ["security"], "complexity": "high"}, {}),
+                            ({"risk": "high", "complexity": "high"}, {}),
                             ({}, {"quota": "exhausted"}),
                             ({"preferred_model": "claude-opus-5-6"}, {})):
             with self.subTest(spec=spec, extra=extra):
                 plan, raw = self.prepare(self.request(spec=spec, **extra))
                 self.assertEqual((plan["status"], plan["selection"], raw), ("blocked", None, None))
 
-    def test_only_a_repair_may_use_the_profile_that_no_run_has_accredited(self):
+    def test_hard_work_and_repairs_use_the_strongest_profile(self):
         opus = {"model": "claude-opus-5-6", "effort": "high"}
-        for name in ("toy-1-r1", "toy-1-r2"):
-            plan, raw = self.prepare(self.request(spec={"task_id": name}))
+        for asked in ({"complexity": "high"}, {"task_id": "toy-1-r1"}, {"task_id": "toy-1-r2"}):
+            plan, raw = self.prepare(self.request(spec=asked))
             self.assertEqual((plan["selection"]["requested"], plan["selection"]["availability"]), (opus, "partial"))
             spec, _ = prepare.dispatch.preflight(json.loads(raw), str(ROOT))
             self.assertEqual(prepare.dispatch.requested(spec), opus)
@@ -187,6 +189,12 @@ class PrepareTests(unittest.TestCase):
                           request["spec"]["max_turns"]), (self.base, 7, 8))
         plan, raw = self.prepare(request, records=[record])
         self.assertEqual(plan["status"], "awaiting_human_approval")
+        self.assertEqual("claude-sonnet-5-6", plan["selection"]["requested"]["model"])
+        hard, _ = self.prepare(prepare.expand({**brief, "complexity": "high"}, self.repo, now=NOW, records=[record]),
+                               records=[record])
+        self.assertEqual("claude-opus-5-6", hard["selection"]["requested"]["model"])
+        with self.assertRaisesRegex(prepare.Refused, "complexity"):
+            prepare.expand({**brief, "complexity": "extreme"}, self.repo, now=NOW, records=[record])
         for reason, changed in (("task_id_already_attempted", {"task_id": "toy-2"}),
                                 ("already_delivered", {"verification": {
                                     "baseline_tests": 7, "files": brief["output_files"]}})):

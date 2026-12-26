@@ -81,8 +81,9 @@ def check_task(task_id, digest, tasks, root, now, recorded=(), reserved=()):
 def check_automatic(spec):
     """What the owner allows without approving each task: this repository and low risk only."""
     require(spec.repository == core.REPOSITORY, "auto_other_repository")
-    require(spec.risk == "low" and spec.complexity in ("low", "medium") and spec.reversibility == "reversible"
-            and spec.impact in ("low", "local"), "auto_risk")
+    from orchestrator.model_policy import CRITICAL_TRAITS
+    require(spec.risk == "low" and spec.reversibility == "reversible" and spec.impact in ("low", "local")
+            and not CRITICAL_TRAITS.intersection(spec.traits), "auto_risk")  # hard is allowed; delicate is not
 
 
 def check_in_main(clone, commit):

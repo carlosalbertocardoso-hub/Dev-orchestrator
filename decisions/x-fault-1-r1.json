@@ -4,7 +4,7 @@
   "causes": [
     "quota"
   ],
-  "cleared": false,
+  "cleared": true,
   "decided_at": "2026-12-27T01:57:11Z",
   "facts": {
     "num_turns": 1,

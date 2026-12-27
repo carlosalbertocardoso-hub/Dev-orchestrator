@@ -1,0 +1,29 @@
+{
+  "action": "escalate",
+  "cause": "quota",
+  "causes": [
+    "quota"
+  ],
+  "cleared": false,
+  "decided_at": "2026-12-27T01:57:11Z",
+  "facts": {
+    "num_turns": 1,
+    "proposal_refused": "shape"
+  },
+  "next_task": null,
+  "owner": "carlos",
+  "reason": "cause_not_repairable",
+  "report": [
+    "Encargo x-fault-1-r1: parado.",
+    "Se quería: Add a small offline comparison of one metric between two periods that never turns an unknown value into zero",
+    "Intento 1: falla un caso externo: puede ser el código o el criterio.",
+    "Intento 2: la cuota no estaba confirmada o hubo uso extra.",
+    "Por qué no se repite: esta causa no se arregla repitiendo.",
+    "Opciones: replantear el encargo, hacerlo en una sesión o descartarlo.",
+    "Recomendación: comprobar la cuota y el uso extra en Claude antes de seguir."
+  ],
+  "round": 1,
+  "run_id": 52040986163,
+  "task_id": "x-fault-1-r1",
+  "version": 1
+}

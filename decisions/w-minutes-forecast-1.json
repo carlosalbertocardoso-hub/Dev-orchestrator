@@ -1,0 +1,28 @@
+{
+  "action": "escalate",
+  "cause": "quota",
+  "causes": [
+    "quota"
+  ],
+  "cleared": false,
+  "decided_at": "2026-12-28T03:22:26Z",
+  "facts": {
+    "num_turns": 1,
+    "proposal_refused": "shape"
+  },
+  "next_task": null,
+  "owner": "carlos",
+  "reason": "cause_not_repairable",
+  "report": [
+    "Encargo w-minutes-forecast-1: parado.",
+    "Se quería: Say on which day a monthly allowance of minutes reaches its notice and its limit at the current pace",
+    "Intento 1: la cuota no estaba confirmada o hubo uso extra.",
+    "Por qué no se repite: esta causa no se arregla repitiendo.",
+    "Opciones: replantear el encargo, hacerlo en una sesión o descartarlo.",
+    "Recomendación: comprobar la cuota y el uso extra en Claude antes de seguir."
+  ],
+  "round": 0,
+  "run_id": 52216158024,
+  "task_id": "w-minutes-forecast-1",
+  "version": 1
+}

@@ -1,5 +1,5 @@
 {
- "version": "2026-12-23.7",
+ "version": "2026-12-30.1",
  "capabilities": [
   {
    "id": "chatgpt-dot",
@@ -344,21 +344,21 @@
   {
    "id": "tinyfish",
    "name": "TinyFish (MCP)",
-   "function": "Navegación y automatización web remota",
+   "function": "Buscar y leer páginas que la red de la sesión bloquea (solo Search y Fetch)",
    "use_cases": [
     "research"
    ],
    "access": "conector conectado; monedero prepago",
-   "status": "pending",
-   "evidence": "2026-12-23: consulta de monedero; saldo de prepago, recarga automática sin configurar, plan no identificado.",
-   "quota": "unknown",
-   "restrictions": "No usar Agent, Research ni Monitor: descuentan saldo",
-   "incremental_cost_eur": null,
+   "status": "verified",
+   "evidence": "2026-12-30: leídas kaggle.com, huggingface.co, modelscope.ai e infosubvenciones.es, bloqueadas en la red de la sesión. El saldo del monedero no varió tras leer cuatro direcciones y hacer una búsqueda. No lee todo: fallan Reddit, Acelera pyme y algunas páginas de ModelScope.",
+   "quota": "Plan Hobby: 500 búsquedas por hora y 1.000 páginas al día, gratis; al agotarse, rechaza",
+   "restrictions": "Solo search y fetch_content. Agent, Browser, Research, Monitor y Set descuentan saldo",
+   "incremental_cost_eur": 0,
    "compatible_with": [],
    "risks": "Tiene monedero: posible gasto",
    "data_handling": "",
-   "last_verified": null,
-   "source": null
+   "last_verified": "2026-12-30",
+   "source": "https://www.tinyfish.ai/pricing"
   },
   {
    "id": "claude-plugins-mcp",

@@ -6,7 +6,8 @@
     python3 -m orchestrator.radar decide ID accepted|rejected|adopted --reason TEXT [--again YYYY-MM-DD]
 
 The gaps come from the records of the system itself and from the needs written in radar.json. The research is done
-by a session, on the internet; this only refuses a proposal that is not ready and orders the rest.
+by a session, on the internet; this only refuses a proposal that is not ready and orders the rest. What appears
+outside comes from `orchestrator.novelties`, and what is due there is shown before the other gaps.
 It looks at three areas: DVS itself, the owner's projects and new business. The last two have commercial details, so
 their register (same format) and their opportunity cards stay outside the repository and are read with the options.
 A proposal needs evidence and counterevidence, terms that allow commercial use and were read recently, a known
@@ -23,7 +24,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import agents, capabilities, data_contract, knowledge_eval, opportunity, priority
+from . import agents, capabilities, data_contract, knowledge_eval, novelties, opportunity, priority
 from .data_contract import has_personal_data, is_number, is_slug, is_text, parse_date, read_json, require
 from .opportunity import _host
 from .redaction import has_secret
@@ -31,6 +32,8 @@ from .redaction import has_secret
 REGISTER = Path(__file__).with_name("radar.json")
 SEARCH_BATTERY = Path(__file__).with_name("knowledge_battery_2.json")
 MOST = 3  # proposals shown at once
+MOST_A_MONTH = 3  # proposals born outside (a novelty, a need badly covered) that may be written in a month
+OUTSIDE = ("finding:", "function:")
 MOST_GAPS = 5  # gaps written for the owner; --json has all of them
 TERMS_MAX_AGE_DAYS = 90  # proposed: the terms of a service change without notice
 AREAS = {"dvs": "el propio DVS", "project": "tus proyectos", "new": "negocios nuevos"}
@@ -165,6 +168,10 @@ def join(registers):
 def add(register, entry):
     check_proposal(entry)
     require(entry["status"] == "open", "new_proposal_already_decided")
+    if entry["need"].startswith(OUTSIDE):  # the owner asked for few and tried, not for a catalogue
+        month = [e for e in register["proposals"] if e["need"].startswith(OUTSIDE)
+                 and e["created_at"][:7] == entry["created_at"][:7]]
+        require(len(month) < MOST_A_MONTH, "enough_this_month")
     register["proposals"].append(entry)
     return check(register)
 
@@ -180,7 +187,7 @@ def decide(register, name, status, reason, today, again=None):
         need = entry["need"]
         # What DVS measures of itself is its own; any other need out of the register is taken as of a project.
         area = {n["id"]: n["area"] for n in register["needs"]}.get(
-            need, "dvs" if need.startswith(("measure:", "connector:", "capability:")) else "project")
+            need, "dvs" if need.startswith(("measure:", "connector:", "capability:", *OUTSIDE)) else "project")
         why = blockers(entry, {need: area}, today)
         require(not why, "not_ready_" + "_".join(why))
     entry.update(status=status, decision={"at": today.isoformat(), "reason": reason, "again": again})
@@ -203,14 +210,14 @@ def card_gaps(cards, area, today):
     return found
 
 
-def gaps(register, today, search=None, improve=None, cards=()):
+def gaps(register, today, search=None, improve=None, cards=(), outside=()):
     """Everything known to be missing, the needs of the owner first. No model, no network."""
     found = [{"id": n["id"], "area": n["area"], "text": n["text"], "from": "need"} for n in register["needs"]]
     # Before the cards, so that the few lines of the text show them.
     found += [{"id": f"agent:{job['id']}", "area": "dvs" if job["group"] == "orchestrator" else "project",
                "from": "agent", "text": f"Trabajo necesario del que no se ocupa nadie: {job['text']}."}
               for job in agents.missing(agents.load(), today)]
-    found += cards
+    found += [*outside, *cards]
     if search and search["right"] < search["questions"]:
         found.append({"id": "measure:search", "area": "dvs", "from": "measure",
                       "text": f"El buscador interno acierta {search['right']} de {search['questions']} preguntas."})
@@ -271,11 +278,13 @@ def comes_back(entry, today):
     return bool(again) and parse_date(again) <= today
 
 
-def review(register, today, search=None, improve=None, cards=(), most=MOST):
+def review(register, today, search=None, improve=None, cards=(), most=MOST, outside=()):
     check(register)
-    missing = gaps(register, today, search, improve, cards)
+    missing = gaps(register, today, search, improve, cards, outside)
     needs = {g["id"]: g["area"] for g in missing}
     unmeasured = [name for name, seen in (("measure:search", search), ("measure:improve", improve)) if seen is None]
+    # Its novelty leaves the gaps when it is closed as proposed, and the proposal goes on waiting for an answer.
+    unmeasured += [e["need"] for e in register["proposals"] if e["need"].startswith(OUTSIDE)]
     waiting, blocked, held = {}, [], []
     for entry in register["proposals"]:
         if entry["status"] == "rejected" and not comes_back(entry, today):
@@ -378,9 +387,13 @@ def main(argv=None):
             search = knowledge_eval.evaluate(knowledge_eval.load(SEARCH_BATTERY))[0]
             cards = [gap for area, paths in (("project", args.project_cards), ("new", args.new_cards))
                      for path in paths for gap in card_gaps(load(path), area, today)]
+            news = novelties.load()
             report = review(join([register, *map(load, args.also)]), today, search,
-                            load(args.improve) if args.improve else None, cards, 1 if args.one else MOST)
-            print(json.dumps(report, indent=1, ensure_ascii=False) if args.json else text(report))
+                            load(args.improve) if args.improve else None, cards, 1 if args.one else MOST,
+                            novelties.gaps(news, today))
+            report["outside"] = novelties.score(news, today)
+            print(json.dumps(report, indent=1, ensure_ascii=False) if args.json
+                  else f"{text(report)}\n\n{novelties.summary(news, today)}")
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"radar refused: {error if type(error) is ValueError else type(error).__name__}", file=sys.stderr)
         return 2

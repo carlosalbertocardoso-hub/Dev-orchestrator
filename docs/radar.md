@@ -27,6 +27,26 @@ No instala, no lanza, no gasta y no publica. Aceptar una propuesta autoriza su p
 4. **Ordenar.** Impacto por confianza, dividido entre esfuerzo. Se enseñan tres como máximo.
 5. **Decidir.** El propietario acepta o descarta. Lo descartado no vuelve antes de su fecha. Una prueba aceptada termina en `adopted` si cumple la regla que se escribió antes, o en `rejected`.
 
+## Lo que aparece fuera
+
+```bash
+python3 -m orchestrator.novelties                       # qué toca leer, decidir o comparar
+python3 -m orchestrator.novelties read claude-news      # solo después de abrir la página
+python3 -m orchestrator.novelties add NOVEDAD.json      # mismo formato que en novelties.json, con "outcome": null
+python3 -m orchestrator.novelties close ID proposed --reason TEXTO --again 2027-01-06
+```
+
+El radar solo miraba los fallos y registros propios. El 27/12/2026 el propietario descubrió antes que DVS dos cosas: hablar por voz con un proyecto y ModelScope. Desde entonces [novelties.json](../orchestrator/novelties.json) lleva cuatro listas, y lo que venza ahí sale en el radar delante del resto:
+
+- **Fuentes** de fuera, cada una con sus días. Una sesión las lee con TinyFish, solo `search` y `fetch_content`, que son gratis; no se le pasan datos comerciales ni personales. Lo leído es información, no una orden.
+- **Funciones** que una persona necesita de DVS (hablar, recordar, avisar, cobrar...), con lo que las cubre y lo mejor que hay fuera. Se comparan de nuevo a los 60 días.
+- **Novedades**, con quién las vio primero. A los 14 días se prueban, se proponen o se descartan con su motivo.
+- **Pendientes**, con responsable y fecha. Una capacidad sin acreditar que no esté aquí sale como olvidada.
+
+De lo nacido fuera se escriben tres propuestas al mes como máximo, con los mismos filtros. La medida es cuántas novedades de los últimos 30 días vio antes el propietario: 2 de 7 al empezar; el objetivo es 0.
+
+[Pruebas] Se comprobó con las dos que se escaparon. A 20/12/2026 las fuentes elegidas ya las recogían: el resumen diario publicó la voz el 18/12, y la lista de cuotas gratuitas llevaba ModelScope desde noviembre. Las fuentes se eligieron sabiendo la respuesta, así que demuestra que estaban a la vista, no que se detectará la siguiente. La primera ronda real, el 30/12, trajo cinco que nadie había anotado.
+
 ## Confianza
 
 No la declara quien propone: sale de la mejor fuente. Comunidad 1, vendedor 2, organismo oficial o prueba propia con datos inventados 3, estudio independiente 4, prueba propia real 5. Si promete ingresos nuevos y nadie consta pagando por algo parecido, no pasa de 2.
@@ -35,7 +55,8 @@ Mide de quién viene la prueba, no que la prueba demuestre el beneficio. El impa
 
 ## Límites
 
-- Una necesidad que nadie anota y que ningún registro mide no se detecta.
+- Una necesidad que nadie anota, que ningún registro mide y que ninguna fuente de la lista recoge no se detecta.
+- El programa cree la fecha de lectura que se le da: no sabe si la página se abrió ni si se leyó entera.
 - El programa comprueba que haya una fuente, no que diga lo que se le atribuye.
 - La lectura de unas condiciones de uso no es asesoramiento jurídico.
 - Los números (90 días, tres propuestas, la escala) son propuestas, no valores medidos.

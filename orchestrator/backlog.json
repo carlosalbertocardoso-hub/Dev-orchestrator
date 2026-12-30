@@ -69,7 +69,7 @@
    ],
    "brief": {
     "project": "dev-orchestrator",
-    "task_id": "w-claims-2-n1",
+    "task_id": "w-claims-3",
     "class": "feature",
     "objective": "Point at the lines of a Spanish text that state a figure or a promise without a recorded source",
     "context": "It is advice for whoever reviews a page: a line it does not report is not thereby true. Two earlier attempts were refused before running because a file held a character that is not printable or did not end with a newline.",
@@ -203,7 +203,7 @@
    ],
    "brief": {
     "project": "dev-orchestrator",
-    "task_id": "w-minutes-forecast-1-n1",
+    "task_id": "w-minutes-forecast-2",
     "class": "feature",
     "objective": "Say on which day a monthly allowance of minutes reaches its notice and its limit at the current pace",
     "context": "The use comes from the owner or from orchestrator.actions_minutes. An unknown pace is never a pace of zero.",
@@ -231,7 +231,7 @@
     ]
    },
    "after": [
-    "w-claims-2-n1"
+    "w-claims-3"
    ]
   }
  ]

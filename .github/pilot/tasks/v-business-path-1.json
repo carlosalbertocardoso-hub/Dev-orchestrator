@@ -1,0 +1,184 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": false, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "start",
+        "stdout": [
+          "{\"next\": \"opportunity\", \"out_of_order\": [], \"reached\": null, \"unknown\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": true, \"evidence\": \"receipt\"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "middle",
+        "stdout": [
+          "{\"next\": \"experiment\", \"out_of_order\": [], \"reached\": \"offer\", \"unknown\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": null, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": true, \"evidence\": \"receipt\"}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "jump",
+        "stdout": [
+          "{\"next\": \"offer\", \"out_of_order\": [\"payment\"], \"reached\": \"opportunity\", \"unknown\": [\"offer\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"opportunity\": {\"done\": true, \"evidence\": \"receipt\"}, \"offer\": {\"done\": true, \"evidence\": \"receipt\"}, \"experiment\": {\"done\": true, \"evidence\": \"receipt\"}, \"payment\": {\"done\": true, \"evidence\": \"receipt\"}, \"delivery\": {\"done\": true, \"evidence\": \"receipt\"}, \"repeat\": {\"done\": true, \"evidence\": \"receipt\"}}",
+        "name": "all",
+        "stdout": [
+          "{\"next\": null, \"out_of_order\": [], \"reached\": \"repeat\", \"unknown\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": true, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "proof"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": true, \"evidence\": \" \"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "blank"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": \"yes\", \"evidence\": \"SENTINEL-DO-NOT-ECHO\"}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}}",
+        "name": "type"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"opportunity\": {\"done\": false, \"evidence\": null}, \"offer\": {\"done\": false, \"evidence\": null}, \"experiment\": {\"done\": false, \"evidence\": null}, \"payment\": {\"done\": false, \"evidence\": null}, \"delivery\": {\"done\": false, \"evidence\": null}, \"repeat\": {\"done\": false, \"evidence\": null}, \"SENTINEL-DO-NOT-ECHO\": {\"done\": null, \"evidence\": null}}",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.business_path",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/business_case.py": "6652867b1cee99a74df24b5776f7c349730ed24e870407d5fbddbdce20ce9449"
+  },
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 578,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/business_path.py",
+    "tests/orchestrator/test_business_path.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The steps are, in this order, opportunity, offer, experiment, payment, delivery and repeat; the input is a dict with exactly those keys; an extra or missing key is refused",
+      "Each step is a dict with exactly the keys done and evidence; done is True, False or None when it is unknown; evidence is a non-blank string or None; a step with done True and evidence None is refused; anything else is refused",
+      "reached is the last step of the unbroken run of done steps from the first one, or None when the first step is not done",
+      "next is the first step whose done is not True, or None when all are done",
+      "unknown is the list, in order, of the steps whose done is None",
+      "out_of_order is the list, in order, of the done steps that come after the step in next",
+      "It returns a dict with exactly the keys reached, next, unknown and out_of_order",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.business_path, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/business_path.py",
+      "tests/orchestrator/test_business_path.py",
+      "orchestrator/business_case.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "branch": "orch/v-business-path-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "A step counts only with evidence. Unknown is never counted as done nor as not done.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/business_path.py, tests/orchestrator/test_business_path.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Say how far a business has got from the opportunity to the repeated payment, and which step comes next",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "v-business-path-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "v-business-path-1"
+}

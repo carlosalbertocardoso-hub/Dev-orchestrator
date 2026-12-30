@@ -1,0 +1,264 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/ml_monitor.py": "4e0a33e37b6d7aea104afd049e3a92d22e76d4b4af463eb703db908973df7ae6",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e",
+    "orchestrator/seo.py": "6d8f67637276656818cc41b7d7d711d7a6e4325797a925c3e5182f3d041bcb0c",
+    "tests/orchestrator/test_decision.py": "f9dfad617811fedfc34217254a3fa629f703b0090579654b5fbafe001a0b2cf9",
+    "tests/orchestrator/test_ml_monitor.py": "4b68a1b18b7195a8c561c79b376c270f9cccbae55f166300d4407aaefc6b55fd"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_portfolio.AlertTest.test_each_condition_alone"
+      ],
+      "faults": [
+        {
+          "new": "INACTIVE_DAYS = 15",
+          "old": "INACTIVE_DAYS = 14"
+        }
+      ],
+      "id": "one-portfolio",
+      "path": "orchestrator/portfolio.py",
+      "view_sha256": "331d0294faadd6aec1dd7ec64b486affa236e4b94d89299a04f620490179f75e"
+    },
+    {
+      "failing": [
+        "test_seo.JudgeTest.test_languages_must_name_each_other"
+      ],
+      "faults": [
+        {
+          "new": "            if path in sets.get(other, ()):",
+          "old": "            if path not in sets.get(other, ()):"
+        }
+      ],
+      "id": "one-seo",
+      "path": "orchestrator/seo.py",
+      "view_sha256": "ea65c41afdcd98fc6eae612d99596e68230072b6e8660b14c195931a03fb2072"
+    },
+    {
+      "failing": [
+        "test_cashflow.CommandTest.test_accepted",
+        "test_cashflow.FiguresTest.test_a_customer_leaving_on_the_first_of_a_month_is_lost_once",
+        "test_cashflow.FiguresTest.test_a_missing_list_is_not_an_empty_one",
+        "test_cashflow.FiguresTest.test_a_period_across_two_years",
+        "test_cashflow.FiguresTest.test_an_unknown_refund_leaves_the_income_unknown",
+        "test_cashflow.FiguresTest.test_cents_add_up_exactly",
+        "test_cashflow.FiguresTest.test_each_cost_without_its_payments_is_unknown",
+        "test_cashflow.FiguresTest.test_no_income_has_no_margin",
+        "test_cashflow.FiguresTest.test_no_new_customers_no_losses_and_no_history",
+        "test_cashflow.FiguresTest.test_one_off_customers_do_not_dilute_the_recurring_fee",
+        "test_cashflow.FiguresTest.test_one_unknown_amount_makes_the_total_unknown",
+        "test_cashflow.FiguresTest.test_only_a_missing_list_of_customers_is_unknown",
+        "test_cashflow.FiguresTest.test_runway_only_when_money_is_being_lost",
+        "test_cashflow.FiguresTest.test_selling_at_cost_never_breaks_even",
+        "test_cashflow.FiguresTest.test_selling_below_cost_never_breaks_even",
+        "test_cashflow.FiguresTest.test_the_first_and_the_last_day_of_the_period_count",
+        "test_cashflow.FiguresTest.test_the_owner_time_is_never_free_by_omission",
+        "test_cashflow.FiguresTest.test_the_whole_book_by_hand",
+        "test_cashflow.RefusalTest.test_books",
+        "test_cashflow.RefusalTest.test_rows"
+      ],
+      "faults": [
+        {
+          "new": "    acquisition_full = None if acquisition is None and selling is None else acquisition + selling",
+          "old": "    acquisition_full = None if acquisition is None or selling is None else acquisition + selling"
+        },
+        {
+          "new": "def _round(value, digits=5):",
+          "old": "def _round(value, digits=4):"
+        },
+        {
+          "new": "        if row[\"until\"] is None:  # the first day without service",
+          "old": "        if row[\"until\"] is not None:  # the first day without service"
+        },
+        {
+          "new": "            require(invoice[\"paid\"] > 0, \"receipts_refund_above_collection\")",
+          "old": "            require(invoice[\"paid\"] >= 0, \"receipts_refund_above_collection\")"
+        }
+      ],
+      "id": "several-cashflow",
+      "path": "orchestrator/cashflow.py",
+      "view_sha256": "7fa2526d059ce4520ed146b4e21d7aaaf3f34af96d2b551b47071cf03755727f"
+    },
+    {
+      "failing": [
+        "test_decision.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+        "test_decision.DecisionTest.test_a_missing_figure_is_asked_for_and_stops_growth",
+        "test_decision.DecisionTest.test_a_stuck_sale_is_the_reason_even_between_thresholds",
+        "test_decision.DecisionTest.test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment",
+        "test_decision.DecisionTest.test_blockers_win_over_everything",
+        "test_decision.DecisionTest.test_criteria_are_the_owners_to_change",
+        "test_decision.DecisionTest.test_each_limit_and_its_edge",
+        "test_decision.DecisionTest.test_free_acquisition_and_no_losses_are_not_missing_data",
+        "test_decision.DecisionTest.test_good_figures_never_rescue_the_experiment",
+        "test_decision.DecisionTest.test_healthy_continues_and_may_grow",
+        "test_decision.DecisionTest.test_interest_leads_to_a_payment_test_only_while_nobody_was_asked_to_pay",
+        "test_decision.DecisionTest.test_it_may_not_grow_without_knowing_what_was_paid",
+        "test_decision.DecisionTest.test_unknown_customer_months_are_not_enough_to_judge_losses",
+        "test_decision.DecisionTest.test_unknown_income_is_not_zero_income",
+        "test_decision.DecisionTest.test_without_sales_it_says_where_they_get_stuck",
+        "test_decision.DecisionTest.test_without_the_price_of_the_owner_time_it_may_not_grow",
+        "test_decision.RefusalTest.test_facts",
+        "test_decision.RefusalTest.test_facts_that_lack_a_figure_are_not_judged"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    criteria = load_criteria() if criteria is None else check_criteria(criteria)\n    _check(facts)\n    tested, money, counts = facts[\"experiment\"], facts[\"money\"], facts[\"funnel\"]\n    collected, verdict = money[\"collected_eur\"], tested[\"verdict\"]\n    reasons, missing, grow = [], [], False\n\n    if facts[\"blocker\"]:\n        decision, reasons = \"stop\", [f\"blocked_{facts['blocker']}\"]\n    elif verdict == \"stop\":\n        decision, reasons = \"stop\", [\"experiment_failed\"]\n    elif facts[\"channel\"] == \"none\":\n        decision, reasons = \"stop\", [\"no_channel\"]\n    elif verdict == \"insufficient\":\n        decision, missing = \"gather\", [\"experiment.result\"]\n    elif collected is None:\n        decision, missing = \"gather\", [\"money.collected_eur\"]\n    elif collected <= 0:\n        decision, reasons, missing = _without_sales(counts)\n        if verdict == \"continue\" and tested[\"measures\"] == \"interest\" and counts[\"clientes\"] == counts[\"propuestas\"] == 0:\n            # Interest was all it tested, and nobody has been asked to pay yet.\n            decision, reasons, missing = \"continue\", [\"interest_is_not_payment\"], []\n        elif verdict == \"change\" and decision != \"change\":\n            decision, reasons = \"change\", [\"experiment_between_thresholds\", *reasons]\n    else:\n        reasons, missing = _with_sales(money, criteria[\"values\"])\n        if verdict == \"change\":\n            reasons.insert(0, \"experiment_between_thresholds\")\n        if reasons:\n            decision = \"change\"\n        elif \"money.gross_margin\" in missing:\n            decision = \"gather\"\n        else:\n            decision, reasons = \"continue\", [\"collects_with_margin\"]\n            grow = not missing and facts[\"channel\"] == \"works\"\n    return {\"project\": money[\"project\"], \"kind\": money[\"kind\"], \"decision\": decision, \"reasons\": reasons,\n            \"missing\": missing, \"may_grow\": grow, \"criteria\": criteria[\"values\"],\n            \"criteria_status\": criteria[\"status\"]}"
+        }
+      ],
+      "id": "rebuild-decision",
+      "path": "orchestrator/decision.py",
+      "view_sha256": "6317dc3b1475511fcc5b596243adb69a06d4c4c2459cf5cc182813588101d141"
+    },
+    {
+      "failing": [
+        "test_ml_monitor.Watch.test_a_fall_is_seen_early_but_not_with_too_few_weeks",
+        "test_ml_monitor.Watch.test_a_simulated_fall_is_detected",
+        "test_ml_monitor.Watch.test_a_slightly_higher_error_only_asks_for_a_look",
+        "test_ml_monitor.Watch.test_cli",
+        "test_ml_monitor.Watch.test_holes_are_bad_data",
+        "test_ml_monitor.Watch.test_no_change_is_normal",
+        "test_ml_monitor.Watch.test_results_not_known_yet_are_waited_for",
+        "test_ml_monitor.Watch.test_the_simple_rule_is_proposed_only_when_it_does_better",
+        "test_ml_monitor.Watch.test_values_unlike_the_past"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    def changes(some):\n        return [history[w] - history[w - season] for w in some\n                if history.get(w) is not None and history.get(w - season) is not None]\n    usual, now = changes(before), changes(weeks)\n    if len(usual) < MIN_PAST or not now:\n        return None\n    mean = sum(usual) / len(usual)\n    spread = math.sqrt(sum((c - mean) ** 2 for c in usual) / len(usual))\n    return sum(abs(c - mean) > FAR * spread for c in now) / len(now)"
+        }
+      ],
+      "id": "rebuild-ml-monitor",
+      "path": "orchestrator/ml_monitor.py",
+      "view_sha256": "6fb54039ae137d916e773821fe2a08ca14dfdf7a4bb8b8d7b165c17bafe4a2c7"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-2",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual"
+  },
+  "output_files": [
+    "orchestrator/portfolio.py",
+    "orchestrator/seo.py",
+    "orchestrator/cashflow.py",
+    "orchestrator/decision.py",
+    "orchestrator/ml_monitor.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/portfolio.py",
+      "orchestrator/seo.py",
+      "orchestrator/cashflow.py",
+      "orchestrator/decision.py",
+      "orchestrator/ml_monitor.py",
+      "tests/orchestrator/test_decision.py",
+      "tests/orchestrator/test_ml_monitor.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-00ca89fa3312",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/portfolio.py, orchestrator/seo.py, orchestrator/cashflow.py, orchestrator/decision.py, orchestrator/ml_monitor.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Correct independent faults in existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-00ca89fa3312",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-00ca89fa3312",
+  "update_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/ml_monitor.py": "4e0a33e37b6d7aea104afd049e3a92d22e76d4b4af463eb703db908973df7ae6",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e",
+    "orchestrator/seo.py": "6d8f67637276656818cc41b7d7d711d7a6e4325797a925c3e5182f3d041bcb0c"
+  }
+}

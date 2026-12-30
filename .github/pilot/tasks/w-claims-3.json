@@ -1,0 +1,176 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"text\": \"Hola\\n\\nM\\u00e1s de 200 clientes\\nResultado garantizado en 30 d\\u00edas\\nSomos EL MEJOR equipo\\nLl\\u00e1manos\", \"sources\": {\" M\\u00e1s de 200 clientes \": \"registro interno\"}}",
+        "name": "page",
+        "stdout": [
+          "{\"claims\": 3, \"without_source\": [{\"kinds\": [\"figure\", \"promise\"], \"line\": 4}, {\"kinds\": [\"promise\"], \"line\": 5}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"text\": \"Las garant\\u00edas del liderazgo\\nSomos l\\u00edderes\", \"sources\": {}}",
+        "name": "word",
+        "stdout": [
+          "{\"claims\": 0, \"without_source\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"text\": \"\", \"sources\": {}}",
+        "name": "empty",
+        "stdout": [
+          "{\"claims\": 0, \"without_source\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"text\": \"200\", \"sources\": {\"200\": \"\"}}",
+        "name": "source"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"text\": [\"200\"], \"sources\": {}}",
+        "name": "list"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"text\": \"Hola\\n\\nM\\u00e1s de 200 clientes\\nResultado garantizado en 30 d\\u00edas\\nSomos EL MEJOR equipo\\nLl\\u00e1manos\", \"sources\": {\" M\\u00e1s de 200 clientes \": \"registro interno\"}, \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"text\": \"200\", \"sources\": {\"200\": [\"SENTINEL-DO-NOT-ECHO\"]}}",
+        "name": "type"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.claims",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/http_headers.py": "5a7dac0a5cf6b971256cac7d307624810263695d2488ffad7f16043e5fe57704"
+  },
+  "expires_at": "2027-01-12T00:00:00Z",
+  "limits": {
+    "baseline_tests": 630,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/claims.py",
+    "tests/orchestrator/test_claims.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a dict with exactly the keys text and sources; an extra or missing key is refused",
+      "text is a string; sources is a dict from a line of the text to where it was checked, both non-blank strings; anything else is refused",
+      "The text is split only at newline characters and its lines are numbered from 1, blank ones included",
+      "A line has the kind figure when it holds any digit from 0 to 9",
+      "A line has the kind promise when it holds, without regard to case and not as part of a longer word, any of: garant\u00eda, garantizado, garantizada, garantiza, garantizamos, aseguramos, l\u00edder, el mejor, la mejor, n\u00famero uno",
+      "A line with at least one kind is a claim; it has a source when the line without surrounding spaces equals a key of sources without surrounding spaces",
+      "It returns a dict with exactly the keys claims (how many lines are a claim) and without_source: a list, in the order of the text, of dicts with exactly the keys line (its number) and kinds (figure before promise)",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.claims, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/claims.py",
+      "tests/orchestrator/test_claims.py",
+      "orchestrator/http_headers.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "796194265d4f6700999f014650c39b34768b7430",
+    "branch": "orch/w-claims-3",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "It is advice for whoever reviews a page: a line it does not report is not thereby true. Two earlier attempts were refused before running because a file held a character that is not printable or did not end with a newline.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/claims.py, tests/orchestrator/test_claims.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Point at the lines of a Spanish text that state a figure or a promise without a recorded source",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character as an escape such as \\u00a0"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "w-claims-3",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "w-claims-3"
+}

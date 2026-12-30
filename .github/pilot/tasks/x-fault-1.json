@@ -1,0 +1,163 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": 80, \"after\": 100}",
+        "name": "rise",
+        "stdout": [
+          "{\"difference\": 20, \"percent\": 25.0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": 0, \"after\": 5}",
+        "name": "from-zero",
+        "stdout": [
+          "{\"difference\": 5, \"percent\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"before\": null, \"after\": 5}",
+        "name": "unknown",
+        "stdout": [
+          "{\"difference\": null, \"percent\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"before\": true, \"after\": 5}",
+        "name": "bool",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "SENTINEL-DO-NOT-ECHO",
+        "name": "not-json",
+        "stdout": []
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"before\": 80, \"after\": 100}",
+        "name": "input-over-4096-bytes-is-refused",
+        "pad": 5000,
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.fault_probe",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-08T00:00:00Z",
+  "limits": {
+    "baseline_tests": 597,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/fault_probe.py",
+    "tests/orchestrator/test_fault_probe.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "fault_probe.compare(data) takes a dict with exactly the keys before and after, each a finite int or float that is not negative, or None; bools are refused and anything else raises ValueError",
+      "It returns a dict with exactly the keys difference and percent: difference is round(after - before, 2); percent is round((after - before) / before * 100, 2), or None when before is 0; both are None when before or after is None",
+      "python3 -m orchestrator.fault_probe FILE reads JSON from FILE, refusing repeated object keys, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, invalid JSON or refused input it prints 'fault_probe refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.fault_probe, and cover accepted, unknown and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/fault_probe.py",
+      "tests/orchestrator/test_fault_probe.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "55c5a31219537af66db160c03989df19bfc20178",
+    "branch": "orch/x-fault-1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "It is a small program for a drill of the queue.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/fault_probe.py, tests/orchestrator/test_fault_probe.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add a small offline comparison of one metric between two periods that never turns an unknown value into zero",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character as an escape such as \\u00a0"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "x-fault-1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "x-fault-1"
+}

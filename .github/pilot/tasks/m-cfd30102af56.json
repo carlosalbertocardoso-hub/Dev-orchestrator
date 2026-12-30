@@ -1,0 +1,257 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5",
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/quality.py": "0c839636bea2b86b939bb349f3278dbdb4497f410d5ffc1a43d5906830ff985c",
+    "orchestrator/search_console.py": "5f5c76f72122b136250f877d7cb1587088052f1de8590833bce498076ad761f0",
+    "tests/orchestrator/test_search_console.py": "54d2cb3debcaf7179a3766bba465e55585cdcbecc13320dd4ef48592a3ee6d64"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_cashflow.RefusalTest.test_books"
+      ],
+      "faults": [
+        {
+          "new": "    require(as_of >= end, \"book_period_not_finished\")",
+          "old": "    require(as_of > end, \"book_period_not_finished\")"
+        }
+      ],
+      "id": "one-cashflow",
+      "path": "orchestrator/cashflow.py",
+      "view_sha256": "90e94e1e45070084247e34869d9d865645df0581ec2be2834f023feb649f1550"
+    },
+    {
+      "failing": [
+        "test_data_contract.Datasets.test_values"
+      ],
+      "faults": [
+        {
+          "new": "    require(kind == \"count\" or type(value) is int, \"value_not_a_count\")",
+          "old": "    require(kind != \"count\" or type(value) is int, \"value_not_a_count\")"
+        }
+      ],
+      "id": "one-data-contract",
+      "path": "orchestrator/data_contract.py",
+      "view_sha256": "3d3f619670c47c8507a34fdc199473c270cbd11cd18ae57bd9fe1f79af33bbc0"
+    },
+    {
+      "failing": [
+        "test_experiment.CommandTest.test_plan_then_result",
+        "test_experiment.RefusalTest.test_results",
+        "test_experiment.RefusalTest.test_what_a_plan_may_say_at_its_edges",
+        "test_experiment.VerdictTest.test_a_confirmed_zero_and_an_unknown_are_different",
+        "test_experiment.VerdictTest.test_budget_is_reported_apart_and_unknown_stays_unknown",
+        "test_experiment.VerdictTest.test_interval_against_published_values",
+        "test_experiment.VerdictTest.test_the_limits_belong_to_the_better_side",
+        "test_experiment.VerdictTest.test_the_rule_cannot_change_after_the_result",
+        "test_experiment.VerdictTest.test_too_few_or_too_early_gives_no_conclusion"
+      ],
+      "faults": [
+        {
+          "new": "    return [round(max(0.0, middle - half), 4), round(min(1.0, middle - half), 4)]",
+          "old": "    return [round(max(0.0, middle - half), 4), round(min(1.0, middle + half), 4)]"
+        },
+        {
+          "new": "    require(value is None or (type(value) is not int and value >= 0), code)",
+          "old": "    require(value is None or (type(value) is int and value >= 0), code)"
+        },
+        {
+          "new": "    require(is_number(low) and is_number(high) and 1 <= low <= high <= 1 and high > 0, \"plan_thresholds\")",
+          "old": "    require(is_number(low) and is_number(high) and 0 <= low <= high <= 1 and high > 0, \"plan_thresholds\")"
+        },
+        {
+          "new": "            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is not None else round(rate, 4),",
+          "old": "            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is None else round(rate, 4),"
+        }
+      ],
+      "id": "several-experiment",
+      "path": "orchestrator/experiment.py",
+      "view_sha256": "0502bb7474cb522495e791120978534e2a59f4d97de54558c37ce953fe8cc8a2"
+    },
+    {
+      "failing": [
+        "test_quality.QualityTest.test_a_code_check_of_the_report_cannot_be_dropped",
+        "test_quality.QualityTest.test_a_person_cannot_replace_an_automatic_check",
+        "test_quality.QualityTest.test_code_report_can_only_waive_the_review",
+        "test_quality.QualityTest.test_complete_landing_passes_and_repeats",
+        "test_quality.QualityTest.test_each_missing_part_is_unknown",
+        "test_quality.QualityTest.test_one_failure_is_never_offset",
+        "test_quality.QualityTest.test_profiles_ask_for_more",
+        "test_quality.QualityTest.test_readable_report",
+        "test_quality.QualityTest.test_refused_without_repeating_the_input",
+        "test_quality.QualityTest.test_the_written_page_is_only_a_warning"
+      ],
+      "faults": [
+        {
+          "new": "    if \"max_bytes\" in target or (type(size) is not int or size <= 0):",
+          "old": "    if \"max_bytes\" in target and (type(size) is not int or size <= 0):"
+        },
+        {
+          "new": "    if type(target) is not dict and not {\"project\", \"profile\"} <= set(target) <= _KEYS:",
+          "old": "    if type(target) is not dict or not {\"project\", \"profile\"} <= set(target) <= _KEYS:"
+        },
+        {
+          "new": "        raise ValueError(\"page_without_site\")\n    if \"address\" not in target:",
+          "old": "        raise ValueError(\"page_without_site\")\n    if \"address\" in target:"
+        },
+        {
+          "new": "        return 3",
+          "old": "        return 2"
+        }
+      ],
+      "id": "several-quality",
+      "path": "orchestrator/quality.py",
+      "view_sha256": "68465062f2d386ba2a12e118a4f757ed82591ca29dd3e7523095dd10e3055c34"
+    },
+    {
+      "failing": [
+        "test_search_console.Cli.test_cli",
+        "test_search_console.Import.test_a_missing_day_leaves_the_totals_unknown",
+        "test_search_console.Import.test_contact_data_is_removed_and_counted",
+        "test_search_console.Import.test_limits_are_declared",
+        "test_search_console.Import.test_meta",
+        "test_search_console.Import.test_position_is_weighted_by_impressions",
+        "test_search_console.Import.test_refuses_instead_of_guessing",
+        "test_search_console.Import.test_spanish_zip_with_decimal_commas",
+        "test_search_console.Import.test_totals_come_from_the_days",
+        "test_search_console.Report.test_change_against_the_previous_period",
+        "test_search_console.Report.test_opportunities_need_enough_data"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    require(type(meta) is dict and set(meta) == _META, \"meta_keys\")\n    require(meta[\"kind\"] in (\"real\", \"synthetic\"), \"meta_kind\")\n    if meta[\"kind\"] == \"real\":\n        connectors = contract.load_connectors() if connectors is None else connectors\n        require(connectors[CONNECTOR][\"authorization\"] is not None, \"real_data_not_authorized\")\n    tables, filters = read_export(path)\n    shared, result = _shared_limits(filters, meta), {}\n    for table, rows in tables.items():\n        limits = list(shared)\n        if table == \"day\":\n            values, extra = _daily(rows, meta)\n            limits += extra\n        else:\n            safe = [r for r in rows if not (contract.has_secret(r[0]) or contract.has_personal_data(r[0]))]\n            values = [v for row in safe for v in _values(*row[1:], **{table: row[0]})]\n            if len(safe) < len(rows):\n                limits.append(f\"rows_removed_for_privacy: {len(rows) - len(safe)}\")\n            if len(rows) >= ROW_LIMIT:\n                limits.append(\"row_limit_reached\")\n            if table == \"query\":\n                limits.append(\"rare_queries_omitted\")\n            elif table == \"page\":\n                limits.append(\"counted_by_page_not_by_site\")\n        if not values:\n            continue  # an empty table proves nothing\n        data = {\"source\": CONNECTOR, \"surface\": \"file\", \"timezone\": TIMEZONE, **meta,\n                \"complete\": not limits, \"limits\": limits, \"values\": values}\n        result[\"total\" if table == \"day\" else table] = contract.check_dataset(data)\n    require(result, \"no_usable_table\")\n    return result"
+        }
+      ],
+      "id": "rebuild-search-console",
+      "path": "orchestrator/search_console.py",
+      "view_sha256": "1dc21463a73cb1043ef20e19c87c32f19f481f59e849a0166e0eab0d0e1297e9"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-1",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual"
+  },
+  "output_files": [
+    "orchestrator/cashflow.py",
+    "orchestrator/data_contract.py",
+    "orchestrator/experiment.py",
+    "orchestrator/quality.py",
+    "orchestrator/search_console.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/cashflow.py",
+      "orchestrator/data_contract.py",
+      "orchestrator/experiment.py",
+      "orchestrator/quality.py",
+      "orchestrator/search_console.py",
+      "tests/orchestrator/test_search_console.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-cfd30102af56",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/cashflow.py, orchestrator/data_contract.py, orchestrator/experiment.py, orchestrator/quality.py, orchestrator/search_console.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Correct independent faults in existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-cfd30102af56",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-cfd30102af56",
+  "update_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5",
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/quality.py": "0c839636bea2b86b939bb349f3278dbdb4497f410d5ffc1a43d5906830ff985c",
+    "orchestrator/search_console.py": "5f5c76f72122b136250f877d7cb1587088052f1de8590833bce498076ad761f0"
+  }
+}

@@ -75,7 +75,17 @@ def check_task(task_id, digest, tasks, root, now, recorded=(), reserved=()):
     return {"pilot_id": task_id, "digest": digest, "base_sha": spec.base_sha, "comment_id": None,
             "executor": EXECUTOR, "repository": spec.repository, "sender_id": core.OWNER_ID,
             "fingerprint": compiled.fingerprint, "model_requested": profile["model"],
-            "effort_requested": profile["effort"]}, spec, manifest
+            "effort_requested": profile["effort"], **route_of(spec, root)}, spec, manifest
+
+
+def route_of(spec, root):
+    """Which accredited route the policy chose and why, for the receipt. preflight already required one."""
+    from orchestrator.router import load_catalog
+    from orchestrator.selection import select
+    catalog = load_catalog(os.path.join(root, "orchestrator", "catalog.json"))
+    chosen = select(spec, catalog)[0]
+    return {"route_id": chosen["route_id"], "route_reason": chosen["reason"],
+            "fallback_from": chosen["fallback_from"], "catalog_version": catalog["version"]}
 
 
 def check_automatic(spec):

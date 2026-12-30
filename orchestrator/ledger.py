@@ -48,6 +48,9 @@ def parse(text):
         # The private executor starts by hand: no comment, and its runs live in its own repository.
         "comment_id": None if event.get("executor") else int(event["comment_id"]),
         **({"executor": event["executor"]} if event.get("executor") else {}),
+        # Older receipts carry none of this: their records stay as they were.
+        **({k: event.get(k) for k in ("route_id", "route_reason", "fallback_from", "catalog_version", "control_sha")}
+           if event.get("route_id") else {}),
         "model_requested": event.get("model_requested"), "models_served": evidence.get("models_served"),
         "effort_requested": event.get("effort_requested"), "effort_effective": evidence.get("effort_effective"),
         "usage": {**{k: evidence.get(k) for k in SUMMED},

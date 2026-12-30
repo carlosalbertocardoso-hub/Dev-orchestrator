@@ -30,11 +30,13 @@ from pathlib import Path
 
 from . import board, cycle, experience, ledger
 from .data_contract import is_text, parse_moment, read_json, require
+from .router import load_catalog
 
 HOUR = datetime.timedelta(hours=1)
 QUIET = 24 * HOUR  # nobody pushed anything to the repository, not even the executor
 WAITING = 24 * HOUR  # a pull request that nobody closes
 CYCLE_LATE = 7 * HOUR  # it starts every three hours: two starts were missed
+EVIDENCE_DAYS = 30  # a route that nobody has seen work for longer is no longer known to work
 MARKS = {"ok": "BIEN", "warn": "AVISO", "fail": "FALLA", "unknown": "NO SE SABE"}
 PULSE = "ultimo-ciclo.json"
 RUNS = 60  # cycles that PULSE remembers: a week
@@ -206,6 +208,23 @@ def private(folder, now, started=False, ended=None, note=None):
                                                        for name in RECORDS]
 
 
+def routes(catalog, now):
+    """Accredited routes whose last evidence is undated or old. It only warns: the selector does not change."""
+    old = []
+    for route in catalog["routes"]:
+        if route["status"] != "verified":
+            continue
+        try:
+            fresh = now.date() - datetime.date.fromisoformat(route["verified_on"]) <= datetime.timedelta(EVIDENCE_DAYS)
+        except (KeyError, TypeError, ValueError):
+            fresh = False
+        if not fresh:
+            old.append(route["id"])
+    return item("routes", "warn" if old else "ok",
+                f"Rutas sin prueba reciente (más de {EVIDENCE_DAYS} días o sin fecha): {', '.join(old)}" if old else
+                f"Las rutas acreditadas tienen prueba de los últimos {EVIDENCE_DAYS} días")
+
+
 # --- the watcher and the published status -----------------------------------
 
 def watcher(read, now):
@@ -314,7 +333,7 @@ def main(argv=None):
     try:
         snapshot = board.gather(fetch=not args.no_fetch)
         view = board.build(snapshot)
-        shared = judge(snapshot, view, last_push(board.gh))
+        shared = judge(snapshot, view, last_push(board.gh)) + [routes(load_catalog(), now)]
         if args.private or args.publish:  # the watcher itself has no permission to read its own runs
             shared.append(watcher(board.gh, now))
         found = shared + found

@@ -7,6 +7,15 @@ from .router import route
 
 REPAIR = re.compile(r"-r([0-9]+)$")  # the names that `coordinator.repair` gives
 UNPROVEN = "route_not_validated:partial"
+FAMILIES, EFFORTS = ("haiku", "sonnet", "opus"), ("low", "medium", "high", "xhigh")
+
+
+def _weaker(choice, preferred):
+    """True when a fallback asks for less than the policy preferred: a lower model, or less effort on the same one."""
+    def rank(item):
+        return FAMILIES.index(item.family), EFFORTS.index(item.effort_requested)
+
+    return choice.family is not None and rank(choice) < rank(preferred)
 
 
 def select(spec, catalog, context="small", quota=None):
@@ -27,8 +36,14 @@ def select(spec, catalog, context="small", quota=None):
     hard = repair or (spec.complexity == "high" and spec.risk not in ("high", "critical")
                       and not CRITICAL_TRAITS.intersection(spec.traits))
     rejected = []
-    for choice in candidates(spec, int(repair[1]) if repair else 0):
+    options = candidates(spec, int(repair[1]) if repair else 0)
+    for choice in options:
         wanted = [choice.family, choice.effort_requested]
+        # No fallback_policy allows asking for less: "block" refuses and "escalate-to-dot" leaves it to the coordinator.
+        if _weaker(choice, options[0]):
+            rejected.append({"candidate": "/".join(filter(None, (choice.agent, *wanted))),
+                             "reasons": ["fallback_blocked:" + spec.fallback_policy]})
+            continue
         for item in routes.values():
             profile = item.get("profile", {})
             if item["agent"] != choice.agent or [profile.get("family"), profile.get("effort")] != wanted:

@@ -82,6 +82,10 @@ class GateTests(unittest.TestCase):
         identity, spec, _ = self.gate()
         self.assertEqual((identity["digest"], identity["executor"], spec.task_id),
                          (self.digest, executor.EXECUTOR, TASK))
+        # The receipt says which accredited route the policy chose and why.
+        self.assertEqual((identity["route_id"], identity["route_reason"], identity["fallback_from"]),
+                         ("claude-code-balanced", "ordinary development", None))
+        self.assertTrue(identity["catalog_version"])
 
     def test_anyone_or_anything_else_is_refused(self):
         def put(section, **values):
@@ -663,6 +667,7 @@ class JourneyTests(unittest.TestCase):
         record = ledger.parse(text)
         self.assertEqual((record["state"], record["comment_id"], record["executor"]),
                          ("verified", None, executor.EXECUTOR))
+        self.assertEqual((record["route_id"], record["control_sha"]), ("claude-code-balanced", "c" * 40))
         links = ledger.report([record])["tasks"][0]["links"]
         self.assertEqual((links["run"], links["comment"]),
                          (f"https://github.com/{executor.EXECUTOR}/actions/runs/77", None))

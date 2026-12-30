@@ -88,6 +88,7 @@ def assign(subtask, registry=None, catalog=None):
             task_id=subtask.get("id") or kind, task_type="review" if kind == "review" else "development",
             complexity=subtask.get("complexity", "low"), risk=subtask.get("risk", "low"),
             traits=tuple(subtask.get("traits", ())), preferred_model=None, xhigh_justification=None,
+            fallback_policy="block",
             required_capabilities=("review",) if kind == "review" else ("code", "tests"),
             acceptance_criteria=("defined in the task brief",))
         selection, _ = select(spec, catalog, subtask.get("context", "small"), subtask.get("quota"))

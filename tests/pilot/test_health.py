@@ -38,6 +38,20 @@ def pull(created="2026-12-24T08:00:00Z", **changes):
 class Judge(unittest.TestCase):
     healthy = {"tasks": {"t-2": cases.task()}, "results": {"t-1": cases.result()}, "pulls": [pull(merged="x", state="closed")]}
 
+    def test_old_or_undated_evidence_of_a_route_is_a_warning(self):
+        def catalog(*dates):
+            return {"routes": [{"id": f"r{n}", "status": "verified", **({"verified_on": d} if d else {})}
+                               for n, d in enumerate(dates)] + [{"id": "p", "status": "partial"}]}
+
+        now = datetime.datetime(2026, 12, 31, tzinfo=datetime.timezone.utc)
+        self.assertEqual(health.routes(catalog("2026-12-01"), now)["status"], "ok")
+        found = health.routes(catalog("2026-12-01", "2026-11-30", None, "soon"), now)
+        self.assertEqual(found["status"], "warn")
+        self.assertTrue(found["text"].endswith("r1, r2, r3"))
+        # The real catalog dates every route it calls verified.
+        self.assertTrue(all(datetime.date.fromisoformat(r["verified_on"])
+                            for r in health.load_catalog()["routes"] if r["status"] == "verified"))
+
     def test_healthy(self):
         found = judged(**self.healthy)
         self.assertEqual({f["status"] for f in found}, {"ok"}, found)

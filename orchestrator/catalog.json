@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-23.1",
+  "version": "2026-12-30.1",
   "policy": {
     "tiers": ["light", "balanced", "high"],
     "context_levels": ["small", "medium", "large"],
@@ -46,7 +46,8 @@
       "quota": "unknown",
       "quota_pool": "claude-subscription",
       "incremental_cost_eur": 0,
-      "evidence": "PR #21: dispatch run 51255798935 delivered verified code.",
+      "verified_on": "2026-12-26",
+      "evidence": "PR #21: dispatch run 51255798935 delivered verified code. Last seen: task v-experiment-pace-1.",
       "evidence_run": 51255798935
     },
     {
@@ -103,7 +104,8 @@
       "quota": "unknown",
       "quota_pool": "openai-subscription",
       "incremental_cost_eur": 0,
-      "evidence": "Issue #3: Codex reviewed PR #4 with no major findings."
+      "verified_on": "2026-12-30",
+      "evidence": "Issue #3: Codex reviewed PR #4 with no major findings. Last seen: PR #161, asked from the owner's account."
     },
     {
       "id": "codex-cloud-dev",

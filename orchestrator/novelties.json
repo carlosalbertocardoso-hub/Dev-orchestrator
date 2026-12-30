@@ -1,0 +1,368 @@
+{
+ "schema": 1,
+ "sources": [
+  {
+   "id": "claude-news",
+   "what": "Novedades de Claude y Claude Code",
+   "url": "https://claude.com/changelog",
+   "every_days": 7,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "ai-news",
+   "what": "Resumen diario de lanzamientos de todos los proveedores; recoge anuncios que solo salen en X",
+   "url": "https://ai-tracker.rootstudio.io/news",
+   "every_days": 7,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "gemini-news",
+   "what": "Modelos y cambios de la API de Google, con lo que entra en el plan gratuito",
+   "url": "https://ai.google.dev/gemini-api/docs/changelog",
+   "every_days": 7,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "openai-news",
+   "what": "Novedades de la API de OpenAI",
+   "url": "https://developers.openai.com/api/docs/changelog",
+   "every_days": 14,
+   "read_at": null
+  },
+  {
+   "id": "qwen-news",
+   "what": "Modelos nuevos de Alibaba Model Studio",
+   "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
+   "every_days": 14,
+   "read_at": null
+  },
+  {
+   "id": "free-tiers",
+   "what": "Cuotas gratuitas de modelos, comprobadas dos veces por semana",
+   "url": "https://github.com/mvalentsev/awesome-free-ai-coding",
+   "every_days": 7,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "free-apis",
+   "what": "Cuotas gratuitas de API, con su fuente oficial y su fecha",
+   "url": "https://freellmapihub.com/",
+   "every_days": 14,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "huggingface-news",
+   "what": "Cambios de Hugging Face",
+   "url": "https://huggingface.co/changelog",
+   "every_days": 14,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "kaggle-news",
+   "what": "Anuncios de Kaggle: cuotas, GPU y condiciones",
+   "url": "https://www.kaggle.com/discussions/product-announcements",
+   "every_days": 14,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "modelscope-news",
+   "what": "Versiones de ModelScope; su web de avisos no se deja leer",
+   "url": "https://github.com/modelscope/modelscope/releases",
+   "every_days": 30,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "cloudflare-news",
+   "what": "Cambios de Cloudflare, donde corre el asistente web",
+   "url": "https://developers.cloudflare.com/changelog/",
+   "every_days": 30,
+   "read_at": null
+  },
+  {
+   "id": "practitioners",
+   "what": "Experiencia de quien lo usa, para contrastar los anuncios",
+   "url": "https://simonwillison.net/",
+   "every_days": 7,
+   "read_at": null
+  },
+  {
+   "id": "grants",
+   "what": "Convocatorias oficiales de ayudas; buscar también por digitalización, autónomo y emprendimiento",
+   "url": "https://www.infosubvenciones.es/bdnstrans/api/convocatorias/busqueda?page=0&pageSize=50&order=fechaRecepcion&direccion=desc&descripcion=inteligencia%20artificial",
+   "every_days": 14,
+   "read_at": "2026-12-30"
+  },
+  {
+   "id": "red-es",
+   "what": "Noticias y programas de Red.es",
+   "url": "https://www.red.es/es/actualidad",
+   "every_days": 14,
+   "read_at": "2026-12-30"
+  }
+ ],
+ "functions": [
+  {
+   "id": "talk",
+   "text": "Hablar con DVS por voz, desde el móvil.",
+   "covered": "partly",
+   "have": "voz de Claude en los proyectos, anunciada el 18/12/2026; sin probar en español.",
+   "outside": "Gemini Live 1, gratis con límite; teléfono por internet, de pago.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "see",
+   "text": "Ver de un vistazo cómo va todo.",
+   "covered": "yes",
+   "have": "panel visual privado, actualizado por el ciclo.",
+   "outside": "no comparado.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "warn",
+   "text": "Enterarse a tiempo de un fallo o de algo urgente.",
+   "covered": "yes",
+   "have": "mensajes en la aplicación y correo de GitHub si falla el vigilante.",
+   "outside": "llamadas o avisos por teléfono, sin comparar.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "remember",
+   "text": "Recordar decisiones, reglas y lecciones.",
+   "covered": "yes",
+   "have": "memoria del proyecto y registro de lecciones.",
+   "outside": "no comparado.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "search",
+   "text": "Encontrar respuestas en los documentos propios.",
+   "covered": "partly",
+   "have": "buscador por palabras, por debajo de lo que se pide.",
+   "outside": "búsqueda por significado con modelos abiertos; la probada el 24/12/2026 no llegó.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "criticise",
+   "text": "Que alguien distinto cuestione las decisiones.",
+   "covered": "partly",
+   "have": "solo modelos de Claude; un modelo abierto pequeño lo hizo mucho peor.",
+   "outside": "Gemini Helium en plan gratuito y modelos abiertos nuevos, sin probar.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "build",
+   "text": "Programar, probar y corregir sin intervención.",
+   "covered": "yes",
+   "have": "ejecutor propio con cola, pruebas y corrección.",
+   "outside": "no comparado.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "compute",
+   "text": "Entrenar y comparar modelos sin pagar.",
+   "covered": "yes",
+   "have": "Kaggle, con GPU semanal.",
+   "outside": "ModelScope y Hugging Face, comparados el 30/12/2026: complementos.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "media",
+   "text": "Crear imagen, vídeo y voz.",
+   "covered": "partly",
+   "have": "un vídeo de prueba en Kaggle, solo para DVS.",
+   "outside": "casi toda cuota gratuita prohíbe el uso comercial; la voz abierta en español, sin probar.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "sell",
+   "text": "Conseguir clientes que pagan.",
+   "covered": "partly",
+   "have": "especialistas que preparan; el contacto es del propietario.",
+   "outside": "no comparado aquí: es información comercial.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "collect",
+   "text": "Cobrar, entregar y seguir al cliente.",
+   "covered": "partly",
+   "have": "preparado y ensayado con datos inventados.",
+   "outside": "no comparado.",
+   "reviewed_at": "2026-12-30"
+  },
+  {
+   "id": "fund",
+   "text": "Encontrar ayudas, créditos y programas para desarrolladores.",
+   "covered": "partly",
+   "have": "desde el 30/12/2026, lectura de la base oficial de subvenciones cada 14 días.",
+   "outside": "avisos por correo de la propia base; créditos de proveedores, sin revisar.",
+   "reviewed_at": "2026-12-30"
+  }
+ ],
+ "findings": [
+  {
+   "id": "project-voice-calls",
+   "function": "talk",
+   "text": "Se puede llamar por voz a un proyecto de Claude.",
+   "url": "https://ai-tracker.rootstudio.io/news/2026-12-18-claude-code-projects-updates",
+   "kind": "independent",
+   "released": "2026-12-18",
+   "found_at": "2026-12-27",
+   "by": "owner",
+   "outcome": {
+    "what": "proposed",
+    "at": "2026-12-30",
+    "reason": "Se propuso al propietario una llamada de prueba; faltan idioma y consumo.",
+    "again": "2027-01-06"
+   }
+  },
+  {
+   "id": "modelscope",
+   "function": "compute",
+   "text": "ModelScope da modelos por API, CPU y 36 horas de GPU gratis.",
+   "url": "https://www.modelscope.ai/docs/model-service/API-Inference/limits",
+   "kind": "vendor",
+   "released": null,
+   "found_at": "2026-12-27",
+   "by": "owner",
+   "outcome": {
+    "what": "discarded",
+    "at": "2026-12-30",
+    "reason": "No como base: GPU sin renovación y alta desde España sin confirmar, con documento de identidad. Volver si cambia el alta.",
+    "again": "2027-03-30"
+   }
+  },
+  {
+   "id": "gemini-live-1",
+   "function": "talk",
+   "text": "Gemini Live 1 conversa en más de 70 idiomas y entra en el plan gratuito.",
+   "url": "https://ai.google.dev/gemini-api/docs/models/gemini-live-1",
+   "kind": "vendor",
+   "released": "2026-12-16",
+   "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": {
+    "what": "proposed",
+    "at": "2026-12-30",
+    "reason": "Voz de reserva que no depende de la cuota de Claude; el propietario la decide después de su llamada.",
+    "again": "2027-01-06"
+   }
+  },
+  {
+   "id": "gemini-helium",
+   "function": "criticise",
+   "text": "Gemini Helium entra en el plan gratuito de Google: candidato a crítico que no sea Claude.",
+   "url": "https://ai.google.dev/gemini-api/docs/changelog",
+   "kind": "vendor",
+   "released": "2026-12-18",
+   "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": null
+  },
+  {
+   "id": "qwen4-open",
+   "function": "criticise",
+   "text": "Qwen4-35B-A3B, modelo abierto con licencia Apache 2.0: repetir con él el examen de crítica en una GPU de Kaggle.",
+   "url": "https://betterclaw.io/blog/gemma-4-vs-qwen-4",
+   "kind": "independent",
+   "released": "2026-12-04",
+   "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": null
+  },
+  {
+   "id": "auto-mode-change",
+   "function": "build",
+   "text": "El modo automático de Claude Code exige desde el 16/2/2027 la versión 2.1.345 o posterior.",
+   "url": "https://code.claude.com/docs/en/permission-modes",
+   "kind": "vendor",
+   "released": "2026-12-18",
+   "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": {
+    "what": "discarded",
+    "at": "2026-12-30",
+    "reason": "No afecta a los workflows: usan el modo dontAsk. Volver a mirar antes de la fecha por si cambia.",
+    "again": "2027-02-01"
+   }
+  },
+  {
+   "id": "kit-digital-2",
+   "function": "fund",
+   "text": "Red.es consulta hasta el 1/2/2027 cómo será Kit Digital II; no hay convocatoria abierta.",
+   "url": "https://gnerai.com/blog/kit-digital-2027",
+   "kind": "independent",
+   "released": null,
+   "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": null
+  }
+ ],
+ "waiting": [
+  {
+   "id": "claude-haiku-opus",
+   "who": "dvs",
+   "step": "Opus: repetir la corrección de prueba cuando haya cuota. Haiku: acreditarlo o retirarlo.",
+   "by": "2027-01-06"
+  },
+  {
+   "id": "codex-cloud",
+   "who": "outside",
+   "step": "Sin cuota de Codex. Si sigue sin ella, retirarlo de los planes.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "kaggle-data-models",
+   "who": "dvs",
+   "step": "Probar una descarga de un modelo abierto dentro de un experimento registrado.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "kaggle-benchmarks",
+   "who": "owner",
+   "step": "Pide verificar teléfono e identidad en Kaggle. Recomendado no hacerlo: los experimentos con GPU cubren lo mismo.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "huggingface",
+   "who": "dvs",
+   "step": "Decidir si se pide reconectar: el catálogo ya se lee con TinyFish.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "vercel",
+   "who": "dvs",
+   "step": "Desplegar es decisión del propietario caso a caso: retirar la ficha o limitarla a consulta.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "google-cloud",
+   "who": "dvs",
+   "step": "Sin uso previsto y pide facturación: proponer retirarla.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "claude-plugins-mcp",
+   "who": "dvs",
+   "step": "Comprobar qué conectores se usan de verdad y retirar los demás de la lista.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "claude-routines",
+   "who": "dvs",
+   "step": "El horario ya funciona; acreditarlo con sus ejecuciones y separar el arranque por API, sin probar.",
+   "by": "2027-01-06"
+  },
+  {
+   "id": "chatgpt-connectors",
+   "who": "outside",
+   "step": "Solo los ve ChatGPT: comprobar si algún encargo los necesita.",
+   "by": "2027-01-13"
+  },
+  {
+   "id": "analytics-ga4",
+   "who": "owner",
+   "step": "Falta autorizar GA4 en OpenSEO, o decidir que Search Console basta.",
+   "by": "2027-01-13"
+  }
+ ]
+}

@@ -159,6 +159,17 @@ class RadarTest(unittest.TestCase):
         self.assertEqual([("agent:a", "project"), ("agent:b", "dvs")], found)
         self.assertIn("agent:a", still)  # a rejected proposal does not do the job
 
+    def test_what_is_born_outside_is_limited_each_month_and_waits_after_its_novelty_is_closed(self):
+        data = register()
+        for number in range(radar.MOST_A_MONTH):
+            radar.add(data, proposal(id=f"new-{number}", need="finding:x"))
+        with self.assertRaisesRegex(ValueError, "enough_this_month"):
+            radar.add(data, proposal(id="one-more", need="function:y"))
+        radar.add(data, proposal(id="next-month", need="finding:x", created_at="2027-01-01"))
+        radar.add(data, proposal(id="inside"))  # what DVS measures of itself has no limit
+        self.assertEqual([], radar.review(data, TODAY)["blocked"])
+        self.assertEqual("accepted", radar.decide(data, "new-0", "accepted", "Sí.", TODAY)["proposals"][0]["status"])
+
     def test_a_perfect_search_is_not_a_gap(self):
         found = radar.gaps(register(), TODAY, {"questions": 30, "right": 30})
         self.assertNotIn("measure:search", [g["id"] for g in found])

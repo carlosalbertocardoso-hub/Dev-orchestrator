@@ -1,0 +1,270 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/knowledge.py": "b95b58bc3f2d0cd29fd736856061968f310d6529b8e2bf976210ccaf0a3dd7d6",
+    "orchestrator/ml_forecast.py": "444696daf78445c9884c30d0f4ff4e09c18f269c8ddaa994df13c57d92bba0f1",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e",
+    "orchestrator/search_console.py": "5f5c76f72122b136250f877d7cb1587088052f1de8590833bce498076ad761f0",
+    "tests/orchestrator/test_knowledge.py": "27f169a4d5965f8d33437dd3c35e6e35fe516758a204d43de4fd091daa04f40a",
+    "tests/orchestrator/test_ml_forecast.py": "f769f8efd50ef83961ee79fa1179c29dbc34b4b8a350e038bcb932519300cbef"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_search_console.Import.test_a_missing_day_leaves_the_totals_unknown"
+      ],
+      "faults": [
+        {
+          "new": "    return _values(None, None, None)[:2] - values, [\"days_missing\"]",
+          "old": "    return _values(None, None, None)[:2] + values, [\"days_missing\"]"
+        }
+      ],
+      "id": "one-search-console",
+      "path": "orchestrator/search_console.py",
+      "view_sha256": "e83895416f93a005b7e92922c196c0b904c41fa06f37a60e79b19d8cc7643b4d"
+    },
+    {
+      "failing": [
+        "test_decision.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+        "test_decision.DecisionTest.test_a_missing_figure_is_asked_for_and_stops_growth",
+        "test_decision.DecisionTest.test_a_stuck_sale_is_the_reason_even_between_thresholds",
+        "test_decision.DecisionTest.test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment",
+        "test_decision.DecisionTest.test_blockers_win_over_everything",
+        "test_decision.DecisionTest.test_criteria_are_the_owners_to_change",
+        "test_decision.DecisionTest.test_each_limit_and_its_edge",
+        "test_decision.DecisionTest.test_free_acquisition_and_no_losses_are_not_missing_data",
+        "test_decision.DecisionTest.test_good_figures_never_rescue_the_experiment",
+        "test_decision.DecisionTest.test_healthy_continues_and_may_grow",
+        "test_decision.DecisionTest.test_interest_leads_to_a_payment_test_only_while_nobody_was_asked_to_pay",
+        "test_decision.DecisionTest.test_it_may_not_grow_without_knowing_what_was_paid",
+        "test_decision.DecisionTest.test_unknown_customer_months_are_not_enough_to_judge_losses",
+        "test_decision.DecisionTest.test_unknown_income_is_not_zero_income",
+        "test_decision.DecisionTest.test_without_sales_it_says_where_they_get_stuck",
+        "test_decision.DecisionTest.test_without_the_price_of_the_owner_time_it_may_not_grow",
+        "test_decision.RefusalTest.test_criteria",
+        "test_decision.RefusalTest.test_facts",
+        "test_decision.RefusalTest.test_facts_that_lack_a_figure_are_not_judged",
+        "test_decision.RefusalTest.test_limits_that_would_switch_the_rule_off"
+      ],
+      "faults": [
+        {
+          "new": "    require((criteria[\"status\"] != \"approved\") == (criteria[\"approved_at\"] is not None), \"criteria_approved_at\")",
+          "old": "    require((criteria[\"status\"] == \"approved\") == (criteria[\"approved_at\"] is not None), \"criteria_approved_at\")"
+        },
+        {
+          "new": "    elif verdict != \"stop\":",
+          "old": "    elif verdict == \"stop\":"
+        },
+        {
+          "new": "    require(facts[\"blocker\"] is None and facts[\"blocker\"] in BLOCKERS, \"facts_blocker\")",
+          "old": "    require(facts[\"blocker\"] is None or facts[\"blocker\"] in BLOCKERS, \"facts_blocker\")"
+        },
+        {
+          "new": "    require(all(type(money[k]) is not dict and set(_UNIT) <= set(money[k]) for k in (\"unit\", \"unit_full\")), \"facts_money\")",
+          "old": "    require(all(type(money[k]) is dict and set(_UNIT) <= set(money[k]) for k in (\"unit\", \"unit_full\")), \"facts_money\")"
+        }
+      ],
+      "id": "several-decision",
+      "path": "orchestrator/decision.py",
+      "view_sha256": "22f14a3c6113cdafcca2094987c8cbe11825a569f5f26ed5b1061d9e2ef8c900"
+    },
+    {
+      "failing": [
+        "test_portfolio.AlertTest.test_a_pause_silences_routine_but_not_damage",
+        "test_portfolio.AlertTest.test_an_alert_is_new_once_and_a_new_episode_is_new_again",
+        "test_portfolio.AlertTest.test_change_is_unknown_when_either_side_is",
+        "test_portfolio.AlertTest.test_each_condition_alone",
+        "test_portfolio.AlertTest.test_edges_that_do_not_alert",
+        "test_portfolio.AlertTest.test_most_urgent_first",
+        "test_portfolio.AlertTest.test_nothing_to_say_about_a_healthy_project",
+        "test_portfolio.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+        "test_portfolio.FocusTest.test_no_score_or_rule_revives_a_stopped_project",
+        "test_portfolio.FocusTest.test_one_main_project_one_in_validation_and_the_rest_waits",
+        "test_portfolio.RefusalTest.test_projects",
+        "test_portfolio.RefusalTest.test_rows_and_figures_that_would_hide_a_problem",
+        "test_portfolio.RefusalTest.test_the_portfolio_itself",
+        "test_portfolio.RefusalTest.test_work"
+      ],
+      "faults": [
+        {
+          "new": "    elif entry[\"exit_met\"] is not None:",
+          "old": "    elif entry[\"exit_met\"] is None:"
+        },
+        {
+          "new": "    require(kpi[\"sample\"] is not None or (type(kpi[\"sample\"]) is int and kpi[\"sample\"] >= 0), \"kpi_sample\")",
+          "old": "    require(kpi[\"sample\"] is None or (type(kpi[\"sample\"]) is int and kpi[\"sample\"] >= 0), \"kpi_sample\")"
+        },
+        {
+          "new": "    active = card[\"status\"] != \"active\"",
+          "old": "    active = card[\"status\"] == \"active\""
+        },
+        {
+          "new": "    require(low is None or high is not None or low <= high, \"kpi_limits\")",
+          "old": "    require(low is None or high is None or low <= high, \"kpi_limits\")"
+        }
+      ],
+      "id": "several-portfolio",
+      "path": "orchestrator/portfolio.py",
+      "view_sha256": "a950e1ef184b4948615ea1975b955c09b13a2907455ad3b5f95f41b46a75871a"
+    },
+    {
+      "failing": [
+        "test_ml_forecast.Cli.test_cli"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    require(type(model) is dict and set(model) == _MODEL and model[\"schema\"] == 1, \"model_keys\")\n    require(type(model[\"family\"]) is str and model[\"family\"] in _PARAMETERS, \"model_family\")\n    features, parameters = model[\"features\"], model[\"parameters\"]\n    require(type(parameters) is dict and set(parameters) == _PARAMETERS[model[\"family\"]], \"model_parameters\")\n    require(all(type(model[k]) is int and model[k] > 0 for k in (\"horizon\", \"season\"))\n            and model[\"horizon\"] <= model[\"season\"], \"model_horizon\")\n    require(type(features) is list and all(type(f) is str for f in features), \"model_features\")\n    for feature in features:\n        lag = ml_contract.lag_of(feature)\n        require(feature in ml_contract.CALENDAR or (lag is not None and lag >= model[\"horizon\"]), \"model_features\")\n    for name, value in parameters.items():\n        many = name in (\"means\", \"scales\", \"weights\")\n        values = value if many else [value]\n        require(type(values) is list and all(map(is_number, values)) and (not many or len(values) == len(features)),\n                \"model_parameters\")\n        require(name != \"scales\" or all(v > 0 for v in values), \"model_parameters\")\n    width = model[\"residuals\"]\n    require(width is None or (is_number(width) and width >= 0), \"model_residuals\")\n    return model"
+        }
+      ],
+      "id": "rebuild-ml-forecast",
+      "path": "orchestrator/ml_forecast.py",
+      "view_sha256": "6e096ac75390ce44e4e8fd5d42100dc3abbbe0ef41283e11bcc146651f2aa19a"
+    },
+    {
+      "failing": [
+        "test_knowledge.KnowledgeTests.test_a_passage_carries_its_heading_and_a_title_alone_is_not_one",
+        "test_knowledge.KnowledgeTests.test_an_unknown_subject_weighs_against_answering",
+        "test_knowledge.KnowledgeTests.test_command_line_exit_codes",
+        "test_knowledge.KnowledgeTests.test_invalid_arguments_are_refused",
+        "test_knowledge.KnowledgeTests.test_it_abstains_instead_of_guessing",
+        "test_knowledge.KnowledgeTests.test_questions_are_answered_with_a_citable_passage",
+        "test_knowledge.KnowledgeTests.test_superseded_documents_are_never_offered"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    if not isinstance(question, str) or not isinstance(documents, dict) or limit < 1:\n        raise ValueError(\"question, documents or limit\")\n    asked = set(words(question))\n    found = list(passages(documents))\n    # The title of the document says what the passage is about, but it is not part of the quote.\n    counts = [Counter(words(p[\"text\"] + \" \" + p.pop(\"title\"))) for p in found]\n    if not asked or not found:\n        return []\n    average = sum(sum(c.values()) for c in counts) / len(found) or 1\n    rarity = {w: math.log(1 + (len(found) - n + 0.5) / (n + 0.5))\n              for w in asked for n in [sum(w in c for c in counts)]}\n    known = {w for count in counts for w in count}\n    total, scored = sum(r * (1 if w in known else UNKNOWN_WEIGHT) for w, r in rarity.items()), []\n    for passage, count in zip(found, counts):\n        present = asked & set(count)\n        if not present or sum(rarity[w] for w in present) / total < MIN_COVERAGE:\n            continue\n        norm = 1.2 * (0.25 + 0.75 * sum(count.values()) / average)\n        score = sum(rarity[w] * count[w] * 2.2 / (count[w] + norm) for w in present)\n        scored.append(dict(passage, score=round(score, 3)))\n    return sorted(scored, key=lambda p: (-p[\"score\"], p[\"source\"], p[\"passage\"]))[:limit]"
+        }
+      ],
+      "id": "rebuild-knowledge",
+      "path": "orchestrator/knowledge.py",
+      "view_sha256": "2d5c736e8c1a9462611735072edf15db8330b48fa5608e910a6a68370393a8e9"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-3",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual"
+  },
+  "output_files": [
+    "orchestrator/search_console.py",
+    "orchestrator/decision.py",
+    "orchestrator/portfolio.py",
+    "orchestrator/ml_forecast.py",
+    "orchestrator/knowledge.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/search_console.py",
+      "orchestrator/decision.py",
+      "orchestrator/portfolio.py",
+      "orchestrator/ml_forecast.py",
+      "orchestrator/knowledge.py",
+      "tests/orchestrator/test_knowledge.py",
+      "tests/orchestrator/test_ml_forecast.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-6730e1d296f4",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/search_console.py, orchestrator/decision.py, orchestrator/portfolio.py, orchestrator/ml_forecast.py, orchestrator/knowledge.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Correct independent faults in existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-6730e1d296f4",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-6730e1d296f4",
+  "update_files": {
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/knowledge.py": "b95b58bc3f2d0cd29fd736856061968f310d6529b8e2bf976210ccaf0a3dd7d6",
+    "orchestrator/ml_forecast.py": "444696daf78445c9884c30d0f4ff4e09c18f269c8ddaa994df13c57d92bba0f1",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e",
+    "orchestrator/search_console.py": "5f5c76f72122b136250f877d7cb1587088052f1de8590833bce498076ad761f0"
+  }
+}

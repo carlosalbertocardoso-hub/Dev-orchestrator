@@ -994,5 +994,831 @@
       "status": "passed",
       "total_tests": null
     }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "a2e13b31f9b928458554b5224be18a6a3df67ff12f47831494424e3fbd4356e9",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51749009106,
+    "state": "failed",
+    "task_id": "m-00ca89fa3312",
+    "usage": {
+      "cache_read_tokens": 7175,
+      "cache_write_tokens": 35834,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.24966349999999998,
+      "duration_ms": 63637,
+      "input_tokens": 4,
+      "num_turns": 9,
+      "output_tokens": 9563,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "comment_id": null,
+    "digest": "df05591bd9f877c5f2571be78e7311503ec7ed26bf687b7e6cbaf754a5e8ae3d",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51712033582,
+    "state": "verified",
+    "task_id": "m-525a3135651d",
+    "usage": {
+      "cache_read_tokens": 9640,
+      "cache_write_tokens": 3301,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.067998,
+      "duration_ms": 24256,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4639,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 132,
+      "files": [
+        "orchestrator/opportunity.py",
+        "tests/orchestrator/test_opportunity.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "comment_id": null,
+    "digest": "d37ff02a82da1a0c6e6c39d58a62f07c56a8cf1d97db03c6fbee4a06092d2d76",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51712315335,
+    "state": "failed",
+    "task_id": "m-5d01c6497cfe",
+    "usage": {
+      "cache_read_tokens": 9561,
+      "cache_write_tokens": 3219,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0260041,
+      "duration_ms": 4445,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 523,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "6ad55a0afeb771e06b8403df5944022af915af3bfa5a28e7997186b0627aab41",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51749456258,
+    "state": "failed",
+    "task_id": "m-6730e1d296f4",
+    "usage": {
+      "cache_read_tokens": 10737,
+      "cache_write_tokens": 30421,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.1944737,
+      "duration_ms": 39213,
+      "input_tokens": 4,
+      "num_turns": 9,
+      "output_tokens": 6232,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "ef112ededec0b3364feb4094d7abf1548e9238a7",
+    "comment_id": null,
+    "digest": "9f53ac5adbf04765b1107b83242ab21a4a02e5117e8bdce2aa998e3c03493686",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51712521312,
+    "state": "failed",
+    "task_id": "m-735dd74c023b",
+    "usage": {
+      "cache_read_tokens": 9522,
+      "cache_write_tokens": 3265,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0248262,
+      "duration_ms": 2968,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 361,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "8170726a845eb0adc014168a9346a28a3d29a7e8a01d25b2ddf7cee30214f6a8",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51779077201,
+    "state": "failed",
+    "task_id": "m-8db7fe9926d2",
+    "usage": {
+      "cache_read_tokens": 7679,
+      "cache_write_tokens": 47803,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.4560419,
+      "duration_ms": 141643,
+      "input_tokens": 4,
+      "num_turns": 17,
+      "output_tokens": 25305,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "comment_id": null,
+    "digest": "9fbd3b43c2a2fb22b069308a13f1ae32bce622a7264ee6501fbefe200b02d421",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51712715767,
+    "state": "verified",
+    "task_id": "m-c065bf5fd792",
+    "usage": {
+      "cache_read_tokens": 9623,
+      "cache_write_tokens": 3369,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.07158429999999999,
+      "duration_ms": 27469,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4863,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 132,
+      "files": [
+        "orchestrator/sitemap_check.py",
+        "tests/orchestrator/test_sitemap_check.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "cba37adada80d88f1341c857d9144fb80f1c688ef5fbf5b0aedb7b00ad1d8995",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51749836498,
+    "state": "failed",
+    "task_id": "m-c1e0f6480a05",
+    "usage": {
+      "cache_read_tokens": 10250,
+      "cache_write_tokens": 33197,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.213565,
+      "duration_ms": 43009,
+      "input_tokens": 4,
+      "num_turns": 9,
+      "output_tokens": 7114,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "7277b0eac69ea02a57af80c91fdfd8bb6b3a307c7c0b91cda7faf8479694f7e0",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51779653958,
+    "state": "failed",
+    "task_id": "m-c367c051760a",
+    "usage": {
+      "cache_read_tokens": 10430,
+      "cache_write_tokens": 48305,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.424613,
+      "duration_ms": 124451,
+      "input_tokens": 4,
+      "num_turns": 18,
+      "output_tokens": 22080,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "1fcd3f39261857d64383f0f10ba9538973b8dcc48e5cfe4a34e909623cbf0221",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51780141556,
+    "state": "failed",
+    "task_id": "m-c47520649a7e",
+    "usage": {
+      "cache_read_tokens": 10513,
+      "cache_write_tokens": 49686,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.5089213,
+      "duration_ms": 164918,
+      "input_tokens": 4,
+      "num_turns": 18,
+      "output_tokens": 29930,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "be2218e1b1a0ce21ace195d6b977c95e9c38ae7b84efbd09c6b63e880c615958",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51750213566,
+    "state": "failed",
+    "task_id": "m-cfd30102af56",
+    "usage": {
+      "cache_read_tokens": 10145,
+      "cache_write_tokens": 31787,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.2004965,
+      "duration_ms": 42420,
+      "input_tokens": 4,
+      "num_turns": 8,
+      "output_tokens": 6399,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "comment_id": null,
+    "digest": "4d39ed12846c2306994bc5202c50a4970a79f751c50eaff2ba031d35c940339b",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51780710930,
+    "state": "failed",
+    "task_id": "m-efa7d1c61509",
+    "usage": {
+      "cache_read_tokens": 10752,
+      "cache_write_tokens": 45066,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.45626920000000004,
+      "duration_ms": 150236,
+      "input_tokens": 4,
+      "num_turns": 17,
+      "output_tokens": 26508,
+      "quota_status": [
+        "allowed_warning"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": "drill",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "comment_id": null,
+    "digest": "70a5050bcec25415d57854aef459121d01dd204612dab603ed5858c45de8d9e3",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/139",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51869124565,
+    "state": "verified",
+    "task_id": "v-business-path-1",
+    "usage": {
+      "cache_read_tokens": 5649,
+      "cache_write_tokens": 8843,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0761789,
+      "duration_ms": 18378,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3364,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 578,
+      "files": [
+        "orchestrator/business_path.py",
+        "tests/orchestrator/test_business_path.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "comment_id": null,
+    "digest": "aa5440c12a7c21f7eba0a3f5645317ceb36c0ff1ccdfe4ecdf0fc82784931a6e",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51907443435,
+    "state": "failed",
+    "task_id": "v-claims-1-r1",
+    "usage": {
+      "cache_read_tokens": 5838,
+      "cache_write_tokens": 8233,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0857358,
+      "duration_ms": 25383,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4501,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "comment_id": null,
+    "digest": "2ee64375f402bb1e7cc04f59a2050882530578faceedb26554232b9f76b473da",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51869366822,
+    "state": "failed",
+    "task_id": "v-claims-1",
+    "usage": {
+      "cache_read_tokens": 9456,
+      "cache_write_tokens": 4374,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0736696,
+      "duration_ms": 27141,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4853,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "comment_id": null,
+    "digest": "1e97deeee985e98cb90fdd843028cefd41af50de827dab8cc06d88b1d2a53197",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/149",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51960178791,
+    "state": "verified",
+    "task_id": "v-experiment-pace-1",
+    "usage": {
+      "cache_read_tokens": 5784,
+      "cache_write_tokens": 8944,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.08438639999999999,
+      "duration_ms": 22585,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4104,
+      "quota_status": [
+        "allowed_warning"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 578,
+      "files": [
+        "orchestrator/experiment_pace.py",
+        "tests/orchestrator/test_experiment_pace.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "fb18296fa6dc39c6758b524d02c96879dd57e693",
+    "comment_id": null,
+    "digest": "31e281febaf94cb3806305f4518e68bc404bf5ebf836df8fa4a6069bebf38fb5",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": "https://github.com/carlosalbertocardoso-hub/Dev-orchestrator/pull/150",
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51960518712,
+    "state": "verified",
+    "task_id": "v-queue-times-1",
+    "usage": {
+      "cache_read_tokens": 9414,
+      "cache_write_tokens": 3082,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0620034,
+      "duration_ms": 22868,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4181,
+      "quota_status": [
+        "allowed_warning"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 578,
+      "files": [
+        "orchestrator/queue_times.py",
+        "tests/orchestrator/test_queue_times.py"
+      ],
+      "status": "passed",
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "314b1fc1c47fa252b45420538bcecdc9b4055914",
+    "comment_id": null,
+    "digest": "6681e871146a87bc753bc8e203584df71569ac6c2a276130378942f951323557",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": null,
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 52189704014,
+    "state": "failed",
+    "task_id": "w-claims-2",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0,
+      "duration_ms": 247,
+      "input_tokens": 0,
+      "num_turns": 1,
+      "output_tokens": 0,
+      "quota_status": [
+        "rejected"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "796194265d4f6700999f014650c39b34768b7430",
+    "comment_id": null,
+    "digest": "488dd725c78183dbfbef653035d270962913fcc101051029cd7a16196a047505",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 52792753249,
+    "state": "failed",
+    "task_id": "w-claims-3",
+    "usage": {
+      "cache_read_tokens": 5986,
+      "cache_write_tokens": 7236,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.0849726,
+      "duration_ms": 26875,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 4802,
+      "quota_status": [
+        "allowed"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "314b1fc1c47fa252b45420538bcecdc9b4055914",
+    "comment_id": null,
+    "digest": "c98dd8932437e11a7c8c2f723b6693d6372d3f054121a49be50e20d26c6f59a6",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": null,
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 52216158024,
+    "state": "failed",
+    "task_id": "w-minutes-forecast-1",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0,
+      "duration_ms": 328,
+      "input_tokens": 0,
+      "num_turns": 1,
+      "output_tokens": 0,
+      "quota_status": [
+        "rejected"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "55c5a31219537af66db160c03989df19bfc20178",
+    "comment_id": null,
+    "digest": "84a6519468a802a5dcb0f485a18b61126f1be2a9dae5afe457d61637c49de25a",
+    "effort_effective": null,
+    "effort_requested": "high",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-opus-5-6",
+    "models_served": null,
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 52040986163,
+    "state": "failed",
+    "task_id": "x-fault-1-r1",
+    "usage": {
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0,
+      "duration_ms": 328,
+      "input_tokens": 0,
+      "num_turns": 1,
+      "output_tokens": 0,
+      "quota_status": [
+        "rejected"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": null,
+      "files": null,
+      "status": null,
+      "total_tests": null
+    }
+  },
+  {
+    "base_sha": "55c5a31219537af66db160c03989df19bfc20178",
+    "comment_id": null,
+    "digest": "d302e025ad712a7eb951adb24d6d66214fb38211e878840227de787ba9ec1959",
+    "effort_effective": null,
+    "effort_requested": "medium",
+    "executor": "carlosalbertocardoso-hub/dvs-executor",
+    "model_requested": "claude-sonnet-5-6",
+    "models_served": [
+      "claude-sonnet-5-6"
+    ],
+    "pr": null,
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "run_id": 51993539038,
+    "state": "failed",
+    "task_id": "x-fault-1",
+    "usage": {
+      "cache_read_tokens": 5625,
+      "cache_write_tokens": 12112,
+      "cost_usd_charged": null,
+      "cost_usd_estimate": 0.08828449999999999,
+      "duration_ms": 18570,
+      "input_tokens": 4,
+      "num_turns": 3,
+      "output_tokens": 3310,
+      "quota_status": [
+        "allowed_warning"
+      ],
+      "using_overage": false
+    },
+    "verification": {
+      "baseline_tests": 597,
+      "files": [
+        "orchestrator/fault_probe.py",
+        "tests/orchestrator/test_fault_probe.py"
+      ],
+      "status": "failed",
+      "total_tests": null
+    }
   }
 ]

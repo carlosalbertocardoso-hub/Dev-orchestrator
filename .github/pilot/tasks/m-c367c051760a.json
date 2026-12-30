@@ -1,0 +1,237 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5",
+    "orchestrator/experience.py": "e686c8fb5ca73736e25a2b1e123448a5e46bdcf1c1726bce7d858138a3dc7fbe",
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f",
+    "orchestrator/ml_contract.py": "ec4c4291a8f1b4b0f76ecb6e3320d299ab5fadd84ed0d8b32138317774c5fbc6",
+    "orchestrator/ml_forecast.py": "444696daf78445c9884c30d0f4ff4e09c18f269c8ddaa994df13c57d92bba0f1",
+    "orchestrator/ml_registry.py": "e363d09fc6f6b25ff8987ad8e5097905097d185e3c83b0f95d16580383b359dc",
+    "orchestrator/redaction.py": "09ba4f36f75ee0630bfc6f432d4f387e3ef734d247b152d64a07e9d5c787e5af",
+    "tests/orchestrator/test_decision.py": "f9dfad617811fedfc34217254a3fa629f703b0090579654b5fbafe001a0b2cf9",
+    "tests/orchestrator/test_experience.py": "69b47d596d8f176032b5e0b828914211b9c1ed85820374d639a507467a3ca050",
+    "tests/orchestrator/test_experiment.py": "b64e14cc02104a14bd7c0944e68c4bd57682f4b4fc125e653d1c2de65d52e5e4",
+    "tests/orchestrator/test_funnel.py": "0de30499c53a8c62755834abbad0a818e06de713b459c62a27c9da3bf6c638cb",
+    "tests/orchestrator/test_ml_monitor.py": "4b68a1b18b7195a8c561c79b376c270f9cccbae55f166300d4407aaefc6b55fd",
+    "tests/orchestrator/test_ml_registry.py": "e8aa47160c2d58bd412fe25a8c393420029c455c324cba835433d1ace87b34f3",
+    "tests/orchestrator/test_opportunity.py": "084b163310ff62fad9339402b9f54ef203ee30e22bf1042a4799dd2238f71c83",
+    "tests/orchestrator/test_project_card.py": "8427c3a61a11ff8c62fcd678abac6faf9bb9a43e5bb6f6e8010dfac18627b839"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_experience.MainTest.test_accepted_file",
+        "test_experience.MainTest.test_refused_files",
+        "test_experience.MainTest.test_unreadable_file",
+        "test_experience.SummarizeTest.test_empty_list",
+        "test_experience.SummarizeTest.test_rejected_inputs",
+        "test_experience.SummarizeTest.test_secret_in_task_or_lesson",
+        "test_experience.SummarizeTest.test_summary",
+        "test_experience.SummarizeTest.test_unknown_is_not_zero"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _total(records, key):\n    \"\"\"Sum ``key``, or None if there are no records or any value is unknown.\"\"\"\n    raise NotImplementedError\n\n\ndef summarize(records):\n    \"\"\"Summarize a list of work experience records.\n\n    Raises ValueError for invalid input, a repeated (task, sha) pair, or a\n    task or lesson that holds a secret.\n    \"\"\"\n    raise NotImplementedError\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    if not isinstance(record, dict) or set(record) != KEYS:\n        raise ValueError(\"each record must be a dict with exactly the keys\")\n    task = record[\"task\"]\n    if not isinstance(task, str) or not task.strip():\n        raise ValueError(\"task must be a non-blank string\")\n    sha = record[\"sha\"]\n    if not isinstance(sha, str) or not _SHA.fullmatch(sha):\n        raise ValueError(\"sha must be 40 lowercase hex characters\")\n    outcome = record[\"outcome\"]\n    if not isinstance(outcome, str) or outcome not in OUTCOMES:\n        raise ValueError(\"outcome is not recognized\")\n    for key in (\"turns\", \"cost_cents\"):\n        value = record[key]\n        if value is None:\n            continue\n        if isinstance(value, bool) or not isinstance(value, int) or value < 0:\n            raise ValueError(\"amounts must be a non-negative int or None\")\n    lesson = record[\"lesson\"]\n    if not isinstance(lesson, str):\n        raise ValueError(\"lesson must be a string\")\n    if has_secret(task) or has_secret(lesson):\n        raise ValueError(\"record looks like it holds a secret\")\n\n\ndef _total(records, key):\n    \"\"\"Sum ``key``, or None if there are no records or any value is unknown.\"\"\"\n    values = [record[key] for record in records]\n    if not values or any(value is None for value in values):\n        return None\n    return sum(values)\n\n\ndef summarize(records):\n    \"\"\"Summarize a list of work experience records.\n\n    Raises ValueError for invalid input, a repeated (task, sha) pair, or a\n    task or lesson that holds a secret.\n    \"\"\"\n    if not isinstance(records, list):\n        raise ValueError(\"records must be a list\")\n    seen = set()\n    for record in records:\n        _check(record)\n        pair = (record[\"task\"], record[\"sha\"])\n        if pair in seen:\n            raise ValueError(\"repeated task and sha\")\n        seen.add(pair)\n\n    counts = {name: 0 for name in OUTCOMES}\n    for record in records:\n        counts[record[\"outcome\"]] += 1\n    decided = counts[\"passed\"] + counts[\"failed\"]\n\n    return {\n        \"total\": len(records),\n        \"passed\": counts[\"passed\"],\n        \"failed\": counts[\"failed\"],\n        \"unknown\": counts[\"unknown\"],\n        \"pass_rate\": round(counts[\"passed\"] / decided, 4) if decided else None,\n        \"turns_total\": _total(records, \"turns\"),\n        \"cost_cents_total\": _total(records, \"cost_cents\"),\n        \"lessons\": sorted(\n            {record[\"lesson\"].strip() for record in records} - {\"\"}\n        ),\n    }\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    result = dict(pairs)\n    if len(result) != len(pairs):\n        raise ValueError(\"repeated key\")\n    return result\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    try:\n        if len(args) != 1:\n            raise ValueError(\"expected one file\")\n        with open(args[0], encoding=\"utf-8\") as handle:\n            records = json.load(handle, object_pairs_hook=_unique_object)\n        output = json.dumps(summarize(records), sort_keys=True)\n    except (OSError, ValueError, RecursionError):\n        print(\"experience refused\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-experience",
+      "path": "orchestrator/experience.py",
+      "view_sha256": "502c501976c6d98beeeab6326ad583b5f28550d8ea00d405494eed530303ca20"
+    },
+    {
+      "failing": [
+        "test_experiment.CommandTest.test_plan_then_result",
+        "test_experiment.CommandTest.test_refused_without_repeating_the_input",
+        "test_experiment.RefusalTest.test_plans",
+        "test_experiment.RefusalTest.test_results",
+        "test_experiment.RefusalTest.test_what_a_plan_may_say_at_its_edges",
+        "test_experiment.VerdictTest.test_a_confirmed_zero_and_an_unknown_are_different",
+        "test_experiment.VerdictTest.test_budget_is_reported_apart_and_unknown_stays_unknown",
+        "test_experiment.VerdictTest.test_interval_against_published_values",
+        "test_experiment.VerdictTest.test_the_limits_belong_to_the_better_side",
+        "test_experiment.VerdictTest.test_the_rule_cannot_change_after_the_result",
+        "test_experiment.VerdictTest.test_too_few_or_too_early_gives_no_conclusion"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _count(value, code):\n    raise NotImplementedError\n\n\ndef check_plan(plan):\n    \"\"\"Raise ValueError unless the plan leaves nothing to decide after seeing the result.\"\"\"\n    raise NotImplementedError\n\n\ndef fingerprint(plan):\n    raise NotImplementedError\n\n\ndef interval(successes, sample):\n    \"\"\"95 % Wilson interval of the rate: how little a small sample says.\"\"\"\n    raise NotImplementedError\n\n\ndef evaluate(plan, result):\n    \"\"\"Apply the rule of the plan to its result. Same input, same answer.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    require(value is None or (is_number(value) and value >= 0), code)\n\n\ndef _count(value, code):\n    require(value is None or (type(value) is int and value >= 0), code)\n\n\ndef check_plan(plan):\n    \"\"\"Raise ValueError unless the plan leaves nothing to decide after seeing the result.\"\"\"\n    require(type(plan) is dict and set(plan) == _PLAN, \"plan_keys\")\n    require(is_slug(plan[\"id\"]) and is_slug(plan[\"project\"]), \"plan_alias\")\n    require(plan[\"kind\"] in KINDS, \"plan_kind\")\n    for name in _TEXTS:\n        require(is_text(plan[name]), f\"plan_{name}\")\n        require(not has_secret(plan[name]) and not has_personal_data(plan[name]), f\"plan_{name}_private\")\n    require(plan[\"method\"] in METHODS, \"plan_method\")\n    require(plan[\"measures\"] in MEASURES, \"plan_measures\")\n    for name in (\"price_eur\", \"max_cost_eur\"):\n        require(plan[name] is not None, f\"plan_{name}\")\n        _amount(plan[name], f\"plan_{name}\")\n    registered, start, end = (parse_date(plan[k], f\"plan_{k}\") for k in (\"registered_at\", \"start\", \"end\"))\n    require(registered <= start <= end, \"plan_dates\")\n    require(type(plan[\"min_sample\"]) is int and plan[\"min_sample\"] > 0, \"plan_min_sample\")\n    low, high = plan[\"stop_below\"], plan[\"continue_from\"]\n    require(is_number(low) and is_number(high) and 0 <= low <= high <= 1 and high > 0, \"plan_thresholds\")\n    return plan\n\n\ndef fingerprint(plan):\n    check_plan(plan)\n    return sha256(json.dumps(plan, sort_keys=True, separators=(\",\", \":\")).encode()).hexdigest()\n\n\ndef interval(successes, sample):\n    \"\"\"95 % Wilson interval of the rate: how little a small sample says.\"\"\"\n    z = 1.96\n    rate, spread = successes / sample, z * z / sample\n    middle = (rate + spread / 2) / (1 + spread)\n    half = z * math.sqrt(rate * (1 - rate) / sample + spread / (4 * sample)) / (1 + spread)\n    return [round(max(0.0, middle - half), 4), round(min(1.0, middle + half), 4)]\n\n\ndef evaluate(plan, result):\n    \"\"\"Apply the rule of the plan to its result. Same input, same answer.\"\"\"\n    expected = fingerprint(plan)\n    require(type(result) is dict and set(result) == _RESULT, \"result_keys\")\n    require(result[\"plan\"] == expected, \"result_of_another_plan\")\n    read_at = parse_date(result[\"read_at\"], \"result_read_at\")\n    sample, successes, cost = result[\"sample\"], result[\"successes\"], result[\"cost_eur\"]\n    _count(sample, \"result_sample\")\n    _count(successes, \"result_successes\")\n    _amount(cost, \"result_cost_eur\")\n    require(sample is None or successes is None or successes <= sample, \"result_more_successes_than_sample\")\n\n    known = sample is not None and successes is not None\n    reasons = []\n    if read_at <= parse_date(plan[\"end\"]):\n        reasons.append(\"not_finished\")  # stopping at a good moment would bias the result\n    if not known:\n        reasons.append(\"result_unknown\")\n    elif sample < plan[\"min_sample\"]:\n        reasons.append(\"sample_too_small\")\n    rate = successes / sample if known and sample else None\n    if reasons:\n        verdict = \"insufficient\"\n    elif rate >= plan[\"continue_from\"]:\n        verdict, reasons = \"continue\", [\"reached_continue\"]\n    elif rate < plan[\"stop_below\"]:\n        verdict, reasons = \"stop\", [\"below_stop\"]\n    else:\n        verdict, reasons = \"change\", [\"between_thresholds\"]\n    return {\"id\": plan[\"id\"], \"project\": plan[\"project\"], \"kind\": plan[\"kind\"], \"plan\": expected,\n            \"verdict\": verdict, \"reasons\": reasons, \"measures\": plan[\"measures\"],\n            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is None else round(rate, 4),\n            \"interval_95\": interval(successes, sample) if rate is not None else None,\n            \"over_budget\": None if cost is None else cost > plan[\"max_cost_eur\"]}\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(prog=\"python3 -m orchestrator.experiment\", description=__doc__,\n                                     formatter_class=argparse.RawDescriptionHelpFormatter)\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    commands.add_parser(\"plan\", help=\"check a plan and print its fingerprint\").add_argument(\"plan\")\n    judge = commands.add_parser(\"result\", help=\"apply the rule of the plan\")\n    judge.add_argument(\"plan\")\n    judge.add_argument(\"result\")\n    args = parser.parse_args(argv)\n    try:\n        plan = read_json(Path(args.plan).read_text(encoding=\"utf-8\"))\n        if args.command == \"plan\":\n            output = {\"id\": check_plan(plan)[\"id\"], \"plan\": fingerprint(plan)}\n        else:\n            output = evaluate(plan, read_json(Path(args.result).read_text(encoding=\"utf-8\")))\n    except (OSError, ValueError, TypeError) as error:\n        # Our own codes carry no data; any other message could.\n        reason = str(error) if type(error) is ValueError else type(error).__name__\n        print(f\"experiment refused: {reason}\", file=sys.stderr)\n        return 2\n    print(json.dumps(output, sort_keys=True))\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-experiment",
+      "path": "orchestrator/experiment.py",
+      "view_sha256": "3818285bb9986bc1d9977d680ee93de6db0c7d99bd985c773c39d93f3ca44485"
+    },
+    {
+      "failing": [
+        "test_funnel.CommandLineTest.test_invalid_input_is_refused",
+        "test_funnel.CommandLineTest.test_missing_file_is_refused",
+        "test_funnel.CommandLineTest.test_prints_sorted_json",
+        "test_funnel.RatesTest.test_key_order_does_not_matter",
+        "test_funnel.RatesTest.test_rate_above_one_is_kept",
+        "test_funnel.RatesTest.test_rates_are_rounded",
+        "test_funnel.RatesTest.test_rejects_invalid_values",
+        "test_funnel.RatesTest.test_rejects_missing_or_extra_key",
+        "test_funnel.RatesTest.test_rejects_non_dict",
+        "test_funnel.RatesTest.test_unknown_is_not_zero",
+        "test_funnel.RatesTest.test_zero_earlier_count_gives_none"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    if not isinstance(counts, dict) or set(counts) != set(STAGES):\n        raise ValueError(\"counts must be a dict with exactly the funnel stages\")\n    for value in counts.values():\n        if value is None:\n            continue\n        if isinstance(value, bool) or not isinstance(value, int) or value < 0:\n            raise ValueError(\"each count must be a non-negative int or None\")\n\n    result = {}\n    for name, earlier, later in STEPS:\n        base = counts[earlier]\n        reached = counts[later]\n        if base is None or reached is None or base == 0:\n            result[name] = None\n            continue\n        try:\n            result[name] = round(reached / base, 4)\n        except OverflowError:\n            raise ValueError(\"counts are out of range\") from None\n    return result\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    result = dict(pairs)\n    if len(result) != len(pairs):\n        raise ValueError(\"repeated key\")\n    return result\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    try:\n        if len(args) != 1:\n            raise ValueError(\"expected one file\")\n        with open(args[0], encoding=\"utf-8\") as handle:\n            counts = json.load(handle, object_pairs_hook=_unique_object)\n        output = json.dumps(rates(counts), sort_keys=True)\n    except (OSError, ValueError, RecursionError):\n        print(\"funnel refused\", file=sys.stderr)\n        return 1\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-funnel",
+      "path": "orchestrator/funnel.py",
+      "view_sha256": "e5b57f1dff1dfdcb3d3a2588c70c5d71babb12e6e9fff1236b8b04ecc28509b8"
+    },
+    {
+      "failing": [
+        "test_ml_registry.Cli.test_the_whole_cycle"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef works(model):\n    \"\"\"Whether the saved model really answers, once written and read again.\"\"\"\n    raise NotImplementedError\n\n\ndef decide(report, name):\n    \"\"\"(decision, reasons) for one candidate: propose, keep the current one, reject, or unknown.\"\"\"\n    raise NotImplementedError\n\n\ndef check(registry):\n    \"\"\"Refuse a register that contradicts itself or was edited by hand.\"\"\"\n    raise NotImplementedError\n\n\ndef champion(registry):\n    raise NotImplementedError\n\n\ndef register(registry, report, models, now):\n    \"\"\"New register with every model of the report, good or bad. The first simple rule becomes the one in use.\"\"\"\n    raise NotImplementedError\n\n\ndef _note(text, code):\n    raise NotImplementedError\n\n\ndef promote(registry, number, now, approval=None):\n    \"\"\"Put a proposed candidate in use, after testing that the current one could come back.\"\"\"\n    raise NotImplementedError\n\n\ndef rollback(registry, reason, now):\n    \"\"\"Return to the model that was in use before the current one.\"\"\"\n    raise NotImplementedError\n\n\ndef summary(registry):\n    raise NotImplementedError\n\n\ndef save(path, registry):\n    \"\"\"Write the whole file or nothing.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    require(is_slug(project), \"registry_project\")\n    return {\"schema\": 1, \"project\": project, \"entries\": [], \"line\": [], \"events\": []}\n\n\ndef works(model):\n    \"\"\"Whether the saved model really answers, once written and read again.\"\"\"\n    try:\n        saved = read_json(json.dumps(model))\n        history = {week: 100 + week % 7 for week in range(600 - saved[\"horizon\"] + 1)}\n        answer = ml_forecast.predict(saved, 600, history)\n        return answer[\"value\"] is not None and answer[\"source\"] == saved[\"name\"]\n    except (ValueError, KeyError, TypeError, OverflowError):\n        return False\n\n\ndef decide(report, name):\n    \"\"\"(decision, reasons) for one candidate: propose, keep the current one, reject, or unknown.\"\"\"\n    promotion, metric = report[\"experiment\"][\"promotion\"], report[\"experiment\"][\"metrics\"][\"primary\"]\n    result, reference = report[\"results\"][name], report[\"results\"][report[\"reference\"]]\n    require(result[\"role\"] == \"candidate\", \"not_a_candidate\")\n    gain, interval = result[\"gain\"], result[\"gain_90\"]\n    worse = []\n    if result[\"test\"][metric] > reference[\"test\"][metric]:\n        worse.append(\"worse_than_the_model_in_use\")\n    if result[\"test\"][metric] > report[\"results\"][report[\"baseline\"]][\"test\"][metric]:\n        worse.append(\"worse_than_the_simple_rule\")\n    limit = 1 + promotion[\"max_segment_regression\"]\n    if any(ours[metric] > limit * theirs[metric] for ours, theirs in zip(result[\"segments\"], reference[\"segments\"])):\n        worse.append(\"worse_in_a_segment\")\n    if report[\"test_observations\"] < promotion[\"min_test_observations\"]:\n        return \"unknown\", [\"too_few_observations\", *worse]\n    if worse:\n        return \"reject\", worse\n    if gain is None or interval is None:\n        return \"unknown\", [\"gain_cannot_be_measured\"]\n    small = [reason for reason, true in ((\"gain_too_small\", gain < promotion[\"min_relative_gain\"]),\n                                         (\"gain_may_be_noise\", interval[0] <= 0)) if true]\n    return (\"keep\", small) if small else (\"propose\", [])\n\n\ndef check(registry):\n    \"\"\"Refuse a register that contradicts itself or was edited by hand.\"\"\"\n    require(type(registry) is dict and set(registry) == _REGISTRY and registry[\"schema\"] == 1, \"registry_keys\")\n    require(is_slug(registry[\"project\"]), \"registry_project\")\n    entries, line = registry[\"entries\"], registry[\"line\"]\n    require(type(entries) is list and type(line) is list and type(registry[\"events\"]) is list, \"registry_lists\")\n    for number, entry in enumerate(entries, 1):\n        require(type(entry) is dict and set(entry) == _ENTRY and entry[\"number\"] == number, \"registry_entry\")\n        require(entry[\"status\"] in STATUSES, \"registry_status\")\n        ml_forecast.check_model(entry[\"model\"])\n        require(ml_contract.digest(entry[\"model\"]) == entry[\"model_sha256\"], \"registry_model_changed\")\n    require(all(type(n) is int and 0 < n <= len(entries) for n in line) and len(set(line)) == len(line),\n            \"registry_line\")\n    require(bool(entries) == bool(line), \"registry_without_model_in_use\")\n    in_use = [e[\"number\"] for e in entries if e[\"status\"] == \"champion\"]\n    require(in_use == line[-1:], \"registry_champion\")\n    return registry\n\n\ndef champion(registry):\n    return registry[\"entries\"][registry[\"line\"][-1] - 1] if registry[\"line\"] else None\n\n\ndef register(registry, report, models, now):\n    \"\"\"New register with every model of the report, good or bad. The first simple rule becomes the one in use.\"\"\"\n    check(registry)\n    parse_moment(now, \"moment\")\n    experiment, current = report[\"experiment\"], champion(registry)\n    require(experiment[\"project\"] == registry[\"project\"], \"other_project\")\n    require(ml_contract.digest(experiment) == report[\"experiment_sha256\"], \"report_changed\")\n    require(set(models) == set(report[\"results\"]) and all(\n        ml_contract.digest(models[n]) == r[\"model_sha256\"] for n, r in report[\"results\"].items()), \"report_changed\")\n    if current is None:\n        require(report[\"reference\"] == report[\"baseline\"], \"not_compared_with_the_model_in_use\")\n    else:\n        require(report[\"reference\"] == \"champion\"\n                and report[\"results\"][\"champion\"][\"model_sha256\"] == current[\"model_sha256\"],\n                \"not_compared_with_the_model_in_use\")\n    result = copy.deepcopy(registry)\n    # Looking many times at the same test ends up choosing by luck, so every look is counted.\n    test_key = ml_contract.digest([report[\"dataset\"][\"sha256\"], experiment[\"split\"]])\n    looks = {(e[\"experiment_sha256\"], e[\"reference_sha256\"]) for e in registry[\"entries\"] if e[\"test_key\"] == test_key}\n    reference = report[\"results\"][report[\"reference\"]][\"model_sha256\"]\n    require((report[\"experiment_sha256\"], reference) not in looks, \"already_registered\")\n    for name, outcome in report[\"results\"].items():\n        first_rule = current is None and name == report[\"baseline\"]\n        if outcome[\"role\"] != \"candidate\" and not first_rule:\n            continue\n        if first_rule:\n            require(works(models[name]), \"simple_rule_does_not_work\")\n            decision, reasons, status = \"start\", [\"first_simple_rule\"], \"champion\"\n        else:\n            decision, reasons = decide(report, name)\n            if not works(models[name]):\n                decision, reasons = \"reject\", [*reasons, \"does_not_answer\"]\n            status = \"candidate\" if decision == \"propose\" else \"rejected\"\n        number = len(result[\"entries\"]) + 1\n        result[\"entries\"].append({\n            \"number\": number, \"model\": models[name], \"model_sha256\": outcome[\"model_sha256\"], \"status\": status,\n            \"decision\": decision, \"reasons\": reasons, \"experiment_id\": experiment[\"experiment_id\"],\n            \"experiment_sha256\": report[\"experiment_sha256\"], \"dataset\": report[\"dataset\"],\n            \"code_sha256\": report[\"code_sha256\"], \"result\": outcome,\n            \"test_observations\": report[\"test_observations\"], \"reference_sha256\": reference,\n            \"earlier_uses_of_this_test\": len(looks), \"test_key\": test_key, \"registered_at\": now})\n        if first_rule:\n            result[\"line\"].append(number)\n            result[\"events\"].append({\"at\": now, \"event\": \"start\", \"from\": None, \"to\": number, \"note\": None})\n    return check(result)\n\n\ndef _note(text, code):\n    require(is_text(text) and len(text) <= 300 and not has_secret(text) and not has_personal_data(text), code)\n    return text\n\n\ndef promote(registry, number, now, approval=None):\n    \"\"\"Put a proposed candidate in use, after testing that the current one could come back.\"\"\"\n    check(registry)\n    parse_moment(now, \"moment\")\n    require(type(number) is int and 0 < number <= len(registry[\"entries\"]), \"no_such_model\")\n    result = copy.deepcopy(registry)\n    entry, current = result[\"entries\"][number - 1], champion(result)\n    require(entry[\"status\"] == \"candidate\", \"not_a_proposed_candidate\")\n    require(entry[\"reference_sha256\"] == current[\"model_sha256\"], \"the_model_in_use_has_changed\")\n    if approval is not None:\n        _note(approval, \"approval\")\n    require(entry[\"dataset\"][\"origin\"] == \"generated\" or approval is not None, \"needs_the_owner\")\n    require(works(entry[\"model\"]), \"candidate_does_not_answer\")\n    require(works(current[\"model\"]), \"no_way_back\")\n    entry[\"status\"], current[\"status\"] = \"champion\", \"retired\"\n    result[\"line\"].append(number)\n    result[\"events\"].append({\"at\": now, \"event\": \"promote\", \"from\": current[\"number\"], \"to\": number,\n                             \"note\": approval})\n    return check(result)\n\n\ndef rollback(registry, reason, now):\n    \"\"\"Return to the model that was in use before the current one.\"\"\"\n    check(registry)\n    parse_moment(now, \"moment\")\n    _note(reason, \"reason\")\n    require(len(registry[\"line\"]) > 1, \"nothing_to_go_back_to\")\n    result = copy.deepcopy(registry)\n    left = result[\"entries\"][result[\"line\"].pop() - 1]\n    back = result[\"entries\"][result[\"line\"][-1] - 1]\n    require(works(back[\"model\"]), \"no_way_back\")\n    left[\"status\"], back[\"status\"] = \"retired\", \"champion\"\n    result[\"events\"].append({\"at\": now, \"event\": \"rollback\", \"from\": left[\"number\"], \"to\": back[\"number\"],\n                             \"note\": reason})\n    return check(result)\n\n\ndef summary(registry):\n    current = champion(registry)\n    return {\"project\": registry[\"project\"], \"in_use\": current and {\"number\": current[\"number\"],\n                                                                   \"name\": current[\"model\"][\"name\"]},\n            \"models\": [{k: e[k] for k in (\"number\", \"status\", \"decision\", \"reasons\", \"experiment_id\",\n                                          \"earlier_uses_of_this_test\")} | {\"name\": e[\"model\"][\"name\"],\n                                                                           \"test\": e[\"result\"][\"test\"],\n                                                                           \"gain\": e[\"result\"].get(\"gain\")}\n                       for e in registry[\"entries\"]],\n            \"events\": registry[\"events\"]}\n\n\ndef save(path, registry):\n    \"\"\"Write the whole file or nothing.\"\"\"\n    temporary = path.with_name(path.name + \".tmp\")\n    temporary.write_text(json.dumps(check(registry), indent=1) + \"\\n\", encoding=\"utf-8\")\n    os.replace(temporary, path)\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(prog=\"python3 -m orchestrator.ml_registry\", description=__doc__,\n                                     formatter_class=argparse.RawDescriptionHelpFormatter)\n    parser.add_argument(\"registry\", type=Path)\n    commands = parser.add_subparsers(dest=\"command\", required=True)\n    commands.add_parser(\"show\")\n    adding = commands.add_parser(\"register\")\n    for name in (\"experiment\", \"card\", \"rows\"):\n        adding.add_argument(name, type=Path)\n    moving = commands.add_parser(\"promote\")\n    moving.add_argument(\"number\", type=int)\n    moving.add_argument(\"--approval\")\n    commands.add_parser(\"rollback\").add_argument(\"--reason\", required=True)\n    args = parser.parse_args(argv)\n    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec=\"seconds\")\n    try:\n        def load(path):\n            return read_json(path.read_text(encoding=\"utf-8\"))\n        if args.command == \"register\":\n            experiment, card, rows = load(args.experiment), load(args.card), load(args.rows)\n            ml_contract.check_experiment(experiment, card)\n            registry = check(load(args.registry)) if args.registry.exists() else empty(experiment[\"project\"])\n            current = champion(registry)\n            report, models = ml_forecast.run(experiment, card, rows, current and current[\"model\"])\n            registry = register(registry, report, models, now)\n        else:\n            registry = check(load(args.registry))\n            if args.command == \"promote\":\n                registry = promote(registry, args.number, now, args.approval)\n            elif args.command == \"rollback\":\n                registry = rollback(registry, args.reason, now)\n        if args.command != \"show\":\n            save(args.registry, registry)\n    except (OSError, ValueError, OverflowError) as error:\n        reason = str(error) if type(error) is ValueError else type(error).__name__\n        print(f\"ml registry refused: {reason}\", file=sys.stderr)\n        return 2\n    print(json.dumps(summary(registry), indent=1, ensure_ascii=False))\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-ml-registry",
+      "path": "orchestrator/ml_registry.py",
+      "view_sha256": "794dab2bad69e1f2caacdfbfbf54653338edd032726533f9e9e8599120bb1786"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-3",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual-2"
+  },
+  "output_files": [
+    "orchestrator/experience.py",
+    "orchestrator/experiment.py",
+    "orchestrator/funnel.py",
+    "orchestrator/ml_registry.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/experience.py",
+      "orchestrator/experiment.py",
+      "orchestrator/funnel.py",
+      "orchestrator/ml_registry.py",
+      "orchestrator/data_contract.py",
+      "orchestrator/ml_contract.py",
+      "orchestrator/ml_forecast.py",
+      "orchestrator/redaction.py",
+      "tests/orchestrator/test_decision.py",
+      "tests/orchestrator/test_experience.py",
+      "tests/orchestrator/test_experiment.py",
+      "tests/orchestrator/test_funnel.py",
+      "tests/orchestrator/test_ml_monitor.py",
+      "tests/orchestrator/test_ml_registry.py",
+      "tests/orchestrator/test_opportunity.py",
+      "tests/orchestrator/test_project_card.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-c367c051760a",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/experience.py, orchestrator/experiment.py, orchestrator/funnel.py, orchestrator/ml_registry.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 20,
+    "objective": "Rebuild the function bodies missing from existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-c367c051760a",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-c367c051760a",
+  "update_files": {
+    "orchestrator/experience.py": "e686c8fb5ca73736e25a2b1e123448a5e46bdcf1c1726bce7d858138a3dc7fbe",
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f",
+    "orchestrator/ml_registry.py": "e363d09fc6f6b25ff8987ad8e5097905097d185e3c83b0f95d16580383b359dc"
+  }
+}

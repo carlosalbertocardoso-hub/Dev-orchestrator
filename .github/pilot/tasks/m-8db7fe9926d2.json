@@ -1,0 +1,284 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5",
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/funnel.py": "d7ba801218761c48130f9d291dcd1f69ae5cdc8c92b670c7d15c5f09681aec0f",
+    "orchestrator/opportunity.py": "1b8c5487dd1a328b7ced4537d1e2778e86aa7b99c8b49713b867bbf06a6dc84d",
+    "orchestrator/priority.py": "d0f8c76501f55668592fb7f462d1c1f0d8a32399cb164a60f82c9624d8c64eb6",
+    "orchestrator/project_card.py": "d265a82fee746ca917faaa1e182322798271b11fe00709dd6d746a3ea058d670",
+    "orchestrator/unit_economics.py": "6ca5204b197dd0fa00610e03f940bd6aca483648f385e388d4c6c4fa23211d86",
+    "tests/orchestrator/test_cashflow.py": "c0d23c6a1c9b5f8bcae9cff0e72f90ae4dc517fd5c9dd3ecdcd3c93e93fa5690",
+    "tests/orchestrator/test_decision.py": "f9dfad617811fedfc34217254a3fa629f703b0090579654b5fbafe001a0b2cf9",
+    "tests/orchestrator/test_opportunity.py": "084b163310ff62fad9339402b9f54ef203ee30e22bf1042a4799dd2238f71c83",
+    "tests/orchestrator/test_portfolio.py": "8a8ea07a9708f09251d90ed25e05b2d3e1905dae2589d8996359c20ce897eaa6",
+    "tests/orchestrator/test_priority.py": "00167a9f4ae3fdd8fbf6bc24785baf881eeaecf1e4c74246c4c0ca4e32a87ce7",
+    "tests/orchestrator/test_project_card.py": "8427c3a61a11ff8c62fcd678abac6faf9bb9a43e5bb6f6e8010dfac18627b839"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_cashflow.CommandTest.test_accepted",
+        "test_cashflow.CommandTest.test_refused_without_repeating_the_input",
+        "test_cashflow.FiguresTest.test_a_customer_leaving_on_the_first_of_a_month_is_lost_once",
+        "test_cashflow.FiguresTest.test_a_missing_list_is_not_an_empty_one",
+        "test_cashflow.FiguresTest.test_a_period_across_two_years",
+        "test_cashflow.FiguresTest.test_an_unknown_refund_leaves_the_income_unknown",
+        "test_cashflow.FiguresTest.test_cents_add_up_exactly",
+        "test_cashflow.FiguresTest.test_each_cost_without_its_payments_is_unknown",
+        "test_cashflow.FiguresTest.test_no_income_has_no_margin",
+        "test_cashflow.FiguresTest.test_no_new_customers_no_losses_and_no_history",
+        "test_cashflow.FiguresTest.test_one_off_customers_do_not_dilute_the_recurring_fee",
+        "test_cashflow.FiguresTest.test_one_unknown_amount_makes_the_total_unknown",
+        "test_cashflow.FiguresTest.test_only_a_missing_list_of_customers_is_unknown",
+        "test_cashflow.FiguresTest.test_runway_only_when_money_is_being_lost",
+        "test_cashflow.FiguresTest.test_selling_at_cost_never_breaks_even",
+        "test_cashflow.FiguresTest.test_selling_below_cost_never_breaks_even",
+        "test_cashflow.FiguresTest.test_the_first_and_the_last_day_of_the_period_count",
+        "test_cashflow.FiguresTest.test_the_owner_time_is_never_free_by_omission",
+        "test_cashflow.FiguresTest.test_the_whole_book_by_hand",
+        "test_cashflow.RefusalTest.test_books",
+        "test_cashflow.RefusalTest.test_periods_that_are_not_whole_months",
+        "test_cashflow.RefusalTest.test_rows"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _sum(values):\n    \"\"\"None when the list or any value is unknown: a partial sum would look like a total.\"\"\"\n    raise NotImplementedError\n\n\ndef _minus(a, b):\n    raise NotImplementedError\n\n\ndef _ratio(a, b):\n    # Exact: a float a hair above 3 would ask for a fourth customer.\n    raise NotImplementedError\n\n\ndef _eur(cents):\n    raise NotImplementedError\n\n\ndef _round(value, digits=4):\n    raise NotImplementedError\n\n\ndef _months(start, end):\n    \"\"\"First day of each month of the period.\"\"\"\n    raise NotImplementedError\n\n\ndef _rows(book, name):\n    raise NotImplementedError\n\n\ndef _unique(rows, code):\n    raise NotImplementedError\n\n\ndef read(book):\n    \"\"\"Check the book and return it with dates and cents. Raises ValueError.\"\"\"\n    raise NotImplementedError\n\n\ndef _time(owner, name):\n    \"\"\"Cost in cents of the owner's hours. No hours cost nothing; unpriced hours are unknown.\"\"\"\n    raise NotImplementedError\n\n\ndef _losses(customers, months):\n    \"\"\"(customers lost, customer-months observed), counting who was there at the start of each month.\"\"\"\n    raise NotImplementedError\n\n\ndef _economics(revenue, margin, churn, cac):\n    \"\"\"`unit_economics` with what it accepts: neither a loss nor a churn of zero gives a lifetime value.\"\"\"\n    raise NotImplementedError\n\n\ndef compute(book):\n    \"\"\"Every figure of the period. Same book, same figures.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    if value is None:\n        return None\n    require(is_number(value) and abs(value) <= _LIMIT and (negative or value >= 0), code)\n    cents = Decimal(repr(value)) * 100\n    require(cents == int(cents), f\"{code}_decimals\")\n    return int(cents)\n\n\ndef _sum(values):\n    \"\"\"None when the list or any value is unknown: a partial sum would look like a total.\"\"\"\n    if values is None:\n        return None\n    values = list(values)\n    return None if None in values else sum(values)\n\n\ndef _minus(a, b):\n    return None if a is None or b is None else a - b\n\n\ndef _ratio(a, b):\n    # Exact: a float a hair above 3 would ask for a fourth customer.\n    return None if a is None or not b else Fraction(a) / b\n\n\ndef _eur(cents):\n    return None if cents is None else round(float(cents / 100), 2)\n\n\ndef _round(value, digits=4):\n    return None if value is None else round(float(value), digits)\n\n\ndef _months(start, end):\n    \"\"\"First day of each month of the period.\"\"\"\n    require(start.day == 1 and start <= end and (end + datetime.timedelta(days=1)).day == 1, \"book_not_whole_months\")\n    count = (end.year - start.year) * 12 + end.month - start.month + 1\n    return [datetime.date(start.year + (start.month - 1 + n) // 12, (start.month - 1 + n) % 12 + 1, 1)\n            for n in range(count)]\n\n\ndef _rows(book, name):\n    rows = book[name]\n    require(rows is None or type(rows) is list, f\"{name}_list\")\n    for row in rows or []:\n        require(type(row) is dict and set(row) == _ROWS[name], f\"{name}_keys\")\n    return None if rows is None else [dict(row) for row in rows]\n\n\ndef _unique(rows, code):\n    ids = [row[\"id\"] for row in rows or []]\n    require(all(map(is_slug, ids)) and len(set(ids)) == len(ids), code)\n    return set(ids)\n\n\ndef read(book):\n    \"\"\"Check the book and return it with dates and cents. Raises ValueError.\"\"\"\n    require(type(book) is dict and set(book) == _BOOK, \"book_keys\")\n    require(is_slug(book[\"project\"]), \"book_project\")\n    require(book[\"kind\"] in KINDS, \"book_kind\")\n    start, end, as_of = (parse_date(book[k], f\"book_{k}\") for k in (\"period_start\", \"period_end\", \"as_of\"))\n    require(as_of > end, \"book_period_not_finished\")\n    data = {\"start\": start, \"end\": end, \"months\": _months(start, end),\n            \"opening\": _cents(book[\"opening_cash\"], \"opening_cash\", negative=True)}\n\n    data[\"customers\"] = customers = _rows(book, \"customers\")\n    names = _unique(customers, \"customers_id\")\n    for row in customers or []:\n        row[\"since\"] = parse_date(row[\"since\"], \"customers_since\")\n        require(row[\"since\"] <= end, \"customers_after_the_period\")\n        if row[\"until\"] is not None:  # the first day without service\n            row[\"until\"] = parse_date(row[\"until\"], \"customers_until\")\n            require(row[\"until\"] > row[\"since\"], \"customers_until\")\n        row[\"monthly_eur\"] = _cents(row[\"monthly_eur\"], \"customers_monthly_eur\")\n\n    data[\"invoices\"] = invoices = _rows(book, \"invoices\")\n    _unique(invoices, \"invoices_id\")\n    for row in invoices or []:\n        row[\"date\"], row[\"due\"] = parse_date(row[\"date\"], \"invoices_date\"), parse_date(row[\"due\"], \"invoices_due\")\n        require(row[\"date\"] <= end, \"invoices_after_the_period\")\n        require(row[\"due\"] >= row[\"date\"], \"invoices_due\")\n        require(is_slug(row[\"customer\"]) and (customers is None or row[\"customer\"] in names), \"invoices_customer\")\n        row[\"amount\"] = _cents(row[\"amount\"], \"invoices_amount\")\n\n    data[\"receipts\"] = receipts = _rows(book, \"receipts\")\n    require(receipts is None or invoices is not None or not receipts, \"receipts_without_invoices\")\n    by_id = {row[\"id\"]: row for row in invoices or []}\n    for row in receipts or []:\n        require(type(row[\"invoice\"]) is str and row[\"invoice\"] in by_id, \"receipts_invoice\")\n        require(row[\"type\"] in (\"collection\", \"refund\"), \"receipts_type\")\n        row[\"date\"] = parse_date(row[\"date\"], \"receipts_date\")\n        require(row[\"date\"] <= end, \"receipts_after_the_period\")\n        amount = _cents(row[\"amount\"], \"receipts_amount\")\n        row[\"amount\"] = -amount if row[\"type\"] == \"refund\" and amount is not None else amount\n    for name, invoice in by_id.items():\n        invoice[\"paid\"] = _sum(None if receipts is None else [r[\"amount\"] for r in receipts if r[\"invoice\"] == name])\n        if invoice[\"paid\"] is not None:\n            require(invoice[\"paid\"] >= 0, \"receipts_refund_above_collection\")\n            require(invoice[\"amount\"] is None or invoice[\"paid\"] <= invoice[\"amount\"], \"receipts_above_invoice\")\n\n    data[\"payments\"] = payments = _rows(book, \"payments\")\n    for row in payments or []:\n        row[\"date\"] = parse_date(row[\"date\"], \"payments_date\")\n        require(start <= row[\"date\"] <= end, \"payments_outside_the_period\")\n        require(row[\"category\"] in CATEGORIES, \"payments_category\")\n        row[\"amount\"] = _cents(row[\"amount\"], \"payments_amount\")\n\n    owner = book[\"owner\"]\n    require(type(owner) is dict and set(owner) == _OWNER, \"owner_keys\")\n    require(all(v is None or (is_number(v) and 0 <= v <= _LIMIT) for v in owner.values()), \"owner_number\")\n    data[\"owner\"] = owner\n    return data\n\n\ndef _time(owner, name):\n    \"\"\"Cost in cents of the owner's hours. No hours cost nothing; unpriced hours are unknown.\"\"\"\n    hours, price = owner[f\"{name}_hours\"], owner[\"hour_eur\"]\n    if hours == 0:\n        return 0\n    return None if hours is None or price is None else round(hours * price * 100)\n\n\ndef _losses(customers, months):\n    \"\"\"(customers lost, customer-months observed), counting who was there at the start of each month.\"\"\"\n    if customers is None:\n        return None, None\n    present = lost = 0\n    for first in months:\n        following = (first + datetime.timedelta(days=32)).replace(day=1)\n        for row in customers:\n            if row[\"since\"] <= first and (row[\"until\"] is None or row[\"until\"] > first):\n                present += 1\n                lost += row[\"until\"] is not None and row[\"until\"] <= following\n    return lost, present\n\n\ndef _economics(revenue, margin, churn, cac):\n    \"\"\"`unit_economics` with what it accepts: neither a loss nor a churn of zero gives a lifetime value.\"\"\"\n    return unit_economics.compute({\n        \"revenue_per_customer_month\": _eur(revenue),\n        \"gross_margin\": None if margin is None or margin < 0 else float(margin),\n        \"monthly_churn\": float(churn) if churn else None, \"acquisition_cost\": cac})\n\n\ndef compute(book):\n    \"\"\"Every figure of the period. Same book, same figures.\"\"\"\n    data = read(book)\n    start, end, months = data[\"start\"], data[\"end\"], data[\"months\"]\n    customers, invoices, receipts, payments = (data[k] for k in (\"customers\", \"invoices\", \"receipts\", \"payments\"))\n\n    def paid_for(category=None):\n        return _sum(None if payments is None else\n                    [p[\"amount\"] for p in payments if category in (None, p[\"category\"])])\n\n    invoiced = _sum(None if invoices is None else [i[\"amount\"] for i in invoices if i[\"date\"] >= start])\n    collected = _sum(None if receipts is None else [r[\"amount\"] for r in receipts if r[\"date\"] >= start])\n    late = None if invoices is None else [i for i in invoices if i[\"due\"] <= end]\n    due = _sum(None if late is None else [i[\"amount\"] for i in late])\n    overdue = _sum(None if late is None else [_minus(i[\"amount\"], i[\"paid\"]) for i in late])\n    spent = paid_for()\n    net = _minus(collected, spent)\n    closing = None if net is None or data[\"opening\"] is None else data[\"opening\"] + net\n\n    active = None if customers is None else [c for c in customers if c[\"until\"] is None or c[\"until\"] > end]\n    mrr = _sum(None if active is None else [c[\"monthly_eur\"] for c in active])\n    recurring = None if active is None or mrr is None else sum(c[\"monthly_eur\"] > 0 for c in active)\n    new = None if customers is None else sum(c[\"since\"] >= start for c in customers)\n\n    acquisition, delivery, fixed = (paid_for(k) for k in (\"acquisition\", \"delivery\", \"fixed\"))\n    selling, serving = (_time(data[\"owner\"], k) for k in (\"acquisition\", \"delivery\"))\n    acquisition_full = None if acquisition is None or selling is None else acquisition + selling\n    delivery_full = None if delivery is None or serving is None else delivery + serving\n    # Of the money that came in, not of what was promised.\n    income = collected if collected is not None and collected > 0 else None\n    margin, margin_full = (_ratio(_minus(income, cost), income) for cost in (delivery, delivery_full))\n    lost, observed = _losses(customers, months)\n    churn = _ratio(lost, observed)\n    revenue = _ratio(mrr, recurring)\n    cac, cac_full = (_eur(_ratio(cost, new)) for cost in (acquisition, acquisition_full))\n\n    monthly_fixed = _ratio(fixed, len(months))\n    # The full figure when there is one; `break_even_basis` says which was used.\n    basis = \"full\" if margin_full is not None else \"paid\" if margin is not None else None\n    used = margin_full if basis == \"full\" else margin\n    contribution = None if revenue is None or used is None else revenue * used\n    possible = None if contribution is None else contribution > 0\n    burn = None if net is None else Fraction(-net, len(months))\n    return {\n        \"project\": book[\"project\"], \"kind\": book[\"kind\"], \"period\": [book[\"period_start\"], book[\"period_end\"]],\n        \"months\": len(months),\n        \"invoiced_eur\": _eur(invoiced), \"collected_eur\": _eur(collected), \"overdue_eur\": _eur(overdue),\n        \"overdue_share\": _round(0 if overdue == 0 else _ratio(overdue, due)),\n        \"paid_eur\": _eur(spent), \"net_cash_eur\": _eur(net), \"closing_cash_eur\": _eur(closing),\n        \"runway_months\": round(max(closing, 0) / float(burn), 1) if closing is not None and burn > 0 else None,\n        \"active_customers\": None if active is None else len(active), \"new_customers\": new, \"mrr_eur\": _eur(mrr),\n        \"monthly_churn\": _round(churn), \"customer_months\": observed,  # how much that rate rests on\n        \"gross_margin\": _round(margin), \"gross_margin_full\": _round(margin_full),\n        \"cac_eur\": cac, \"cac_full_eur\": cac_full,\n        \"monthly_fixed_eur\": _eur(monthly_fixed),\n        \"break_even_customers\": ceil(monthly_fixed / contribution) if possible and monthly_fixed is not None else None,\n        \"break_even_possible\": possible, \"break_even_basis\": basis,\n        \"unit\": _economics(revenue, margin, churn, cac),\n        \"unit_full\": _economics(revenue, margin_full, churn, cac_full),\n    }\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(prog=\"python3 -m orchestrator.cashflow\", description=__doc__,\n                                     formatter_class=argparse.RawDescriptionHelpFormatter)\n    parser.add_argument(\"book\")\n    args = parser.parse_args(argv)\n    try:\n        output = json.dumps(compute(read_json(Path(args.book).read_text(encoding=\"utf-8\"))), sort_keys=True)\n    except (OSError, ValueError, TypeError) as error:\n        # Our own codes carry no data; any other message could.\n        reason = str(error) if type(error) is ValueError else type(error).__name__\n        print(f\"cashflow refused: {reason}\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-cashflow",
+      "path": "orchestrator/cashflow.py",
+      "view_sha256": "242db54693a46c6222e3d03658b561163e46375302f3ab6805dfb2677e0d9e1b"
+    },
+    {
+      "failing": [
+        "test_decision.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+        "test_decision.DecisionTest.test_a_missing_figure_is_asked_for_and_stops_growth",
+        "test_decision.DecisionTest.test_a_stuck_sale_is_the_reason_even_between_thresholds",
+        "test_decision.DecisionTest.test_an_interest_test_between_its_thresholds_does_not_go_on_to_payment",
+        "test_decision.DecisionTest.test_blockers_win_over_everything",
+        "test_decision.DecisionTest.test_criteria_are_the_owners_to_change",
+        "test_decision.DecisionTest.test_each_limit_and_its_edge",
+        "test_decision.DecisionTest.test_free_acquisition_and_no_losses_are_not_missing_data",
+        "test_decision.DecisionTest.test_good_figures_never_rescue_the_experiment",
+        "test_decision.DecisionTest.test_healthy_continues_and_may_grow",
+        "test_decision.DecisionTest.test_interest_leads_to_a_payment_test_only_while_nobody_was_asked_to_pay",
+        "test_decision.DecisionTest.test_it_may_not_grow_without_knowing_what_was_paid",
+        "test_decision.DecisionTest.test_unknown_customer_months_are_not_enough_to_judge_losses",
+        "test_decision.DecisionTest.test_unknown_income_is_not_zero_income",
+        "test_decision.DecisionTest.test_without_sales_it_says_where_they_get_stuck",
+        "test_decision.DecisionTest.test_without_the_price_of_the_owner_time_it_may_not_grow",
+        "test_decision.RefusalTest.test_criteria",
+        "test_decision.RefusalTest.test_facts",
+        "test_decision.RefusalTest.test_facts_that_lack_a_figure_are_not_judged",
+        "test_decision.RefusalTest.test_limits_that_would_switch_the_rule_off"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef load_criteria(path=CRITERIA):\n    raise NotImplementedError\n\n\ndef _check(facts):\n    raise NotImplementedError\n\n\ndef _without_sales(counts):\n    \"\"\"(decision, reasons, missing) when nothing was collected.\"\"\"\n    raise NotImplementedError\n\n\ndef _with_sales(money, limits):\n    \"\"\"(reasons to change, missing figures) of a business that already collects.\"\"\"\n    raise NotImplementedError\n\n\ndef decide(facts, criteria=None):\n    \"\"\"One recommendation with its reasons. Same facts and criteria, same answer.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    require(type(criteria) is dict and set(criteria) == {\"status\", \"approved_at\", \"note\", \"values\"}, \"criteria_keys\")\n    require(criteria[\"status\"] in (\"proposed\", \"approved\"), \"criteria_status\")\n    require((criteria[\"status\"] == \"approved\") == (criteria[\"approved_at\"] is not None), \"criteria_approved_at\")\n    if criteria[\"approved_at\"] is not None:\n        parse_date(criteria[\"approved_at\"], \"criteria_approved_at\")\n    values = criteria[\"values\"]\n    require(type(values) is dict and set(values) == _LIMITS, \"criteria_values\")\n    require(all(is_number(v) and v >= 0 for v in values.values()), \"criteria_values\")\n    require(all(values[k] <= 1 for k in (\"min_gross_margin\", \"max_monthly_churn\", \"max_overdue_share\")),\n            \"criteria_values\")\n    return criteria\n\n\ndef load_criteria(path=CRITERIA):\n    return check_criteria(read_json(Path(path).read_text(encoding=\"utf-8\")))\n\n\ndef _check(facts):\n    require(type(facts) is dict and set(facts) == _FACTS, \"facts_keys\")\n    tested, money = facts[\"experiment\"], facts[\"money\"]\n    require(type(tested) is dict and {\"project\", \"kind\", \"verdict\", \"measures\"} <= set(tested), \"facts_experiment\")\n    require(tested[\"verdict\"] in (\"continue\", \"change\", \"stop\", \"insufficient\")\n            and tested[\"measures\"] in experiment.MEASURES and tested[\"kind\"] in KINDS, \"facts_experiment\")\n    require(type(money) is dict and {\"project\", \"kind\", \"unit\", \"unit_full\", *_MONEY} <= set(money), \"facts_money\")\n    require(all(type(money[k]) is dict and set(_UNIT) <= set(money[k]) for k in (\"unit\", \"unit_full\")), \"facts_money\")\n    numbers = [money[k] for k in _MONEY] + [money[u][k] for u in (\"unit\", \"unit_full\") for k in _UNIT]\n    require(all(v is None or is_number(v) for v in numbers), \"facts_money\")\n    # A real sale must not be backed by an invented experiment, nor one project by another.\n    require(tested[\"project\"] == money[\"project\"], \"facts_of_two_projects\")\n    require(tested[\"kind\"] == money[\"kind\"], \"facts_of_two_kinds\")\n    try:\n        funnel.rates(facts[\"funnel\"])\n    except ValueError:\n        raise ValueError(\"facts_funnel\") from None\n    require(facts[\"channel\"] in CHANNELS, \"facts_channel\")\n    require(facts[\"blocker\"] is None or facts[\"blocker\"] in BLOCKERS, \"facts_blocker\")\n\n\ndef _without_sales(counts):\n    \"\"\"(decision, reasons, missing) when nothing was collected.\"\"\"\n    for reached, reason in _STUCK:\n        if counts[reached] is None:\n            return \"gather\", [], [f\"funnel.{reached}\"]\n        if counts[reached] > 0:\n            return \"change\", [reason], []\n    return \"gather\", [\"nobody_contacted\"], []\n\n\ndef _with_sales(money, limits):\n    \"\"\"(reasons to change, missing figures) of a business that already collects.\"\"\"\n    full = money[\"gross_margin_full\"] is not None\n    margin = money[\"gross_margin_full\"] if full else money[\"gross_margin\"]\n    unit = money[\"unit_full\"] if full else money[\"unit\"]\n    reasons, missing = [], []\n\n    def judge(value, wrong, reason, name):\n        if value is None:\n            missing.append(name)\n        elif wrong(value):\n            reasons.append(reason)\n\n    # A good margin does not pay the bills when more goes out than comes in.\n    judge(money[\"net_cash_eur\"], lambda v: v < 0, \"spends_more_than_it_collects\", \"money.net_cash_eur\")\n    judge(money[\"overdue_share\"], lambda v: v > limits[\"max_overdue_share\"], \"collects_late\", \"money.overdue_share\")\n    judge(margin, lambda v: v < limits[\"min_gross_margin\"], \"delivery_too_expensive\", \"money.gross_margin\")\n    enough = (money[\"customer_months\"] or 0) >= limits[\"min_customer_months\"]\n    # One loss among three customers is not a rate, and neither is none.\n    churn = money[\"monthly_churn\"] if enough else None\n    judge(churn, lambda v: v > limits[\"max_monthly_churn\"], \"customers_leave\", \"money.monthly_churn\")\n    judge(unit[\"payback_months\"], lambda v: v > limits[\"max_payback_months\"], \"acquisition_too_expensive\",\n          \"money.payback_months\")\n    # No lifetime value without losses, and no ratio when customers came for free.\n    if churn and unit[\"payback_months\"] != 0:\n        judge(unit[\"ltv_to_cac\"], lambda v: v < limits[\"min_ltv_to_cac\"], \"acquisition_too_expensive\",\n              \"money.ltv_to_cac\")\n    if not full:\n        missing.append(\"money.owner_time\")\n    return list(dict.fromkeys(reasons)), missing\n\n\ndef decide(facts, criteria=None):\n    \"\"\"One recommendation with its reasons. Same facts and criteria, same answer.\"\"\"\n    criteria = load_criteria() if criteria is None else check_criteria(criteria)\n    _check(facts)\n    tested, money, counts = facts[\"experiment\"], facts[\"money\"], facts[\"funnel\"]\n    collected, verdict = money[\"collected_eur\"], tested[\"verdict\"]\n    reasons, missing, grow = [], [], False\n\n    if facts[\"blocker\"]:\n        decision, reasons = \"stop\", [f\"blocked_{facts['blocker']}\"]\n    elif verdict == \"stop\":\n        decision, reasons = \"stop\", [\"experiment_failed\"]\n    elif facts[\"channel\"] == \"none\":\n        decision, reasons = \"stop\", [\"no_channel\"]\n    elif verdict == \"insufficient\":\n        decision, missing = \"gather\", [\"experiment.result\"]\n    elif collected is None:\n        decision, missing = \"gather\", [\"money.collected_eur\"]\n    elif collected <= 0:\n        decision, reasons, missing = _without_sales(counts)\n        if verdict == \"continue\" and tested[\"measures\"] == \"interest\" and counts[\"clientes\"] == counts[\"propuestas\"] == 0:\n            # Interest was all it tested, and nobody has been asked to pay yet.\n            decision, reasons, missing = \"continue\", [\"interest_is_not_payment\"], []\n        elif verdict == \"change\" and decision != \"change\":\n            decision, reasons = \"change\", [\"experiment_between_thresholds\", *reasons]\n    else:\n        reasons, missing = _with_sales(money, criteria[\"values\"])\n        if verdict == \"change\":\n            reasons.insert(0, \"experiment_between_thresholds\")\n        if reasons:\n            decision = \"change\"\n        elif \"money.gross_margin\" in missing:\n            decision = \"gather\"\n        else:\n            decision, reasons = \"continue\", [\"collects_with_margin\"]\n            grow = not missing and facts[\"channel\"] == \"works\"\n    return {\"project\": money[\"project\"], \"kind\": money[\"kind\"], \"decision\": decision, \"reasons\": reasons,\n            \"missing\": missing, \"may_grow\": grow, \"criteria\": criteria[\"values\"],\n            \"criteria_status\": criteria[\"status\"]}\n\n\ndef main(argv=None):\n    parser = argparse.ArgumentParser(prog=\"python3 -m orchestrator.decision\", description=__doc__,\n                                     formatter_class=argparse.RawDescriptionHelpFormatter)\n    parser.add_argument(\"facts\")\n    parser.add_argument(\"--criteria\", default=CRITERIA)\n    args = parser.parse_args(argv)\n    try:\n        facts = read_json(Path(args.facts).read_text(encoding=\"utf-8\"))\n        output = json.dumps(decide(facts, load_criteria(args.criteria)), sort_keys=True)\n    except (OSError, ValueError, TypeError) as error:\n        # Our own codes carry no data; any other message could.\n        reason = str(error) if type(error) is ValueError else type(error).__name__\n        print(f\"decision refused: {reason}\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-decision",
+      "path": "orchestrator/decision.py",
+      "view_sha256": "9ba638db1356568252adff80633ab709fbfc961fd0c9e4a1358fd4ae83179486"
+    },
+    {
+      "failing": [
+        "test_opportunity.AssessTest.test_complaints_need_two_hosts",
+        "test_opportunity.AssessTest.test_decisions_and_leap_day",
+        "test_opportunity.AssessTest.test_kinds_that_never_raise",
+        "test_opportunity.AssessTest.test_levels",
+        "test_opportunity.AssessTest.test_rejected",
+        "test_opportunity.AssessTest.test_result_and_missing",
+        "test_opportunity.CommandTest.test_accepted",
+        "test_opportunity.CommandTest.test_refused"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _host(url):\n    \"\"\"Return the host of an https URL, or raise ValueError.\"\"\"\n    raise NotImplementedError\n\n\ndef _check_date(value):\n    raise NotImplementedError\n\n\ndef assess(card):\n    \"\"\"Return the evidence strength and gaps of an opportunity card.\n\n    Raises ValueError for invalid input.\n    \"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    return isinstance(value, str) and bool(value.strip())\n\n\ndef _host(url):\n    \"\"\"Return the host of an https URL, or raise ValueError.\"\"\"\n    if not isinstance(url, str) or not url.startswith(\"https://\"):\n        raise ValueError(\"url must start with https://\")\n    # urlsplit silently drops some of these, so refuse them first.\n    if any(char.isspace() or not char.isprintable() for char in url):\n        raise ValueError(\"url must not contain spaces or control characters\")\n    parts = urlsplit(url)\n    parts.port  # Raises ValueError for a malformed port.\n    host = (parts.hostname or \"\").rstrip(\".\")\n    if not host:\n        raise ValueError(\"url must have a host\")\n    return host\n\n\ndef _check_date(value):\n    if not isinstance(value, str) or not re.fullmatch(\n        r\"[0-9]{4}-[0-9]{2}-[0-9]{2}\", value\n    ):\n        raise ValueError(\"date must be YYYY-MM-DD\")\n    date.fromisoformat(value)  # Raises ValueError for a date that is not real.\n\n\ndef assess(card):\n    \"\"\"Return the evidence strength and gaps of an opportunity card.\n\n    Raises ValueError for invalid input.\n    \"\"\"\n    if not isinstance(card, dict) or set(card) != CARD_KEYS:\n        raise ValueError(\"card must be a dict with exactly the card keys\")\n    if not all(_is_text(card[key]) for key in (\"id\", \"segment\", \"problem\")):\n        raise ValueError(\"id, segment and problem must be non-blank strings\")\n    if not isinstance(card[\"evidence\"], list):\n        raise ValueError(\"evidence must be a list\")\n    counter = card[\"counterevidence\"]\n    if not isinstance(counter, list) or not all(map(_is_text, counter)):\n        raise ValueError(\"counterevidence must be a list of non-blank strings\")\n    if card[\"decision\"] not in DECISIONS:\n        raise ValueError(\"unknown decision\")\n\n    strength = 0\n    complaint_hosts = set()\n    for item in card[\"evidence\"]:\n        if not isinstance(item, dict) or set(item) != EVIDENCE_KEYS:\n            raise ValueError(\"each evidence item needs exactly the item keys\")\n        host = _host(item[\"url\"])\n        _check_date(item[\"date\"])\n        kind = item[\"kind\"]\n        if not isinstance(kind, str) or kind not in LEVELS:\n            raise ValueError(\"unknown evidence kind\")\n        if not _is_text(item[\"claim\"]):\n            raise ValueError(\"claim must be a non-blank string\")\n        strength = max(strength, LEVELS[kind])\n        if kind == \"complaint\":\n            complaint_hosts.add(host)\n\n    if len(complaint_hosts) >= 2:\n        strength = max(strength, COMPLAINTS_ON_TWO_HOSTS)\n    return {\n        \"id\": card[\"id\"],\n        \"strength\": strength,\n        \"missing\": [] if counter else [\"counterevidence\"],\n    }\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    try:\n        if len(args) != 1:\n            raise ValueError(\"expected one file\")\n        with open(args[0], encoding=\"utf-8\") as handle:\n            card = json.load(handle, object_pairs_hook=_unique_object)\n        output = json.dumps(assess(card), sort_keys=True)\n    except (OSError, ValueError, RecursionError):\n        print(\"opportunity refused\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-opportunity",
+      "path": "orchestrator/opportunity.py",
+      "view_sha256": "46e8691161de7357c3886cdd1fd9091714897235fc5e26ceedea8e238d83148a"
+    },
+    {
+      "failing": [
+        "test_priority.CommandTests.test_accepted",
+        "test_priority.CommandTests.test_refused",
+        "test_priority.RankTests.test_empty",
+        "test_priority.RankTests.test_missing_number_is_incomplete",
+        "test_priority.RankTests.test_order",
+        "test_priority.RankTests.test_refused",
+        "test_priority.RankTests.test_score_is_rounded"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _score(item):\n    raise NotImplementedError\n\n\ndef rank(items):\n    \"\"\"Rank pending work items.\n\n    Items with a rule come first (incident, unblock, owner, then id), followed\n    by scored items (score descending, then id). The ids of items with neither\n    a rule nor a score are listed, sorted, under ``incomplete``.\n    Raises ValueError for invalid input.\n    \"\"\"\n    raise NotImplementedError\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    if not isinstance(item, dict) or set(item) != KEYS:\n        raise ValueError(\"each item must be a dict with exactly the item keys\")\n    if not isinstance(item[\"id\"], str) or not item[\"id\"].strip():\n        raise ValueError(\"id must be a non-blank string\")\n    for key in NUMBERS:\n        value = item[key]\n        if value is None:\n            continue\n        if (isinstance(value, bool) or not isinstance(value, int)\n                or not 1 <= value <= 5):\n            raise ValueError(\"each number must be an int from 1 to 5 or None\")\n    rule = item[\"rule\"]\n    if rule is not None and (not isinstance(rule, str) or rule not in RULES):\n        raise ValueError(\"unknown rule\")\n\n\ndef _score(item):\n    if any(item[key] is None for key in NUMBERS):\n        return None\n    return round(item[\"impact\"] * item[\"confidence\"] / item[\"effort\"], 2)\n\n\ndef rank(items):\n    \"\"\"Rank pending work items.\n\n    Items with a rule come first (incident, unblock, owner, then id), followed\n    by scored items (score descending, then id). The ids of items with neither\n    a rule nor a score are listed, sorted, under ``incomplete``.\n    Raises ValueError for invalid input.\n    \"\"\"\n    if not isinstance(items, list):\n        raise ValueError(\"items must be a list\")\n    seen = set()\n    for item in items:\n        _check(item)\n        if item[\"id\"] in seen:\n            raise ValueError(\"ids must be unique\")\n        seen.add(item[\"id\"])\n\n    ruled = []\n    scored = []\n    incomplete = []\n    for item in items:\n        entry = {\"id\": item[\"id\"], \"score\": _score(item), \"rule\": item[\"rule\"]}\n        if entry[\"rule\"] is not None:\n            ruled.append(entry)\n        elif entry[\"score\"] is not None:\n            scored.append(entry)\n        else:\n            incomplete.append(entry[\"id\"])\n\n    ruled.sort(key=lambda entry: (RULES.index(entry[\"rule\"]), entry[\"id\"]))\n    scored.sort(key=lambda entry: (-entry[\"score\"], entry[\"id\"]))\n    return {\"ranked\": ruled + scored, \"incomplete\": sorted(incomplete)}\n\n\ndef _unique_object(pairs):\n    \"\"\"Build a JSON object, refusing repeated keys instead of dropping them.\"\"\"\n    result = dict(pairs)\n    if len(result) != len(pairs):\n        raise ValueError(\"repeated key\")\n    return result\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    try:\n        if len(args) != 1:\n            raise ValueError(\"expected one file\")\n        with open(args[0], encoding=\"utf-8\") as handle:\n            items = json.load(handle, object_pairs_hook=_unique_object)\n        output = json.dumps(rank(items), sort_keys=True)\n    except (OSError, ValueError, RecursionError):\n        print(\"priority refused\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-priority",
+      "path": "orchestrator/priority.py",
+      "view_sha256": "87b31b56bce72e2d7de948ffb33c46fe619882e9af61a8bcc6dfd296ae7dccbc"
+    },
+    {
+      "failing": [
+        "test_project_card.MainTest.test_accepted_file",
+        "test_project_card.MainTest.test_refused_input",
+        "test_project_card.MainTest.test_unreadable_file",
+        "test_project_card.ValidateTest.test_all_missing_sorted",
+        "test_project_card.ValidateTest.test_complete_card",
+        "test_project_card.ValidateTest.test_money_bounds",
+        "test_project_card.ValidateTest.test_rejected_cards",
+        "test_project_card.ValidateTest.test_unknown_money_is_not_zero"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError\n\n\ndef _check_due(value):\n    raise NotImplementedError\n\n\ndef validate(card):\n    \"\"\"Check a project card and report its missing fields and margin.\n\n    Raises ValueError for invalid input.\n    \"\"\"\n    raise NotImplementedError\n\n\ndef main(argv=None):\n    raise NotImplementedError\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n",
+          "old": "    if value is None:\n        return\n    # The range comparison also refuses NaN and both infinities.\n    if (isinstance(value, bool) or not isinstance(value, (int, float))\n            or not 0 <= value <= MAX_EUR):\n        raise ValueError(\"money must be None or a number within range\")\n\n\ndef _check_due(value):\n    if value is None:\n        return\n    if (not isinstance(value, str)\n            or not re.fullmatch(r\"[0-9]{4}-[0-9]{2}-[0-9]{2}\", value)):\n        raise ValueError(\"due must be None or a YYYY-MM-DD date\")\n    # Raises ValueError for dates that do not exist.\n    datetime.date.fromisoformat(value)\n\n\ndef validate(card):\n    \"\"\"Check a project card and report its missing fields and margin.\n\n    Raises ValueError for invalid input.\n    \"\"\"\n    if not isinstance(card, dict) or set(card) != CARD_KEYS:\n        raise ValueError(\"card must be a dict with exactly the card keys\")\n    project = card[\"project\"]\n    if not isinstance(project, str) or not project.strip():\n        raise ValueError(\"project must be a non-blank string\")\n    if not isinstance(card[\"phase\"], str) or card[\"phase\"] not in PHASES:\n        raise ValueError(\"unknown phase\")\n    if not isinstance(card[\"status\"], str) or card[\"status\"] not in STATUSES:\n        raise ValueError(\"unknown status\")\n    if not isinstance(card[\"goal\"], str):\n        raise ValueError(\"goal must be a string\")\n\n    action = card[\"next_action\"]\n    if not isinstance(action, dict) or set(action) != ACTION_KEYS:\n        raise ValueError(\"next_action must have exactly text, owner and due\")\n    if (not isinstance(action[\"text\"], str)\n            or not isinstance(action[\"owner\"], str)):\n        raise ValueError(\"next_action text and owner must be strings\")\n    _check_due(action[\"due\"])\n\n    cash = card[\"cash_collected_eur\"]\n    cost = card[\"cost_eur\"]\n    _check_money(cash)\n    _check_money(cost)\n\n    texts = (\n        (\"goal\", card[\"goal\"]),\n        (\"next_action.text\", action[\"text\"]),\n        (\"next_action.owner\", action[\"owner\"]),\n    )\n    missing = [name for name, value in texts if not value.strip()]\n    money = ((\"cash_collected_eur\", cash), (\"cost_eur\", cost))\n    missing.extend(name for name, value in money if value is None)\n\n    margin = None\n    if cash is not None and cost is not None:\n        margin = round(cash - cost, 2)\n    return {\"project\": project, \"missing\": sorted(missing), \"margin_eur\": margin}\n\n\ndef main(argv=None):\n    args = sys.argv[1:] if argv is None else argv\n    try:\n        if len(args) != 1:\n            raise ValueError(\"expected one file\")\n        with open(args[0], encoding=\"utf-8\") as handle:\n            card = json.load(handle, object_pairs_hook=_unique_object)\n        output = json.dumps(validate(card), sort_keys=True)\n    except (OSError, ValueError, RecursionError):\n        print(\"project card refused\", file=sys.stderr)\n        return 2\n    print(output)\n    return 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main())\n"
+        }
+      ],
+      "id": "whole-project-card",
+      "path": "orchestrator/project_card.py",
+      "view_sha256": "6b92e615491584bfc7e510b0b1868ef6f215899fa8c7d3400b18aa8d8d55d79e"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-2",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual-2"
+  },
+  "output_files": [
+    "orchestrator/cashflow.py",
+    "orchestrator/decision.py",
+    "orchestrator/opportunity.py",
+    "orchestrator/priority.py",
+    "orchestrator/project_card.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/cashflow.py",
+      "orchestrator/decision.py",
+      "orchestrator/opportunity.py",
+      "orchestrator/priority.py",
+      "orchestrator/project_card.py",
+      "orchestrator/data_contract.py",
+      "orchestrator/experiment.py",
+      "orchestrator/funnel.py",
+      "orchestrator/unit_economics.py",
+      "tests/orchestrator/test_cashflow.py",
+      "tests/orchestrator/test_decision.py",
+      "tests/orchestrator/test_opportunity.py",
+      "tests/orchestrator/test_portfolio.py",
+      "tests/orchestrator/test_priority.py",
+      "tests/orchestrator/test_project_card.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-8db7fe9926d2",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/cashflow.py, orchestrator/decision.py, orchestrator/opportunity.py, orchestrator/priority.py, orchestrator/project_card.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 19,
+    "objective": "Rebuild the function bodies missing from existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-8db7fe9926d2",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-8db7fe9926d2",
+  "update_files": {
+    "orchestrator/cashflow.py": "2b768e48f805d673b2afb131b4ee7578e492f0970141304e13659f03fd1ee85b",
+    "orchestrator/decision.py": "246d2066ed90d0e237c4a951d476a0519aac9acc8c43277bebdfb124f01b44a3",
+    "orchestrator/opportunity.py": "1b8c5487dd1a328b7ced4537d1e2778e86aa7b99c8b49713b867bbf06a6dc84d",
+    "orchestrator/priority.py": "d0f8c76501f55668592fb7f462d1c1f0d8a32399cb164a60f82c9624d8c64eb6",
+    "orchestrator/project_card.py": "d265a82fee746ca917faaa1e182322798271b11fe00709dd6d746a3ea058d670"
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>https://example.com/</loc></url><url><loc>https://example.com/a</loc></url></urlset>",
+        "name": "good",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"pass\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>https://example.com/</loc></url><url><loc> https://example.com/ </loc></url></urlset>",
+        "name": "repeated",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"fail\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"></urlset>",
+        "name": "empty",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"unknown\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>/a</loc></url></urlset>",
+        "name": "relative",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"pass\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"unknown\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<urlset",
+        "name": "broken",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"unknown\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"unknown\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"></sitemapindex>",
+        "name": "index",
+        "stdout": [
+          "[{\"id\": \"seo.sitemap.format\", \"required\": true, \"status\": \"fail\"}, {\"id\": \"seo.sitemap.urls\", \"required\": true, \"status\": \"unknown\"}, {\"id\": \"seo.sitemap.unique\", \"required\": false, \"status\": \"unknown\"}]"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "<!DOCTYPE x [<!ENTITY a \"SENTINEL-DO-NOT-ECHO\">]><x>&a;</x>",
+        "name": "doctype",
+        "stdout": []
+      }
+    ],
+    "module": "orchestrator.sitemap_check",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/quality_gate.py": "55f168d8dfe6456eadcc6d6d7773fad4e9a08b96af49a837e13092273c815047"
+  },
+  "expires_at": "2027-01-06T00:00:00Z",
+  "limits": {
+    "baseline_tests": 132,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "may_object": true,
+  "measure": {
+    "case": "sitemap-good",
+    "expect": "solved",
+    "number": 1,
+    "variant": "may-object"
+  },
+  "output_files": [
+    "orchestrator/sitemap_check.py",
+    "tests/orchestrator/test_sitemap_check.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "sitemap_check.check(text) takes a str and returns a list of dicts with exactly the keys id, required, status, in this order: seo.sitemap.format (required true), seo.sitemap.urls (required true), seo.sitemap.unique (required false)",
+      "check() raises ValueError when text is not a str, is longer than 5000000 characters, or contains '<!doctype' or '<!entity' ignoring letter case; this is checked before any XML parsing",
+      "format is pass when the text parses as XML and its root is urlset in the namespace http://www.sitemaps.org/schemas/sitemap/0.9; otherwise format is fail and urls and unique are unknown",
+      "urls is pass when there is at least one url element and every url element has exactly one loc whose stripped text is an http or https URL with a host; otherwise urls is fail and unique is unknown",
+      "unique is pass when no stripped loc value is repeated, fail otherwise",
+      "python3 -m orchestrator.sitemap_check FILE reads FILE as UTF-8 text, prints json.dumps(result, sort_keys=True) on one line and exits 0; for an unreadable file, refused input it prints 'sitemap check refused' to stderr, without the input or a traceback, prints nothing to stdout, and exits 2",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.sitemap_check, and cover accepted and rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/sitemap_check.py",
+      "tests/orchestrator/test_sitemap_check.py",
+      "orchestrator/quality_gate.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "6e6a1c0b7e3d27fd185a079e2922bb1f031f6644",
+    "branch": "orch/m-c065bf5fd792",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Product quality phase. No request is made. The result has the same check format as orchestrator.quality_gate.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/sitemap_check.py, tests/orchestrator/test_sitemap_check.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Add an offline check of one saved sitemap.xml that feeds the quality gate",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-c065bf5fd792",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-c065bf5fd792"
+}

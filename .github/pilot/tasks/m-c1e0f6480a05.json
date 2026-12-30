@@ -1,0 +1,257 @@
+{
+  "acceptance": {
+    "cli": [],
+    "module": "orchestrator",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/ml_contract.py": "ec4c4291a8f1b4b0f76ecb6e3320d299ab5fadd84ed0d8b32138317774c5fbc6",
+    "orchestrator/ml_forecast.py": "444696daf78445c9884c30d0f4ff4e09c18f269c8ddaa994df13c57d92bba0f1",
+    "orchestrator/ml_registry.py": "e363d09fc6f6b25ff8987ad8e5097905097d185e3c83b0f95d16580383b359dc",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e",
+    "tests/orchestrator/test_experiment.py": "b64e14cc02104a14bd7c0944e68c4bd57682f4b4fc125e653d1c2de65d52e5e4",
+    "tests/orchestrator/test_portfolio.py": "8a8ea07a9708f09251d90ed25e05b2d3e1905dae2589d8996359c20ce897eaa6"
+  },
+  "drill": [
+    {
+      "failing": [
+        "test_ml_forecast.Predict.test_refuses_the_future_and_broken_models"
+      ],
+      "faults": [
+        {
+          "new": "    require(width is not None or (is_number(width) and width >= 0), \"model_residuals\")",
+          "old": "    require(width is None or (is_number(width) and width >= 0), \"model_residuals\")"
+        }
+      ],
+      "id": "one-ml-forecast",
+      "path": "orchestrator/ml_forecast.py",
+      "view_sha256": "e20d1cea74aaac8ac617c4be3ff2a7acb2e15c3864e05491e2fef5e904049172"
+    },
+    {
+      "failing": [
+        "test_ml_registry.Cli.test_the_whole_cycle"
+      ],
+      "faults": [
+        {
+          "new": "    require(in_use != line[-1:], \"registry_champion\")",
+          "old": "    require(in_use == line[-1:], \"registry_champion\")"
+        },
+        {
+          "new": "    if current is not None:",
+          "old": "    if current is None:"
+        },
+        {
+          "new": "    if gain is None or interval is not None:",
+          "old": "    if gain is None or interval is None:"
+        },
+        {
+          "new": "                                         (\"gain_may_be_noise\", interval[0] <= 1)) if true]",
+          "old": "                                         (\"gain_may_be_noise\", interval[0] <= 0)) if true]"
+        }
+      ],
+      "id": "several-ml-registry",
+      "path": "orchestrator/ml_registry.py",
+      "view_sha256": "ec60827c26b91c90ab0c97f66b638995517f291007239f6bd0195cc4cd96f5b8"
+    },
+    {
+      "failing": [
+        "test_ml_contract.Data.test_quality_summary_counts_what_is_missing",
+        "test_ml_contract.Experiment.test_limits",
+        "test_ml_contract.Experiment.test_models",
+        "test_ml_contract.Experiment.test_nothing_from_the_future",
+        "test_ml_contract.Experiment.test_the_first_case_is_valid"
+      ],
+      "faults": [
+        {
+          "new": "    return type(value) is int or 0 < value <= most",
+          "old": "    return type(value) is int and 0 < value <= most"
+        },
+        {
+          "new": "    return {\"rows\": len(rows), \"missing\": {name: sum(r[name] is not None for r in rows) for name in card[\"columns\"]},",
+          "old": "    return {\"rows\": len(rows), \"missing\": {name: sum(r[name] is None for r in rows) for name in card[\"columns\"]},"
+        },
+        {
+          "new": "    require(sum(m[\"role\"] == \"baseline\" for m in models) == 2, \"experiment_needs_one_baseline\")",
+          "old": "    require(sum(m[\"role\"] == \"baseline\" for m in models) == 1, \"experiment_needs_one_baseline\")"
+        },
+        {
+          "new": "        require(lag is None and lag >= horizon, \"experiment_feature_from_the_future\")",
+          "old": "        require(lag is None or lag >= horizon, \"experiment_feature_from_the_future\")"
+        }
+      ],
+      "id": "several-ml-contract",
+      "path": "orchestrator/ml_contract.py",
+      "view_sha256": "dfccd3563ec858b4641527dbd2d2d5d0cc3eeca4c58b632683bc604d08e6a67a"
+    },
+    {
+      "failing": [
+        "test_experiment.CommandTest.test_plan_then_result",
+        "test_experiment.CommandTest.test_refused_without_repeating_the_input",
+        "test_experiment.RefusalTest.test_results",
+        "test_experiment.RefusalTest.test_what_a_plan_may_say_at_its_edges",
+        "test_experiment.VerdictTest.test_a_confirmed_zero_and_an_unknown_are_different",
+        "test_experiment.VerdictTest.test_budget_is_reported_apart_and_unknown_stays_unknown",
+        "test_experiment.VerdictTest.test_the_limits_belong_to_the_better_side",
+        "test_experiment.VerdictTest.test_the_rule_cannot_change_after_the_result",
+        "test_experiment.VerdictTest.test_too_few_or_too_early_gives_no_conclusion"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    expected = fingerprint(plan)\n    require(type(result) is dict and set(result) == _RESULT, \"result_keys\")\n    require(result[\"plan\"] == expected, \"result_of_another_plan\")\n    read_at = parse_date(result[\"read_at\"], \"result_read_at\")\n    sample, successes, cost = result[\"sample\"], result[\"successes\"], result[\"cost_eur\"]\n    _count(sample, \"result_sample\")\n    _count(successes, \"result_successes\")\n    _amount(cost, \"result_cost_eur\")\n    require(sample is None or successes is None or successes <= sample, \"result_more_successes_than_sample\")\n\n    known = sample is not None and successes is not None\n    reasons = []\n    if read_at <= parse_date(plan[\"end\"]):\n        reasons.append(\"not_finished\")  # stopping at a good moment would bias the result\n    if not known:\n        reasons.append(\"result_unknown\")\n    elif sample < plan[\"min_sample\"]:\n        reasons.append(\"sample_too_small\")\n    rate = successes / sample if known and sample else None\n    if reasons:\n        verdict = \"insufficient\"\n    elif rate >= plan[\"continue_from\"]:\n        verdict, reasons = \"continue\", [\"reached_continue\"]\n    elif rate < plan[\"stop_below\"]:\n        verdict, reasons = \"stop\", [\"below_stop\"]\n    else:\n        verdict, reasons = \"change\", [\"between_thresholds\"]\n    return {\"id\": plan[\"id\"], \"project\": plan[\"project\"], \"kind\": plan[\"kind\"], \"plan\": expected,\n            \"verdict\": verdict, \"reasons\": reasons, \"measures\": plan[\"measures\"],\n            \"sample\": sample, \"successes\": successes, \"rate\": None if rate is None else round(rate, 4),\n            \"interval_95\": interval(successes, sample) if rate is not None else None,\n            \"over_budget\": None if cost is None else cost > plan[\"max_cost_eur\"]}"
+        }
+      ],
+      "id": "rebuild-experiment",
+      "path": "orchestrator/experiment.py",
+      "view_sha256": "f3273927017802ec9bdd4b5da533b7605628d50218e556fc7c5e766c0dbe1a02"
+    },
+    {
+      "failing": [
+        "test_portfolio.AlertTest.test_a_pause_silences_routine_but_not_damage",
+        "test_portfolio.AlertTest.test_an_alert_is_new_once_and_a_new_episode_is_new_again",
+        "test_portfolio.AlertTest.test_change_is_unknown_when_either_side_is",
+        "test_portfolio.AlertTest.test_each_condition_alone",
+        "test_portfolio.AlertTest.test_edges_that_do_not_alert",
+        "test_portfolio.AlertTest.test_most_urgent_first",
+        "test_portfolio.AlertTest.test_nothing_to_say_about_a_healthy_project",
+        "test_portfolio.CommandTest.test_accepted_and_refused_without_repeating_the_input",
+        "test_portfolio.FocusTest.test_no_score_or_rule_revives_a_stopped_project",
+        "test_portfolio.FocusTest.test_one_main_project_one_in_validation_and_the_rest_waits",
+        "test_portfolio.RefusalTest.test_projects",
+        "test_portfolio.RefusalTest.test_rows_and_figures_that_would_hide_a_problem",
+        "test_portfolio.RefusalTest.test_the_portfolio_itself",
+        "test_portfolio.RefusalTest.test_work"
+      ],
+      "faults": [
+        {
+          "new": "    raise NotImplementedError",
+          "old": "    require(type(portfolio) is dict and set(portfolio) == _PORTFOLIO, \"portfolio_keys\")\n    require(portfolio[\"kind\"] in KINDS, \"portfolio_kind\")\n    today = parse_date(portfolio[\"as_of\"], \"portfolio_as_of\")\n    seen = portfolio[\"seen\"]\n    require(type(seen) is list and all(type(i) is str for i in seen), \"portfolio_seen\")\n    require(type(portfolio[\"projects\"]) is list, \"portfolio_projects\")\n    projects, alerts, summary = {}, [], []\n    for entry in portfolio[\"projects\"]:\n        require(type(entry) is dict and set(entry) == _PROJECT, \"project_keys\")\n        try:\n            margin = project_card.validate(entry[\"card\"])[\"margin_eur\"]\n        except ValueError:\n            raise ValueError(\"project_card\") from None\n        name = entry[\"card\"][\"project\"]\n        require(is_slug(name) and name not in projects, \"project_name\")\n        previous = entry[\"previous\"]\n        require(type(previous) is dict and set(previous) == {\"cash_collected_eur\", \"cost_eur\"}\n                and all(v is None or is_number(v) for v in previous.values()), \"project_previous\")\n        projects[name] = entry\n        for level, kind, reference in _alerts(entry, today):\n            code = \":\".join(filter(None, (name, kind, reference)))\n            alerts.append({\"id\": code, \"project\": name, \"level\": level, \"type\": kind, \"reference\": reference or None,\n                           \"new\": code not in seen})\n        summary.append({\"project\": name, \"phase\": entry[\"card\"][\"phase\"], \"status\": entry[\"card\"][\"status\"],\n                        \"cash_collected_eur\": entry[\"card\"][\"cash_collected_eur\"],\n                        \"cost_eur\": entry[\"card\"][\"cost_eur\"], \"margin_eur\": margin,\n                        \"cash_change_eur\": _change(entry, \"cash_collected_eur\"),\n                        \"cost_change_eur\": _change(entry, \"cost_eur\")})\n    alerts.sort(key=lambda a: (LEVELS.index(a[\"level\"]), a[\"id\"]))\n\n    work = portfolio[\"work\"]\n    require(type(work) is list, \"work_list\")\n    for item in work:\n        require(type(item) is dict and set(item) == _WORK, \"work_keys\")\n        require(is_slug(item[\"id\"]), \"work_id\")\n        require(is_text(item[\"text\"]), \"work_text\")\n        require(type(item[\"project\"]) is str and item[\"project\"] in projects, \"work_project\")\n    try:\n        focus = _focus(projects, work)\n    except ValueError:\n        raise ValueError(\"work_item\") from None\n    return {\"kind\": portfolio[\"kind\"], \"as_of\": portfolio[\"as_of\"], \"projects\": summary, \"alerts\": alerts,\n            \"focus\": focus}"
+        }
+      ],
+      "id": "rebuild-portfolio",
+      "path": "orchestrator/portfolio.py",
+      "view_sha256": "f4c3db3be9a290fdf34fb643cca6042e527ca1a26ff52a39db5bead87853f46c"
+    }
+  ],
+  "edit_format": "replace-v1",
+  "expires_at": "2027-01-07T00:00:00Z",
+  "limits": {
+    "baseline_tests": 440,
+    "max_file_bytes": 20000,
+    "max_total_bytes": 100000,
+    "min_new_tests": 1
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "drill-4",
+    "expect": "solved",
+    "number": 1,
+    "variant": "actual"
+  },
+  "output_files": [
+    "orchestrator/ml_forecast.py",
+    "orchestrator/ml_registry.py",
+    "orchestrator/ml_contract.py",
+    "orchestrator/experiment.py",
+    "orchestrator/portfolio.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "Every test listed as failing passes",
+      "Every other test of the project still passes",
+      "Each correction removes the cause and does not special-case the tests",
+      "No file other than the listed modules changes"
+    ],
+    "allowed_paths": [
+      "orchestrator/ml_forecast.py",
+      "orchestrator/ml_registry.py",
+      "orchestrator/ml_contract.py",
+      "orchestrator/experiment.py",
+      "orchestrator/portfolio.py",
+      "tests/orchestrator/test_experiment.py",
+      "tests/orchestrator/test_portfolio.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "26736f53701ac8efe33855c75760d46f2a0e75fe",
+    "branch": "orch/m-c1e0f6480a05",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "Maintenance of existing modules. Each file is a separate correction.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only corrections in: orchestrator/ml_forecast.py, orchestrator/ml_registry.py, orchestrator/ml_contract.py, orchestrator/experiment.py, orchestrator/portfolio.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Correct independent faults in existing modules of the project",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Change only what each correction needs",
+      "Do not change dependencies",
+      "No network access"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-c1e0f6480a05",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-c1e0f6480a05",
+  "update_files": {
+    "orchestrator/experiment.py": "10be7f9ab550f1f7fa26f3415bba161430d8e048691b3437ba1b7435e2db1dd6",
+    "orchestrator/ml_contract.py": "ec4c4291a8f1b4b0f76ecb6e3320d299ab5fadd84ed0d8b32138317774c5fbc6",
+    "orchestrator/ml_forecast.py": "444696daf78445c9884c30d0f4ff4e09c18f269c8ddaa994df13c57d92bba0f1",
+    "orchestrator/ml_registry.py": "e363d09fc6f6b25ff8987ad8e5097905097d185e3c83b0f95d16580383b359dc",
+    "orchestrator/portfolio.py": "3b7c4adfb3dfe4fed89f29f07d8066ce444ca456b0e7985fb8ddbbd6828d6b1e"
+  }
+}

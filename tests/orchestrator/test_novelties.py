@@ -60,6 +60,17 @@ class NoveltiesTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "proposed_without_date"):
             novelties.close(register(findings=[FINDING]), "new-thing", "proposed", "Preguntado.", TODAY)
 
+    def test_the_answer_to_a_proposal_is_recorded_before_its_reminder(self):
+        for answer in ("adopted", "discarded"):
+            with self.subTest(answer=answer):
+                data = novelties.close(register(findings=[FINDING]), "new-thing", "proposed", "Preguntado.", TODAY, "2027-01-20")
+                self.assertEqual(["finding:new-thing"], novelties.asked(data))
+                novelties.close(data, "new-thing", answer, "Respondido.", TODAY)
+                self.assertEqual(answer, data["findings"][0]["outcome"]["what"])
+                self.assertEqual([], novelties.asked(data))
+                with self.assertRaisesRegex(ValueError, "no_such_open_finding"):
+                    novelties.close(data, "new-thing", "adopted", "Otra vez.", TODAY)
+
     def test_what_is_pending_has_a_day_or_is_called_forgotten(self):
         self.assertEqual(["watch:undated"], ids(register(waiting=[])))
         self.assertEqual(["waiting:stuck"], ids(register(), datetime.date(2027, 1, 10))[1:])

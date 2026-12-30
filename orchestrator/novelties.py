@@ -113,6 +113,11 @@ def open_findings(register, today):
             or f["outcome"]["again"] is not None and parse_date(f["outcome"]["again"]) <= today]
 
 
+def asked(register):
+    """The needs whose novelty waits for the answer of the owner: they are no gap until the day to ask again."""
+    return [f"finding:{f['id']}" for f in register["findings"] if f["outcome"] and f["outcome"]["what"] == "proposed"]
+
+
 def undated(register, known):
     """What is not usable and nobody has to solve by any day: how the voice and Hugging Face were forgotten."""
     dated = {w["id"] for w in register["waiting"]}
@@ -170,7 +175,9 @@ def add(register, finding):
 
 
 def close(register, name, what, reason, today, again=None):
-    finding = next((f for f in open_findings(register, today) if f["id"] == name), None)
+    # The day to ask again says when to remind, not when the answer may come.
+    waiting = {f["id"] for f in open_findings(register, today)} | {need.removeprefix("finding:") for need in asked(register)}
+    finding = next((f for f in register["findings"] if f["id"] == name and name in waiting), None)
     require(finding is not None, "no_such_open_finding")
     finding["outcome"] = {"what": what, "at": today.isoformat(), "reason": reason, "again": again}
     return check(register)

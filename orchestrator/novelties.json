@@ -104,8 +104,8 @@
   {
    "id": "talk",
    "text": "Hablar con DVS por voz, desde el móvil.",
-   "covered": "partly",
-   "have": "voz de Claude en los proyectos, anunciada el 18/12/2026; sin probar en español.",
+   "covered": "yes",
+   "have": "voz de Claude en los proyectos, probada en español el 30/12/2026; consumo de cuota sin medir.",
    "outside": "Gemini Live 1, gratis con límite; teléfono por internet, de pago.",
    "reviewed_at": "2026-12-30"
   },
@@ -120,9 +120,9 @@
   {
    "id": "warn",
    "text": "Enterarse a tiempo de un fallo o de algo urgente.",
-   "covered": "yes",
-   "have": "mensajes en la aplicación y correo de GitHub si falla el vigilante.",
-   "outside": "llamadas o avisos por teléfono, sin comparar.",
+   "covered": "partly",
+   "have": "mensajes en la aplicación y correo de GitHub si falla el vigilante; ninguna llamada de teléfono.",
+   "outside": "ilert, 100 llamadas o SMS gratis al mes, sin probar; Grafana IRM, de reserva; PagerDuty gratis no llama a España.",
    "reviewed_at": "2026-12-30"
   },
   {
@@ -209,10 +209,10 @@
    "found_at": "2026-12-27",
    "by": "owner",
    "outcome": {
-    "what": "proposed",
+    "what": "adopted",
     "at": "2026-12-30",
-    "reason": "Se propuso al propietario una llamada de prueba; faltan idioma y consumo.",
-    "again": "2027-01-06"
+    "reason": "El propietario llamó desde el móvil el 30/12/2026 y funciona en español; falta medir el consumo.",
+    "again": null
    }
   },
   {

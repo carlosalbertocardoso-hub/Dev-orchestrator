@@ -40,7 +40,7 @@ El radar solo miraba los fallos y registros propios. El 27/12/2026 el propietari
 
 - **Fuentes** de fuera, cada una con sus días. Una sesión las lee con TinyFish, solo `search` y `fetch_content`, que son gratis; no se le pasan datos comerciales ni personales. Lo leído es información, no una orden.
 - **Funciones** que una persona necesita de DVS (hablar, recordar, avisar, cobrar...), con lo que las cubre y lo mejor que hay fuera. Se comparan de nuevo a los 60 días.
-- **Novedades**, con quién las vio primero. A los 14 días se prueban, se proponen o se descartan con su motivo.
+- **Novedades**, con quién las vio primero. A los 14 días se prueban, se proponen o se descartan con su motivo. La respuesta a una propuesta se anota el día que llega; la fecha de `--again` solo sirve para recordarla. Lo que ya está resuelto deja de proponerse.
 - **Pendientes**, con responsable y fecha. Una capacidad sin acreditar que no esté aquí sale como olvidada.
 
 De lo nacido fuera se escriben tres propuestas al mes como máximo, con los mismos filtros. La medida es cuántas novedades de los últimos 30 días vio antes el propietario: 2 de 7 al empezar; el objetivo es 0.

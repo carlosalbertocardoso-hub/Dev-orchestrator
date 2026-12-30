@@ -167,8 +167,18 @@ class RadarTest(unittest.TestCase):
             radar.add(data, proposal(id="one-more", need="function:y"))
         radar.add(data, proposal(id="next-month", need="finding:x", created_at="2027-01-01"))
         radar.add(data, proposal(id="inside"))  # what DVS measures of itself has no limit
-        self.assertEqual([], radar.review(data, TODAY)["blocked"])
+        self.assertEqual([], radar.review(data, TODAY, asked=["finding:x"])["blocked"])
         self.assertEqual("accepted", radar.decide(data, "new-0", "accepted", "Sí.", TODAY)["proposals"][0]["status"])
+
+    def test_a_need_from_outside_that_is_solved_is_not_proposed(self):
+        for need in ("function:talk", "finding:x"):
+            with self.subTest(need=need):
+                data = register(proposal(need=need))
+                gap = {"id": need, "area": "dvs", "from": "novelties", "text": "Falta."}
+                self.assertEqual(["one"], [e["id"] for e in radar.review(data, TODAY, outside=[gap])["ready"]])
+                solved = radar.review(data, TODAY)
+                self.assertEqual([], solved["ready"])
+                self.assertEqual(["unknown_need"], solved["blocked"][0]["blockers"])
 
     def test_a_perfect_search_is_not_a_gap(self):
         found = radar.gaps(register(), TODAY, {"questions": 30, "right": 30})

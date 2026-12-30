@@ -278,13 +278,14 @@ def comes_back(entry, today):
     return bool(again) and parse_date(again) <= today
 
 
-def review(register, today, search=None, improve=None, cards=(), most=MOST, outside=()):
+def review(register, today, search=None, improve=None, cards=(), most=MOST, outside=(), asked=()):
     check(register)
     missing = gaps(register, today, search, improve, cards, outside)
     needs = {g["id"]: g["area"] for g in missing}
     unmeasured = [name for name, seen in (("measure:search", search), ("measure:improve", improve)) if seen is None]
     # Its novelty leaves the gaps when it is closed as proposed, and the proposal goes on waiting for an answer.
-    unmeasured += [e["need"] for e in register["proposals"] if e["need"].startswith(OUTSIDE)]
+    # A function already covered, or a novelty adopted or discarded, is solved: nothing to propose for it.
+    unmeasured += asked
     waiting, blocked, held = {}, [], []
     for entry in register["proposals"]:
         if entry["status"] == "rejected" and not comes_back(entry, today):
@@ -390,7 +391,7 @@ def main(argv=None):
             news = novelties.load()
             report = review(join([register, *map(load, args.also)]), today, search,
                             load(args.improve) if args.improve else None, cards, 1 if args.one else MOST,
-                            novelties.gaps(news, today))
+                            novelties.gaps(news, today), novelties.asked(news))
             report["outside"] = novelties.score(news, today)
             print(json.dumps(report, indent=1, ensure_ascii=False) if args.json
                   else f"{text(report)}\n\n{novelties.summary(news, today)}")

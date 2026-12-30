@@ -146,8 +146,40 @@ def paused(names):
     return len(set(map(first, names))) >= DAILY_FAILURES
 
 
+def quota_stops(queue):
+    """The tasks whose receipt shows a quota problem that nobody has cleared (`orchestrator.loop --clear`).
+
+    Each start burns the name of its task, so with no quota the schedule would spend the whole queue for nothing.
+    A receipt that cannot be read stops nothing: only this executor writes them, and the board reports it.
+    """
+    from orchestrator import failures
+    results, found = os.path.join(queue, "results"), []
+    for name in sorted(os.listdir(results) if os.path.isdir(results) else ()):
+        path, task_id = os.path.join(results, name), name.removesuffix(".txt")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}\.txt", name) or os.path.islink(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as handle:
+                if failures.classify(handle.read())["cause"] != "quota":
+                    continue
+        except (OSError, ValueError, KeyError, TypeError):  # verified ones are ValueError too
+            continue
+        try:
+            with open(os.path.join(queue, "decisions", task_id + ".json"), encoding="utf-8") as handle:
+                cleared = core.mapping(json.load(handle)).get("cleared") is True
+        except (OSError, ValueError):
+            cleared = False
+        if not cleared:
+            found.append(task_id)
+    return found
+
+
 def from_queue(tasks, root, clone, now, recorded, reserved):
     """The first valid task. A bad entry is reported and skipped, so it cannot block the others."""
+    stops = quota_stops(os.path.dirname(os.path.abspath(tasks)))
+    if stops:
+        print(f"Queue stopped until the quota is cleared: {', '.join(stops)}")
+        return None
     halts = f"refs/tags/halt/{now:%Y-%m-%d}/"
     if paused(ref.removeprefix(halts) for ref in reserved if ref.startswith(halts)):
         print(f"Queue paused until tomorrow: {DAILY_FAILURES} different tasks failed today")

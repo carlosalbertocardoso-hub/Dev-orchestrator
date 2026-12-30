@@ -194,8 +194,11 @@ def build(data):
     def paused(when):
         return executor.paused(name for name, f in failed_at if f.date() == when.date() and f <= when)
 
-    if valid:
+    if valid and quota:
+        pass  # the executor takes nothing until it is cleared: its silence is expected, and the alert below says why
+    elif valid:
         reference = max([r["stored_at"] for r in results.values()]
+                        + [moment(d["cleared_at"]) for d in data["decisions"].values() if d.get("cleared_at")]
                         + [min(tasks[r["task_id"]]["queued_at"] for r in valid)])
         missed, turns = [], []
         for slot in slots(reference):

@@ -214,6 +214,19 @@ class Alerts(Case):
         self.assertIn("quota:t-1", self.alerts({**snapshot, "decisions": {"t-1": {"cleared": False}}}))
         self.assertNotIn("quota:t-1", self.alerts({**snapshot, "decisions": {"t-1": {"cleared": True}}}))
 
+    def test_an_open_quota_problem_explains_the_silence_of_the_executor(self):
+        stopped = data(tasks={"t-1": task(), "t-2": task()}, results={"t-1": result(status=None, overage=True)},
+                       now=at("2026-12-25T20:00:00Z"))
+        self.assertIn("quota:t-1", self.alerts(stopped))
+        self.assertNotIn("schedule_silent", self.alerts(stopped))
+        self.assertNotIn("queue_empty", self.alerts(stopped))
+        self.assertEqual("PENDIENTE", board.build(stopped)["tasks"][1]["state"])
+        # Its turns count from the moment it was cleared, not from the receipt.
+        cleared = {**stopped, "decisions": {"t-1": {"cleared": True, "cleared_at": "2026-12-25T19:50:00Z"}}}
+        self.assertNotIn("schedule_silent", self.alerts(cleared))
+        self.assertEqual("2026-12-25T20:07:00Z", board.build(cleared)["tasks"][1]["expected_at"])
+        self.assertIn("schedule_silent", self.alerts({**cleared, "now": at("2026-12-26T12:00:00Z")}))
+
     def test_only_the_failures_of_the_day_pause_it(self):
         def paused(*stored):
             results = {f"f-{n}": result(when, task=f"f-{n}", status="failed") for n, when in enumerate(stored)}

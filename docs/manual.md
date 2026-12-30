@@ -49,7 +49,7 @@ python3 .github/pilot/coordinator.py capabilities --stale-days 30
 
 - Repara solo causas reparables, con el diagnóstico en el encargo nuevo: `ID-r1` y `ID-r2` como máximo. Si la causa se repite, para antes. Una cuenta de pruebas mal hecha se corrige una vez (`ID-n1`) y no gasta ronda.
 - Cuota, entorno, aislamiento, falta de veredicto o causa desconocida no se reintentan: deja un informe de diez líneas como máximo.
-- Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. No detiene el ejecutor: eso lo hace él con `AUTO_ENABLED`.
+- Un problema de cuota detiene todas las correcciones hasta `--clear ID`, que solo se usa cuando el propietario confirma la cuota. Desde el `CONTROL_SHA` que lo incluya, detiene también la cola del ejecutor, para que no gaste el nombre de los encargos siguientes; hasta entonces eso lo hace el propietario con `AUTO_ENABLED`.
 - Con dos encargos distintos fallidos en el día (UTC; un encargo y sus correcciones cuentan como uno) la corrección queda en cola y el ejecutor no la toma hasta el siguiente. El ejecutor hace esta misma pasada tras cada fallo ([detalle](d1-ejecutor.md)); a mano sirve para revisar o para lo que quedó retenido.
 
 **Ruta antigua** (suspendida). Si falla: `status` lo registra y `repair` crea un encargo nuevo (máximo dos) con archivos completos; como pide Opus, esta ruta ya no lo acepta y va por la cola. Si es ambiguo, no se reintenta.

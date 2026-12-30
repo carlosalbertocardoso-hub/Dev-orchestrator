@@ -201,11 +201,12 @@ def dump(value):
 
 
 def clear(data, clone, task_id):
-    """The owner confirmed the quota: later repairs may continue. The failed task stays closed."""
+    """The owner confirmed the quota: the queue and later repairs may continue. The failed task stays closed."""
     decision = data["decisions"].get(task_id)
     if not decision or decision.get("cause") != "quota" or decision.get("cleared"):
         raise ValueError("no open quota decision on that task")
-    return {"applied": commit(clone, {f"decisions/{task_id}.json": dump({**decision, "cleared": True})},
+    return {"applied": commit(clone, {f"decisions/{task_id}.json": dump(
+        {**decision, "cleared": True, "cleared_at": board.stamp(data["now"])})},
                               f"Quota confirmed by the owner after {task_id}")}
 
 

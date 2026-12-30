@@ -216,6 +216,44 @@ class GateTests(unittest.TestCase):
         self.assertIsNone(self.queue(refs("halt", "2026-12-24", 2))[0])
         self.assertEqual(self.queue(refs("halt", "2026-12-23", 2))[0], TASK)
 
+    def test_a_quota_problem_stops_the_queue_until_it_is_cleared(self):
+        """w-claims-2 and w-minutes-forecast-1, 2026-12-28: the second lost its name after the first was rejected."""
+        queue = self.tasks / "branch"
+        (queue / "results").mkdir(parents=True)
+        (queue / "decisions").mkdir()
+        self.tasks = queue / "tasks"
+        self.tasks.mkdir()
+        self.digest = self.write(manifest_for("a" * 40, {"orchestrator/x.py": "b" * 64}))
+
+        def receipt(name, status=None, **evidence):
+            event = {"pilot_id": name, "digest": "d", "run_id": 7, "base_sha": "a" * 40, "executor": "x/y"}
+            lines = [("PILOT_EVENT", event), ("PILOT_EVIDENCE", {"digest": "d", "run_id": "7", **evidence})]
+            if status:
+                lines.append(("PILOT_VERIFICATION", {"digest": "d", "run_id": "7", "status": status}))
+            (queue / f"results/{name}.txt").write_text(
+                "".join(f"2026-12-24T07:00:00.0Z {label} {json.dumps(data)}\n" for label, data in lines))
+        # Neither a verified answer, a wrong one nor a file that says nothing is a quota problem.
+        receipt("good-1", "passed", result="passed", using_overage=False)
+        receipt("wrong-1", result="failed", failures=["proposal_invalid"])
+        (queue / "results/torn-1.txt").write_text("nothing")
+        (queue / "results/bytes-1.txt").write_bytes(b"\xff\xfe")
+        self.assertEqual(self.queue()[0], TASK)
+
+        rejected = {"result": "failed", "failures": ["claude_step_failed", "proposal_invalid", "quota_unconfirmed"]}
+        receipt("w-1", **rejected)
+        found, log = self.queue()
+        self.assertEqual((found, log), (None, "Queue stopped until the quota is cleared: w-1\n"))
+        self.assertEqual(self.queue(now=NOW + datetime.timedelta(days=1))[0], None)  # another day changes nothing
+        decision = queue / "decisions/w-1.json"
+        for text in ("{", "[]", json.dumps({"cleared": False}), json.dumps({"cleared": "true"})):
+            decision.write_text(text)
+            self.assertIsNone(self.queue()[0], text)
+        decision.write_text(json.dumps({"cleared": True}))
+        self.assertEqual(self.queue()[0], TASK)
+        receipt("w-2", result="failed", using_overage=True)  # a new problem is not cleared by the old answer
+        self.assertIsNone(self.queue()[0])
+        self.assertEqual(executor.check_task(TASK, self.digest, str(self.tasks), str(ROOT), NOW)[0]["pilot_id"], TASK)
+
     def test_a_task_and_its_corrections_are_one_failure(self):
         """v-claims-1 and v-claims-1-r1, 2026-12-26: they stopped two tasks that had nothing to do with them."""
         def queue(*names):

@@ -22,8 +22,9 @@ class WatchWorkflow(unittest.TestCase):
     def test_it_only_reads(self):
         self.assertEqual(set(self.flow["permissions"].values()), {"read"})
         self.assertNotIn("permissions", self.job)
-        self.assertNotIn("secrets.", str(self.flow))
-        checkout, check = self.job["steps"]
+        checkout, check, beat = self.job["steps"]
+        self.assertNotIn("secrets.", str({**self.flow, "jobs": [checkout, check]}))
+        self.assertEqual(beat["env"], {"BEAT": "${{ secrets.ILERT_BEAT_URL }}"})
         self.assertEqual(checkout["with"], {"fetch-depth": 0, "persist-credentials": False})
         self.assertNotIn("${{", check["run"])
 
@@ -39,6 +40,21 @@ class WatchWorkflow(unittest.TestCase):
                                           "GITHUB_STEP_SUMMARY": str(summary)})
                 self.assertEqual((run.returncode, summary.read_text()), (expected, "estado\n"), run.stderr)
                 self.assertEqual([m for m in ("::warning", "::error") if m in run.stdout], [mark] if mark else [])
+
+    def test_it_says_it_is_alive_only_after_a_good_check(self):
+        beat = self.job["steps"][2]
+        self.assertNotIn("if", beat)  # the default: not after a red step
+        self.assertNotIn("${{", beat["run"])
+        for url, curl, said in (("", 0, "::notice"), ("https://beat.example/x", 0, ""), ("https://beat.example/x", 22, "::warning")):
+            with self.subTest(url=url, curl=curl), tempfile.TemporaryDirectory() as folder:
+                fake, seen = Path(folder, "curl"), Path(folder, "seen")
+                fake.write_text(f'#!/bin/sh\necho "$@" > {seen}\nexit {curl}\n')
+                fake.chmod(0o755)
+                run = subprocess.run(["bash", "-e", "-c", beat["run"]], capture_output=True, text=True,
+                                     env={"PATH": f"{folder}:{os.environ['PATH']}", "BEAT": url})
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(seen.exists() and url in seen.read_text(), bool(url))
+                self.assertEqual([m for m in ("::notice", "::warning") if m in run.stdout], [said] if said else [])
 
 
 if __name__ == "__main__":

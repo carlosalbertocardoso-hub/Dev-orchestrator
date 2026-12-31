@@ -124,8 +124,12 @@ def verdict(change):
 
 def check(register):
     """Refuse a record that contradicts itself or whose plan was edited after registering it."""
-    require(type(register) is dict and set(register) == {"schema", "provoked", "changes"}
+    require(type(register) is dict and set(register) == {"schema", "provoked", "treated", "changes"}
             and register["schema"] == 1, "register_keys")
+    require(type(register["treated"]) is dict and set(register["treated"]) <= set(failures.CAUSES), "register_treated")
+    for fix in register["treated"].values():
+        require(type(fix) is dict and set(fix) == {"at", "what"} and is_text(fix["what"]), "register_treated")
+        parse_moment(fix["at"], "register_treated")
     require(type(register["provoked"]) is dict and all(map(is_text, register["provoked"].values())), "register_provoked")
     seen = set()
     for change in register["changes"]:
@@ -298,9 +302,11 @@ def _median(runs, key):
 
 def measure(runs, search):
     """Each part with its own numbers. Counts and not percentages: there are very few tasks."""
-    real = [r for r in runs if not r["provoked"]]
+    # Claude refused these for lack of quota: nobody tried the task, so it is neither right nor wrong.
+    refused = [r for r in runs if r["cause"] == "quota"]
+    real = [r for r in runs if not r["provoked"] and r not in refused]
     first = [r for r in real if not r["retry"]]
-    broken = [r for r in runs if r["state"] == "failed" and not r["retry"]]
+    broken = [r for r in runs if r["state"] == "failed" and not r["retry"] and r not in refused]
     fixed = {r["first"] for r in runs if r["retry"] and r["state"] == "verified"}
     causes = {}
     for run in real:
@@ -322,6 +328,7 @@ def measure(runs, search):
     return {"tasks": len(first), "right_first_time": sum(r["state"] == "verified" for r in first),
             "unreadable": sum(r["state"] == "unreadable" for r in runs),
             "provoked": sorted({r["first"] for r in runs if r["provoked"]}), "causes": causes, "areas": areas,
+            "refused": len(refused),
             "enough_for_ml": sum(causes.values()) >= ML_MIN_FAILURES}
 
 
@@ -340,7 +347,19 @@ def watch(change, runs):
     return {"id": change["plan"]["id"], "state": state, "before": [bad_before, n_before], "after": [bad_after, n_after]}
 
 
-def next_step(measured, register, watched):
+def treated(register, runs):
+    """What happened with each cause since it was corrected: a fix closes nothing until real tasks show it."""
+    found = {}
+    for cause, fix in register["treated"].items():
+        after = [r for r in runs if not r["provoked"] and r["cause"] != "quota" and r["state"] != "unreadable"
+                 and r["at"] >= parse_moment(fix["at"], "register_treated")]
+        again = sum(r["cause"] == cause for r in after)
+        found[cause] = {"what": fix["what"], "again": again, "of": len(after),
+                        "state": "worse" if again >= REPEATED else "wait" if len(after) < MIN_AFTER else "holds"}
+    return found
+
+
+def next_step(measured, register, watched, fixes=None):
     """One thing to do, by fixed rules, the most urgent first."""
     def step(action, text, owner="claude"):
         return {"action": action, "text": text, "owner": owner}
@@ -357,12 +376,12 @@ def next_step(measured, register, watched):
             if needs_owner(change["plan"]):
                 return step("ask_owner", f"{name} ha pasado su prueba. Toca una pieza protegida: decide Carlos.", "carlos")
             return step("adopt", f"Adoptar {name}: ha pasado su prueba.")
-    causes = measured["causes"]
+    causes = {c: fixes[c]["again"] if c in (fixes or {}) else n for c, n in measured["causes"].items()}
     worst = max(causes, key=lambda c: (causes[c], c), default=None)
     if worst and causes[worst] >= REPEATED:
         area = next(a for a, blamed in BLAME.items() if worst in blamed)
         return step("plan", f"Preparar un cambio en «{AREAS[area]}»: {failures.CAUSES[worst][1]} "
-                            f"({causes[worst]} veces).")
+                            f"({causes[worst]} veces" + (" después de corregirlo)." if worst in (fixes or {}) else ")."))
     return step("collect", "No hay un fallo real repetido que corregir. Hacen falta encargos más "
                            "difíciles: si todo sale bien a la primera, ninguna mejora se nota.")
 
@@ -372,13 +391,14 @@ def cycle(data, register, search, clone=board.ROOT):
     runs = runs_of(data, register, clone)
     measured = measure(runs, search)
     watched = [watch(c, runs) for c in register["changes"] if c["status"] == "adopted"]
+    fixes = treated(register, runs)
     noted = ledger_experience.summarize_ledger(data["records"])
-    return {"at": board.stamp(data["now"]), **measured, "watched": watched, "pieces": pieces(clone),
+    return {"at": board.stamp(data["now"]), **measured, "watched": watched, "treated": fixes, "pieces": pieces(clone),
             "waits": waits(data),
             "noted": {key: noted[key] for key in ("total", "passed", "failed", "turns_total")},
             "changes": [{"id": c["plan"]["id"], "area": c["plan"]["area"], "status": c["status"],
                          "verdict": verdict(c)} for c in register["changes"]],
-            "next": next_step(measured, register, watched), "unknown": data["unknown"]}
+            "next": next_step(measured, register, watched, fixes), "unknown": data["unknown"]}
 
 
 def text(report):
@@ -393,7 +413,8 @@ def text(report):
         return f"{areas[area]['failures']} fallos en {areas[area]['of']} ejecuciones"
     lines = [f"Medición del {report['at'][:10]}",
              f"Encargos de la cola que salieron bien a la primera: {report['right_first_time']} de {report['tasks']}"
-             + (f" (aparte, {len(report['provoked'])} hecho para fallar)" if report["provoked"] else ""), "",
+             + (f" (aparte, {len(report['provoked'])} hecho para fallar)" if report["provoked"] else "")
+             + (f"; {report['refused']} sin intentar por falta de cuota" if report["refused"] else ""), "",
              *(f"- {AREAS[a]}: {share(a)}" for a in BLAME),
              f"- {AREAS['correction']}: {areas['correction']['corrected']} de {areas['correction']['failed_tasks']} "
              f"corregidos ({areas['correction']['provoked']} provocados)",
@@ -415,6 +436,9 @@ def text(report):
     lines += [f"Cambio {c['id']} ({AREAS[c['area']]}): {names[c['status']]}"
               + (", ha pasado su prueba" if c["status"] == "planned" and c["verdict"] == "adopt" else "")
               for c in report["changes"]]
+    lines += [f"Arreglo de «{failures.CAUSES[cause][1]}»: {fix['again']} fallos iguales en {fix['of']} encargos desde "
+              f"entonces; {dict(worse='no ha bastado', wait='aún son pocos para saberlo', holds='aguanta')[fix['state']]}"
+              for cause, fix in report["treated"].items()]
     lines += [f"Desconocido: {name}" for name in report["unknown"]]
     lines += [f"Machine Learning: {'hay datos para probarlo' if report['enough_for_ml'] else 'todavía no hay datos'}",
               f"Siguiente paso: {report['next']['text']}"]

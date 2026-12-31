@@ -104,6 +104,29 @@ El diseño proponía avisar con 1,25. Medido con 300 series inventadas sin ning�
 
 Un resultado todavía desconocido se espera: no cuenta como acierto ni como error.
 
+## El mismo bucle para todos los proyectos
+
+```bash
+python3 -m orchestrator.ml_projects CARPETA                         # estado, sin escribir nada
+python3 -m orchestrator.ml_projects CARPETA add ID DIAS.json        # {"2026-12-30": 12}
+python3 -m orchestrator.ml_projects CARPETA add ID META.json EXPORTACIÓN   # Search Console
+```
+
+`CARPETA/series.json` dice qué se cuenta cada día en cada proyecto, quién lo recoge y, si aún no hay nada que contar, a qué espera. Solo recuentos: nunca datos de personas. Lo arranca `health` en el ciclo diario; nadie tiene que acordarse.
+
+1. **Recoger.** Si los datos dejan de llegar, avisa.
+2. **Entrenar.** Desde 70 días compara tres formas de prever cada día con una semana de antelación, y repite cada 28 días nuevos contra la que esté en uso.
+3. **Vigilar.** Avisa si la última semana cae un 40 % o más respecto a las cuatro anteriores. Que una serie crezca no es una avería.
+4. **Proponer.** Una forma mejor se propone; ponerla en uso con datos reales lo aprueba el propietario.
+
+[Real] 31/12/2026, 91 días de apariciones de iClínicas en Google: gana la regla sencilla, copiar el mismo día de la semana anterior (error medio de 10,4 apariciones al día). La media de la última semana falla menos en conjunto (9,1), pero empeora en un tramo y la regla la rechaza; la regresión falla más (17,3). La causa es que las apariciones se multiplicaron en noviembre y diciembre.
+
+[Pruebas] Aviso de caída, sobre esos mismos 91 días y con caídas añadidas a propósito: ningún aviso falso en 57 días; una pérdida del 80 % se ve en 39 de 41 casos, en unos seis días; una del 50 %, solo en 7 de 41, porque la serie crecía. El umbral se eligió con estos datos, así que en otros puede ir peor.
+
+[Real] Prever qué encargo de programación fallará, con los 25 reales de la cola (3 fallos): no se puede todavía. Dejando uno fuera cada vez acierta 22 de 25, lo mismo que decir siempre «saldrá bien», y no prevé ningún fallo. `improve` avisa al llegar a 30 fallos.
+
+Un proyecto que vende puede usar este bucle, que es código propio. Kaggle y ModelScope siguen siendo solo para DVS.
+
 ## Repetir un experimento en Kaggle
 
 ```bash

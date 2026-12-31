@@ -23,7 +23,7 @@ SEGMENTS = 4  # consecutive stretches of the test, to see whether the result hol
 BLOCK, RESAMPLES = 4, 1000  # neighbouring weeks resemble each other, so they are resampled together
 _MODULES = ("data_contract", "ml_contract", "ml_data", "ml_forecast")
 _MODEL = {"schema", "name", "family", "features", "horizon", "season", "parameters", "residuals"}
-_PARAMETERS = {"seasonal_naive": set(), "train_mean": {"mean"},
+_PARAMETERS = {"seasonal_naive": set(), "recent_mean": set(), "train_mean": {"mean"},
                "linear": {"ridge", "center", "means", "scales", "weights"}}
 
 
@@ -130,6 +130,9 @@ def raw_forecast(model, week, history):
     """The number the model gives for a week, or None if an input is unknown."""
     if model["family"] == "seasonal_naive":
         return history.get(week - model["season"])
+    if model["family"] == "recent_mean":  # the last whole season already known when deciding
+        last = [history.get(week - model["horizon"] - n) for n in range(model["season"])]
+        return None if None in last else sum(last) / len(last)
     if model["family"] == "train_mean":
         return model["parameters"]["mean"]
     inputs, p = _inputs(model["features"], model["season"], week, history), model["parameters"]

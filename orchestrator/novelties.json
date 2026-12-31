@@ -98,6 +98,27 @@
    "url": "https://www.red.es/es/actualidad",
    "every_days": 14,
    "read_at": "2026-12-30"
+  },
+  {
+   "id": "agent-practice",
+   "what": "Buenas prácticas de bucles y agentes, de quien hace Claude",
+   "url": "https://www.anthropic.com/engineering",
+   "every_days": 14,
+   "read_at": "2026-12-31"
+  },
+  {
+   "id": "agent-security",
+   "what": "Riesgos de sistemas con agentes, OWASP; ver si cambia la lista",
+   "url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026",
+   "every_days": 30,
+   "read_at": "2026-12-31"
+  },
+  {
+   "id": "github-news",
+   "what": "Cambios de GitHub: Actions, seguridad y cobros",
+   "url": "https://github.blog/changelog/",
+   "every_days": 14,
+   "read_at": "2026-12-17"
   }
  ],
  "functions": [
@@ -314,6 +335,17 @@
    "url": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
    "kind": "independent",
    "released": "2026-12-26",
+   "found_at": "2026-12-31",
+   "by": "dvs",
+   "outcome": null
+  },
+  {
+   "id": "prune-the-harness",
+   "function": "build",
+   "text": "Anthropic recomienda volver a probar cada pieza al cambiar de modelo y quitar de una en una, midiendo. DVS añade reglas y piezas, pero no mide qué sobra.",
+   "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+   "kind": "vendor",
+   "released": "2026-03-24",
    "found_at": "2026-12-31",
    "by": "dvs",
    "outcome": null

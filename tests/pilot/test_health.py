@@ -84,6 +84,24 @@ class Judge(unittest.TestCase):
         self.assertEqual(of(judged(**failed), "tasks"), ["warn"])
         self.assertEqual(of(judged(**failed, decisions={"t-1": {"next_task": "t-1-r1"}}), "tasks"), [])
 
+    def test_a_failure_done_again_later_or_provoked_asks_for_nothing(self):
+        def made(objective):
+            return {**cases.task(), "manifest": {"spec": {"objective": objective}}}
+        failed = cases.result(status=None, evidence={"result": "failed", "failures": ["proposal_invalid"]})
+
+        def told(objective="Contar", merged="x", stored="2026-12-24T08:40:00Z", provoked=()):
+            snapshot = cases.data(
+                tasks={"t-1": made("Contar"), "t-2": made(objective)},
+                results={"t-1": failed, "t-2": cases.result(stored, task="t-2")},
+                pulls=[pull(merged=merged, state="closed", ref="orch/t-2")])
+            found = health.judge(snapshot, board.build(snapshot), NOW - HOUR, provoked)
+            return any("t-1 falló" in f["text"] for f in found)
+        self.assertFalse(told())
+        self.assertTrue(told(objective="Otra cosa"))
+        self.assertTrue(told(merged=None))
+        self.assertTrue(told(stored="2026-12-24T07:10:00Z"))  # done before the failure proves nothing about it
+        self.assertFalse(told(objective="Otra cosa", provoked=("t-1",)))
+
     def test_an_expired_task_is_told(self):
         self.assertEqual(of(judged(**{**self.healthy, "tasks": {"t-2": cases.task(problem="expired")}}), "tasks"), ["warn"])
 
@@ -313,6 +331,28 @@ class CommandLine(unittest.TestCase):
                       ["--private", "/tmp", "--end", "done", "--note", "a\nb"]):
             with self.subTest(wrong=wrong), self.assertRaises(SystemExit):
                 self.run_main(*wrong)
+
+
+class Learning(unittest.TestCase):
+    def test_a_folder_without_series_says_nothing_and_a_broken_one_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "series")
+            self.assertEqual([], health.learning(path, NOW))
+            path.mkdir()
+            self.assertEqual(["fail"], [f["status"] for f in health.learning(path, NOW)])
+            path.joinpath("series.json").write_text('{"schema": 1, "series": []}', encoding="utf-8")
+            self.assertEqual([], health.learning(path, NOW))
+
+    def test_minutes(self):
+        def days(value):
+            return {f"2026-12-{day:02}": value for day in range(1, 24)}
+        self.assertIn("faltan días", health.minutes({}, [], NOW)["text"])
+        self.assertIn("faltan días", health.minutes({**days(1), "2026-12-20": None}, [], NOW)["text"])
+        self.assertIn("faltan días", health.minutes({d: 1 for d in list(days(1))[9:]}, [], NOW)["text"])
+        self.assertEqual("ok", health.minutes(days(10), [], NOW)["status"])
+        # 23 days of 80 are 1.840; seven runs of the executor add 49; then 87 a day reach 2.000 in two days.
+        found = health.minutes(days(80), [NOW - HOUR] * 7, NOW)
+        self.assertEqual(("warn", True), (found["status"], "2026-12-26" in found["text"]), found)
 
 
 if __name__ == "__main__":

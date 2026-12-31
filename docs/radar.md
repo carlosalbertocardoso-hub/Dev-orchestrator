@@ -60,3 +60,12 @@ Mide de quién viene la prueba, no que la prueba demuestre el beneficio. El impa
 - El programa comprueba que haya una fuente, no que diga lo que se le atribuye.
 - La lectura de unas condiciones de uso no es asesoramiento jurídico.
 - Los números (90 días, tres propuestas, la escala) son propuestas, no valores medidos.
+
+## Leer fuera sin gastar Claude
+
+`python3 -m orchestrator.scout read negocio` (o `dvs`) descarga las fuentes de [scout.json](../orchestrator/scout.json) con un programa, Qwen elige las que encajan y Claude solo abre y comprueba las candidatas. El enlace y la fecha salen de la fuente, nunca del modelo. Con `--seen ARCHIVO` no se juzga dos veces lo mismo. Antes de cambiar de modelo, `python3 -m orchestrator.scout exam` tiene que aprobar.
+
+- Lo que lee es de terceros: es un dato, nunca una orden. Se dejan fuera las publicaciones con forma de clave o de datos de contacto, y no se leen autores.
+- Una fuente que no se puede abrir sale en `failed_sources` y el comando termina con 1: no es «no ha pasado nada».
+- Las fuentes necesitan estar permitidas en la red del entorno.
+- Solo para DVS: el servicio gratuito no es comercial.

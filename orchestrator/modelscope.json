@@ -6,6 +6,11 @@
    "model": "Qwen/Qwen3.8-27B",
    "thinking": true,
    "proof": "2026-12-31, un cambio con 2 fallos ya conocidos: encontró 1, y 4 avisos que no lo eran o eran menores; tardó 7 minutos. Sin razonar, no encontró ninguno legible. Solo como segunda opinión, comprobando cada aviso."
+  },
+  "read-outside": {
+   "model": "Qwen/Qwen3.8-27B",
+   "thinking": false,
+   "proof": "2026-12-31, scout exam con 24 publicaciones inventadas y respuesta conocida: Qwen3.8-27B sin razonar aprobó 4 de 5 pasadas (en la otra dejó escapar 1 de 9) y nunca dejó entrar ruido; 5 a 12 s. Qwen4-35B-A3B aprobó 1 pasada y la siguiente dio HTTP 429. Casos claros: cada candidata se comprueba."
   }
  },
  "known": [

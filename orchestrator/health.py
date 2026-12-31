@@ -35,7 +35,7 @@ from .router import load_catalog
 HOUR = datetime.timedelta(hours=1)
 QUIET = 24 * HOUR  # nobody pushed anything to the repository, not even the executor
 WAITING = 24 * HOUR  # a pull request that nobody closes
-CYCLE_LATE = 7 * HOUR  # it starts every three hours: two starts were missed
+CYCLE_LATE = 30 * HOUR  # it starts once a day, and may start hours late
 EVIDENCE_DAYS = 30  # a route that nobody has seen work for longer is no longer known to work
 MARKS = {"ok": "BIEN", "warn": "AVISO", "fail": "FALLA", "unknown": "NO SE SABE"}
 PULSE = "ultimo-ciclo.json"

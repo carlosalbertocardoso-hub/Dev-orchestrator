@@ -176,14 +176,14 @@ class Private(unittest.TestCase):
 
     def test_the_gap_between_cycles(self):
         self.assertEqual(self.run_at(0)["cycle"]["status"], "ok")
-        self.assertEqual(self.run_at(7, started=False)["cycle"]["status"], "ok")
-        self.assertEqual(self.run_at(8, started=False)["cycle"]["status"], "fail")
-        self.assertEqual(self.run_at(8)["cycle"]["status"], "fail")  # told once, by the cycle that comes back
-        self.assertEqual(self.run_at(9)["cycle"]["status"], "ok")
+        self.assertEqual(self.run_at(30, started=False)["cycle"]["status"], "ok")
+        self.assertEqual(self.run_at(31, started=False)["cycle"]["status"], "fail")
+        self.assertEqual(self.run_at(31)["cycle"]["status"], "fail")  # told once, by the cycle that comes back
+        self.assertEqual(self.run_at(32)["cycle"]["status"], "ok")
         self.assertEqual(self.run_at(1, started=False)["cycle"]["status"], "warn")
         for bad in ("", "[]", '{"started": "2026-12-24T09:00:00"}'):
             self.folder.joinpath(health.PULSE).write_text(bad)
-            self.assertEqual(self.run_at(9, started=False)["cycle"]["status"], "unknown")
+            self.assertEqual(self.run_at(32, started=False)["cycle"]["status"], "unknown")
 
     def test_a_cycle_notes_how_it_ended(self):
         self.run_at(0)

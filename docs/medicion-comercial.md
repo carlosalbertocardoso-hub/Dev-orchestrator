@@ -2,7 +2,7 @@
 
 ## Definiciones y reglas de conteo
 
-Unidad: organización potencial, no persona. Cada organización se cuenta una sola vez por etapa durante el periodo, en la semana en que alcanza por primera vez esa etapa. Registrar únicamente acciones reales y verificables en el registro privado autorizado; no publicar identificadores, nombres, teléfonos, correos ni datos de pacientes.
+Unidad: organización potencial, no persona. Cada organización se cuenta una sola vez por etapa durante el periodo, en la semana en que alcanza por primera vez esa etapa. Registrar únicamente acciones reales y verificables en el registro privado autorizado; no publicar identificadores, nombres, teléfonos, correos ni otros datos personales.
 
 - **Contacto:** organización a la que se ha realizado un primer acercamiento comercial autorizado; no cuenta una lista preparada ni un intento no realizado.
 - **Respuesta:** organización contactada que emite una respuesta humana, positiva o negativa; excluir rebotes y respuestas automáticas.

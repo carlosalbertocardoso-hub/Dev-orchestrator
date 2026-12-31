@@ -4,7 +4,12 @@
   "s-change-1": "A8: encargo hecho para fallar",
   "x-fault-1": "26/12/2026: fallo provocado para probar la corrección con Opus; su corrección la rechazó Claude por cuota"
  },
- "treated": {},
+ "treated": {
+  "proposal_invalid": {
+   "at": "2026-12-31T12:00:00+00:00",
+   "what": "Cada encargo avisa de que se rechaza lo que parezca una clave, también inventada, y de que los caracteres raros van escapados también en las pruebas"
+  }
+ },
  "changes": [
   {
    "plan": {

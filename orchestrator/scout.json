@@ -4,16 +4,51 @@
   "negocio": {
    "look_for": "Personas o empresas que cuentan un problema propio que hoy resuelven a mano o mal, piden una herramienta, preguntan por una que no existe o dicen que pagan o pagarían por resolverlo. No sirve: opiniones, política, noticias, ofertas de empleo, quien anuncia su propio producto ni preguntas de curiosidad.",
    "sources": [
-    {"id": "hn-ask", "format": "hn", "url": "https://hn.algolia.com/api/v1/search_by_date?tags=ask_hn&hitsPerPage=100"},
-    {"id": "reddit-smallbusiness", "format": "feed", "url": "https://www.reddit.com/r/smallbusiness/new/.rss?limit=50"},
-    {"id": "reddit-somebodymakethis", "format": "feed", "url": "https://www.reddit.com/r/SomebodyMakeThis/new/.rss?limit=50"}
+    {
+     "id": "hn-would-pay",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22would%20pay%20for%22&advancedSyntax=true&typoTolerance=false&tags=comment&hitsPerPage=50"
+    },
+    {
+     "id": "hn-tool-for",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22is%20there%20a%20tool%22&advancedSyntax=true&typoTolerance=false&tags=(story,comment)&hitsPerPage=50"
+    },
+    {
+     "id": "hn-by-hand",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22by%20hand%20every%22&advancedSyntax=true&typoTolerance=false&tags=comment&hitsPerPage=50"
+    },
+    {
+     "id": "hn-ask",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?tags=ask_hn&hitsPerPage=100"
+    }
    ]
   },
   "dvs": {
    "look_for": "Lanzamientos o cambios que un sistema de agentes de programación con presupuesto de cero euros podría usar ya: modelos nuevos, cuotas gratuitas, cambios de precio o de límites, herramientas para agentes, memoria, pruebas o revisión de código, y fallos o cierres de servicios que use. No sirve: opiniones, política, empleo, hardware ni inversión de empresas.",
    "sources": [
-    {"id": "simonwillison", "format": "feed", "url": "https://simonwillison.net/atom/everything/"},
-    {"id": "hn-front", "format": "hn", "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60"}
+    {
+     "id": "simonwillison",
+     "format": "feed",
+     "url": "https://simonwillison.net/atom/everything/"
+    },
+    {
+     "id": "hn-front",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60"
+    },
+    {
+     "id": "hn-agents",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22coding%20agent%22&advancedSyntax=true&typoTolerance=false&tags=show_hn&numericFilters=points%3E20&hitsPerPage=50"
+    },
+    {
+     "id": "hn-free-tier",
+     "format": "hn",
+     "url": "https://hn.algolia.com/api/v1/search_by_date?query=%22free%20tier%22&advancedSyntax=true&typoTolerance=false&tags=story&numericFilters=points%3E20&hitsPerPage=50"
+    }
    ]
   }
  }

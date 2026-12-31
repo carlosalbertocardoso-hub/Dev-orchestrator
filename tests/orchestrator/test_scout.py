@@ -60,7 +60,7 @@ class ScoutTest(unittest.TestCase):
 
     def test_link_and_date_come_from_the_source_and_private_or_old_items_stay_here(self):
         sent = []
-        report, judged = self.read(web(['```json\n[{"n": 1, "why": "lo hace a mano"}]\n```'], sent))
+        report, judged = self.read(web(["```\n1 | lo hace a mano\n```"], sent))
         self.assertEqual([{"date": "2026-12-30", "url": "https://one.example/a", "title": "Facturas a mano",
                            "why_model": "lo hace a mano"}], report["candidates"])
         self.assertEqual((3, 1, 2), (report["read"], report["left_out_private"], report["judged"]))
@@ -75,17 +75,24 @@ class ScoutTest(unittest.TestCase):
         self.assertEqual((0, [], []), (report["read"], judged, report["candidates"]))
 
     def test_a_closed_source_or_a_bad_answer_is_told_and_not_marked_as_seen(self):
-        report, judged = self.read(web(['[{"n": 99}]'], pages={"https://two.example/api": HN}))
+        report, judged = self.read(web(['99 | x', '{"n": [1]}'], pages={"https://two.example/api": HN}))
         self.assertEqual([{"source": "one", "error": "URLError"}], report["failed_sources"])
-        self.assertEqual((["answer_item"], [], 0), (report["failed_batches"], judged, report["judged"]))
+        self.assertEqual((["answer_not_as_asked"], [], 0), (report["failed_batches"], judged, report["judged"]))
 
     def test_the_short_limit_of_the_free_service_is_waited_out_only_twice(self):
         waits = []
-        self.assertEqual(2, self.read(web([429, "[]"]), waits=waits)[0]["judged"])
+        self.assertEqual(2, self.read(web([429, "NINGUNA"]), waits=waits)[0]["judged"])
         self.assertEqual([20], waits)
         waits = []
         self.assertEqual(["HTTPError"], self.read(web([429, 429, 429]), waits=waits)[0]["failed_batches"])
         self.assertEqual([20, 60], waits)
+
+    def test_a_comment_counts_and_a_badly_formed_answer_is_asked_again_once(self):
+        comment = json.dumps({"hits": [{"objectID": "8", "story_title": "Hilo", "comment_text": "<p>Pagaría</p>",
+                                        "created_at": "2026-12-30T00:00:00Z"}]})
+        self.assertEqual([("Hilo", "Pagaría")], [(i["title"], i["text"]) for i in scout.parse("hn", comment)])
+        report = self.read(web(["No hay JSON", "2 | sí"]))[0]
+        self.assertEqual((1, []), (len(report["candidates"]), report["failed_batches"]))
 
     def test_a_feed_that_could_blow_up_is_refused(self):
         with self.assertRaisesRegex(ValueError, "entities"):
@@ -94,7 +101,7 @@ class ScoutTest(unittest.TestCase):
     def test_the_exam_fails_a_model_that_keeps_everything_or_misses(self):
         paper = {"negocio": {"look_for": "x", "items": [
             {"keep": True, "title": "a", "text": ""}, {"keep": False, "title": "b", "text": ""}]}}
-        for answer, passed in (('[{"n": 1}]', True), ('[{"n": 1}, {"n": 2}]', False), ("[]", False)):
+        for answer, passed in (("1 | a", True), ("1 | a\n2 | b", False), ("NINGUNA", False)):
             with self.subTest(answer=answer):
                 self.assertEqual(passed, scout.exam(modelscope.load(), paper, web([answer]))["passed"])
 

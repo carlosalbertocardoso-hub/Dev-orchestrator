@@ -10,7 +10,7 @@
   "read-outside": {
    "model": "Qwen/Qwen3.8-27B",
    "thinking": false,
-   "proof": "2026-12-31, scout exam con 24 publicaciones inventadas y respuesta conocida: 9 de 9 buenas y 0 de 15 de ruido, incluidas 2 que intentaban dar órdenes; 12 s sin razonar. Casos claros: cada candidata se comprueba."
+   "proof": "2026-12-31, scout exam con 24 publicaciones inventadas y respuesta conocida: Qwen3.8-27B sin razonar aprobó 4 de 5 pasadas (en la otra dejó escapar 1 de 9) y nunca dejó entrar ruido; 5 a 12 s. Qwen4-35B-A3B aprobó 1 pasada y la siguiente dio HTTP 429. Casos claros: cada candidata se comprueba."
   }
  },
  "known": [

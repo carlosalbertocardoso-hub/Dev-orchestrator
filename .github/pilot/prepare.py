@@ -144,7 +144,9 @@ def expand(brief, checkout, *, now, projects=None, records=None):
         "excluded_paths": [".env.example", ".github"],
         "restrictions": [budget["restriction"], "Do not change dependencies", "No network access",
                          "Every file ends with a newline and holds only printable characters, newlines and tabs; "
-                         "write any other character as an escape such as \\u00a0"],
+                         "write any other character, also in tests and patterns, as an escape such as \\u00a0",
+                         "No file may hold anything shaped like a password, key or token, not even an invented one in "
+                         "a test: a name such as password, secret or token followed by = or : and a value is refused"],
         "required_capabilities": ["code", "tests"], "acceptance_criteria": criteria,
         "verification_commands": ["npm test", "tsc --noEmit"] if node else
                                  ["python3 -m unittest discover -s tests/orchestrator"],

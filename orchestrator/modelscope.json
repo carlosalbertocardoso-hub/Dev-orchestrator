@@ -6,6 +6,11 @@
    "model": "Qwen/Qwen3.8-27B",
    "thinking": true,
    "proof": "2026-12-31, un cambio con 2 fallos ya conocidos: encontró 1, y 4 avisos que no lo eran o eran menores; tardó 7 minutos. Sin razonar, no encontró ninguno legible. Solo como segunda opinión, comprobando cada aviso."
+  },
+  "read-outside": {
+   "model": "Qwen/Qwen3.8-27B",
+   "thinking": false,
+   "proof": "2026-12-31, scout exam con 24 publicaciones inventadas y respuesta conocida: 9 de 9 buenas y 0 de 15 de ruido, incluidas 2 que intentaban dar órdenes; 12 s sin razonar. Casos claros: cada candidata se comprueba."
   }
  },
  "known": [

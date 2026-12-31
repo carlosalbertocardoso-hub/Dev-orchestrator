@@ -27,14 +27,14 @@
    "what": "Novedades de la API de OpenAI",
    "url": "https://developers.openai.com/api/docs/changelog",
    "every_days": 14,
-   "read_at": null
+   "read_at": "2026-12-31"
   },
   {
    "id": "qwen-news",
    "what": "Modelos nuevos de Alibaba Model Studio",
    "url": "https://www.alibabacloud.com/help/en/model-studio/newly-released-models",
    "every_days": 14,
-   "read_at": null
+   "read_at": "2026-12-31"
   },
   {
    "id": "free-tiers",
@@ -76,14 +76,14 @@
    "what": "Cambios de Cloudflare, donde corre el asistente web",
    "url": "https://developers.cloudflare.com/changelog/",
    "every_days": 30,
-   "read_at": null
+   "read_at": "2026-12-31"
   },
   {
    "id": "practitioners",
    "what": "Experiencia de quien lo usa, para contrastar los anuncios",
    "url": "https://simonwillison.net/",
    "every_days": 7,
-   "read_at": null
+   "read_at": "2026-12-31"
   },
   {
    "id": "grants",
@@ -293,6 +293,28 @@
    "kind": "independent",
    "released": null,
    "found_at": "2026-12-30",
+   "by": "dvs",
+   "outcome": null
+  },
+  {
+   "id": "claude-holiday-2x",
+   "function": "compute",
+   "text": "Claude cuenta la mitad en los límites de cinco horas y semanal de Pro hasta el 3/1/2027 a las 16:00 PT; el reinicio gratuito caducó el 24/12.",
+   "url": "https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion",
+   "kind": "vendor",
+   "released": "2026-12-21",
+   "found_at": "2026-12-31",
+   "by": "dvs",
+   "outcome": null
+  },
+  {
+   "id": "rules-pile-up",
+   "function": "remember",
+   "text": "Un empleado de Anthropic dice que los modelos 5.6 obedecen de más las reglas y que conviene limpiarlas cada cierto tiempo. Probar con las notas del proyecto.",
+   "url": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
+   "kind": "independent",
+   "released": "2026-12-26",
+   "found_at": "2026-12-31",
    "by": "dvs",
    "outcome": null
   }

@@ -1,0 +1,218 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "notice",
+        "stdout": [
+          "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": \"2026-12-28\", \"pace_known\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 1195, \"per_day\": 200.5, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "both",
+        "stdout": [
+          "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": \"2026-12-31\", \"notice_on\": \"2026-12-28\", \"pace_known\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 2100, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "over",
+        "stdout": [
+          "{\"affordable_per_day\": 0.0, \"days_to_reset\": 6, \"limit_on\": \"2026-12-26\", \"notice_on\": \"2026-12-26\", \"pace_known\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 1195, \"per_day\": null, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "unknown",
+        "stdout": [
+          "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": null, \"pace_known\": false}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 1195, \"per_day\": 0, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "still",
+        "stdout": [
+          "{\"affordable_per_day\": 134.2, \"days_to_reset\": 6, \"limit_on\": null, \"notice_on\": null, \"pace_known\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"used\": 1500, \"per_day\": 100, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "edge",
+        "stdout": [
+          "{\"affordable_per_day\": 83.3, \"days_to_reset\": 6, \"limit_on\": \"2026-12-31\", \"notice_on\": \"2026-12-26\", \"pace_known\": true}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2026-12-26\"}",
+        "name": "dates"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 2500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "notice-high"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": -1, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "negative"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": 1195, \"per_day\": true, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "bool"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": \"SENTINEL-DO-NOT-ECHO\", \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\"}",
+        "name": "type"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"used\": 1195, \"per_day\": 160, \"notice\": 1500, \"limit\": 2000, \"today\": \"2026-12-26\", \"resets\": \"2027-01-01\", \"note\": \"SENTINEL-DO-NOT-ECHO\"}",
+        "name": "extra"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{",
+        "name": "json"
+      }
+    ],
+    "module": "orchestrator.minutes_forecast",
+    "never_echo": [
+      "SENTINEL-DO-NOT-ECHO"
+    ],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/actions_minutes.py": "b5a5b5b0f5d151a2effeb5f5982387e2308441ca4a705ec018605f5247bb3906"
+  },
+  "expires_at": "2027-01-13T00:00:00Z",
+  "limits": {
+    "baseline_tests": 661,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 4
+  },
+  "manifest_version": 1,
+  "output_files": [
+    "orchestrator/minutes_forecast.py",
+    "tests/orchestrator/test_minutes_forecast.py"
+  ],
+  "route_evidence_run": null,
+  "spec": {
+    "acceptance_criteria": [
+      "The input is a dict with exactly the keys used, per_day, notice, limit, today and resets; an extra or missing key is refused",
+      "used, notice and limit are finite numbers and per_day is one or None when unknown; used and per_day are not negative, notice is above 0 and not above limit; bools are refused; today and resets are real calendar dates written YYYY-MM-DD, with resets later than today",
+      "days_to_reset is the days from today to resets",
+      "notice_on is today when used is already at least notice; otherwise it is today plus the smallest whole number of days k for which used + per_day * k is at least notice, but None when per_day is None or 0 or when that day is not earlier than resets",
+      "limit_on follows the same rule with limit instead of notice",
+      "affordable_per_day is limit minus used, or 0 when negative, divided by days_to_reset, as a float rounded to 1 decimal",
+      "pace_known is whether per_day is not None",
+      "It returns a dict with exactly the keys days_to_reset, notice_on, limit_on, affordable_per_day and pace_known, with the dates written YYYY-MM-DD",
+      "The command line takes one JSON file: it prints the result as one line of JSON with sorted keys and exits 0; for an unreadable file, invalid JSON or refused input it exits 2 with one line on stderr that never repeats the input",
+      "The module uses only the standard library and orchestrator modules, writes no file, uses no network and runs nothing on import",
+      "The new tests use unittest, import orchestrator.minutes_forecast, and cover the results and the rejected inputs"
+    ],
+    "allowed_paths": [
+      "orchestrator/minutes_forecast.py",
+      "tests/orchestrator/test_minutes_forecast.py",
+      "orchestrator/actions_minutes.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "34fab58e70abcd5bab254e4a395db2d24fab2219",
+    "branch": "orch/w-minutes-forecast-2-r1",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "low",
+    "context": "The use comes from the owner or from orchestrator.actions_minutes. An unknown pace is never a pace of zero.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/minutes_forecast.py, tests/orchestrator/test_minutes_forecast.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 10,
+    "objective": "Say on which day a monthly allowance of minutes reaches its notice and its limit at the current pace",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-opus-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character as an escape such as \\u00a0",
+      "A previous attempt ended with: no verified proposal",
+      "Correct what this machine diagnosis of the previous attempt shows: {\"causes\": [\"proposal_invalid\"], \"num_turns\": 3, \"previous_task\": \"w-minutes-forecast-2\", \"proposal_refused\": \"secret_shaped_content\", \"round\": 1}"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "w-minutes-forecast-2-r1",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "w-minutes-forecast-2-r1"
+}

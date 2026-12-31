@@ -1,0 +1,20 @@
+{
+  "action": "repair",
+  "cause": "proposal_invalid",
+  "causes": [
+    "proposal_invalid"
+  ],
+  "cleared": false,
+  "decided_at": "2026-12-31T03:07:56Z",
+  "facts": {
+    "num_turns": 3,
+    "proposal_refused": "secret_shaped_content"
+  },
+  "next_task": "w-minutes-forecast-2-r1",
+  "owner": "claude",
+  "reason": null,
+  "round": 0,
+  "run_id": 52891261343,
+  "task_id": "w-minutes-forecast-2",
+  "version": 1
+}

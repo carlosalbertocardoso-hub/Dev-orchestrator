@@ -18,7 +18,7 @@ Los buscadores cambian cada semana. Ningún consejo se da sin haber mirado qué 
 ## 1. Medir
 
 1. Rastrear la web y sacar el informe. Leer el texto de las páginas principales en el archivo del rastreo: es lo que ve un buscador.
-2. Si hay exportación de Search Console, añadirla. Es la única fuente con datos de Google; las notas de otras herramientas son estimaciones suyas.
+2. Si hay exportación de Search Console, añadirla. Guardar también sus días con `python3 -m orchestrator.ml_projects CARPETA/series add ID META.json EXPORTACIÓN`: alimenta la previsión y el aviso de caída de ese proyecto. Es la única fuente con datos de Google; las notas de otras herramientas son estimaciones suyas.
 3. Leer qué se cambió ya y cuándo, para no proponer lo hecho ni atribuir a un cambio lo que hizo otro.
 
 ## 2. Entender la demanda

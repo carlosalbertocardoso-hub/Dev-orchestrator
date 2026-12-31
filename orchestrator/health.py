@@ -10,6 +10,7 @@ DIR holds `ciclo.json` (orchestrator.cycle) and `lecciones.json` (orchestrator.e
 scheduled cycle, it notes that the cycle started and keeps a dated copy in DIR/copias of each record that is valid and
 has changed. A record that lost an entry of its last copy is an error and is not copied: entries are closed or expire,
 they are not removed. The copies live in the same folder: they protect from a bad write, not from losing the folder.
+DIR/series holds the daily data of every project (orchestrator.ml_projects): --cycle also trains what is due.
 With --end, the cycle notes that it finished and how; one that never did is told by the next. With DIR it also checks
 that the daily watcher of GitHub ran by itself, because nobody else looks at the watcher.
 
@@ -28,7 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import board, cycle, experience, ledger
+from . import board, cycle, experience, improve, ledger, loop, minutes_forecast, ml_projects
 from .data_contract import is_text, parse_moment, read_json, require
 from .router import load_catalog
 
@@ -45,6 +46,10 @@ WATCHER = f"repos/{ledger.REPOSITORY}/actions/workflows/watch.yml"
 WATCHER_LATE = 30 * HOUR  # it starts once a day, and GitHub may start it hours late
 CHECKPOINT = f"repos/{ledger.REPOSITORY}/issues/comments/8003328895"
 START, END = "<!-- dvs-status:start -->", "<!-- dvs-status:end -->"
+SERIES = "series"  # folder of orchestrator.ml_projects inside DIR
+MINUTES = "dvs-minutos"  # its series with the minutes of this repository
+# The executor lives in another repository: its runs are counted by their receipts, at an assumed cost.
+RUN_MINUTES, NOTICE, ALLOWANCE = 7, 1500, 2000
 MERGED = 5  # merges that the published status names
 ALERTS = {  # alert of the board: (check, status, text)
     "schedule_silent": ("executor", "fail", "El ejecutor se ha saltado todos sus turnos de más de una hora"),
@@ -65,7 +70,19 @@ def ago(delta):
     return "hace menos de 1 h" if hours < 1 else f"hace {hours} h" if hours < 48 else f"hace {hours // 24} días"
 
 
-def judge(snapshot, view, pushed_at):
+def settled(snapshot, view, provoked=()):
+    """Failed tasks that ask for nothing: provoked on purpose, or whose same objective was merged later."""
+    def objective(name):
+        return (((snapshot["tasks"].get(name) or {}).get("manifest") or {}).get("spec") or {}).get("objective")
+    stored = {name: result["stored_at"] for name, result in snapshot["results"].items()}
+    good = [(objective(t["task_id"]), stored[t["task_id"]]) for t in view["tasks"]
+            if t["task_id"] in stored and t["state"] == "FUSIONADA" and objective(t["task_id"])]
+    return {t["task_id"] for t in view["tasks"] if t["state"] == "FALLIDA" and (
+        loop.round_of(t["task_id"])[0] in provoked
+        or any(what == objective(t["task_id"]) and when > stored[t["task_id"]] for what, when in good))}
+
+
+def judge(snapshot, view, pushed_at, provoked=()):
     """The checks of the shared part. The same facts give the same answer."""
     now, found = snapshot["now"], []
     found.append({"green": item("main", "ok", "La versión principal pasa sus pruebas"),
@@ -86,11 +103,12 @@ def judge(snapshot, view, pushed_at):
                      else item("executor", "unknown", "El ejecutor no ha dejado ningún resultado"))
     if "queue" not in seen:
         found.append(item("queue", "ok", f"Encargos esperando turno: {len(waiting)}"))
+    closed = settled(snapshot, view, provoked)
     for state, text in (("FALLIDA", "falló y nadie lo ha retomado"), ("CADUCADA", "caducó sin hacerse"),
                         ("BLOQUEADA", "no se puede ejecutar"), ("VERIFICADA_SIN_PR", "está hecho y sin publicar"),
                         ("DESCONOCIDO", "tiene un resultado que no se ha podido leer")):
         for task in view["tasks"]:
-            if task["state"] == state and not (task.get("decision") or {}).get("next_task"):
+            if task["state"] == state and task["task_id"] not in closed and not (task.get("decision") or {}).get("next_task"):
                 found.append(item("tasks", "unknown" if state == "DESCONOCIDO" else "warn", f"{board.shown(task['task_id'])} {text}"))
     if pushed_at is None:
         found.append(item("activity", "unknown", "No se ha podido leer la actividad del repositorio"))
@@ -205,7 +223,37 @@ def pulse(folder, now, started=False, ended=None, note=None):
 def private(folder, now, started=False, ended=None, note=None):
     require(folder.is_dir(), "private_folder")
     return pulse(folder, now, started, ended, note) + [record(folder, name, now, started or ended is not None)
-                                                       for name in RECORDS]
+                                                       for name in RECORDS] + learning(folder / SERIES, now, started)
+
+
+def learning(folder, now, started=False):
+    """The daily series of every project. Only the start of the cycle trains; the rest just looks."""
+    if not folder.exists():
+        return []
+    try:
+        return [item("learning", one["status"], one["text"]) for one in ml_projects.states(folder, now, started)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return [item("learning", "fail", "No se ha podido leer la lista de datos de los proyectos")]
+
+
+def minutes(days, receipts, now):
+    """When the GitHub allowance ends at the pace of the last week. An estimate: the account is not readable."""
+    today = now.date()
+    month = {day: value for day, value in days.items() if day[:7] == f"{today:%Y-%m}"}
+    week = [days.get((today - datetime.timedelta(n)).isoformat()) for n in range(1, 8)]
+    if len(month) < today.day - 1 or not month or None in week or None in month.values():
+        return item("minutes", "ok", "Minutos de GitHub: faltan días para prever cuándo se acaban")
+    tasks = [r for r in receipts if f"{r:%Y-%m}" == f"{today:%Y-%m}"]
+    lately = sum(now - r <= datetime.timedelta(7) for r in tasks)
+    used = sum(month.values()) + RUN_MINUTES * len(tasks)
+    resets = (today.replace(day=28) + datetime.timedelta(4)).replace(day=1)
+    seen = minutes_forecast.forecast({
+        "used": round(used, 1), "per_day": round((sum(week) + RUN_MINUTES * lately) / 7, 1), "notice": NOTICE,
+        "limit": ALLOWANCE, "today": today.isoformat(), "resets": resets.isoformat()})
+    said = f"Minutos de GitHub, estimación: unos {used:.0f} de {ALLOWANCE} este mes"
+    if seen["limit_on"]:
+        return item("minutes", "warn", f"{said}; a este ritmo se acaban el {seen['limit_on']}")
+    return item("minutes", "ok", f"{said}; a este ritmo llegan a fin de mes")
 
 
 def routes(catalog, now):
@@ -333,10 +381,17 @@ def main(argv=None):
     try:
         snapshot = board.gather(fetch=not args.no_fetch)
         view = board.build(snapshot)
-        shared = judge(snapshot, view, last_push(board.gh)) + [routes(load_catalog(), now)]
+        provoked = improve.check(read_json(improve.REGISTER.read_text(encoding="utf-8")))["provoked"]
+        shared = judge(snapshot, view, last_push(board.gh), provoked) + [routes(load_catalog(), now)]
         if args.private or args.publish:  # the watcher itself has no permission to read its own runs
             shared.append(watcher(board.gh, now))
         found = shared + found
+        if args.private and (args.private / SERIES).exists():
+            try:
+                days = ml_projects.read_days(args.private / SERIES, MINUTES)
+            except (OSError, ValueError):
+                days = {}  # `learning` already says that the file is broken
+            found.append(minutes(days, [r["stored_at"] for r in snapshot["results"].values()], now))
     except (OSError, ValueError) as error:
         found.append(item("board", "unknown", f"No se ha podido leer la cola ni GitHub ({error})"))
     else:

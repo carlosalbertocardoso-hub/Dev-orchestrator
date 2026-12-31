@@ -21,6 +21,8 @@ Mide y propone. No edita el sistema, no encola, no ejecuta y no fusiona: cada ca
 5. **Decidir.** Se adopta, se descarta o queda **no concluyente** si la diferencia puede ser suerte (más del 5 %, prueba de signos: hacen falta 5 mejoras de 5, o 7 de 8). Lo no concluyente nunca se adopta por números.
 6. **Vigilar.** Con 10 encargos reales después, se comparan los fallos que el cambio debía evitar. Dos o más y en mayor proporción que antes: propone deshacerlo.
 
+Una causa corregida se apunta en `treated` de `improvements.json` con su fecha. Desde ese día `improve` cuenta si vuelve: dos veces, el arreglo no bastó y se propone otro; diez encargos sin repetirse, aguanta. Lo que Claude rechaza por falta de cuota no cuenta como bien ni como mal: nadie lo intentó.
+
 ## Repetir un encargo solo para medir
 
 [Real] Activo desde el 25/12/2026. Primera prueba: cuatro encargos, dos contradictorios y dos correctos, y los cuatro como se esperaba, sin PR ni corrección. Las contradicciones eran evidentes y hubo una ejecución por caso: demuestra que funciona, no que convenga dejarlo siempre encendido.

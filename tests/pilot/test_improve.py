@@ -1,5 +1,6 @@
 import contextlib
 import copy
+import datetime
 import io
 import json
 import tempfile
@@ -27,7 +28,7 @@ def comparison(right=8, harm=0, **changes):
 
 
 def empty():
-    return {"schema": 1, "provoked": {}, "changes": []}
+    return {"schema": 1, "provoked": {}, "treated": {}, "changes": []}
 
 
 def opened(**changes):
@@ -193,6 +194,32 @@ class Measure(unittest.TestCase):
         self.assertEqual((1, 1), tuple(found["areas"]["review"][k] for k in ("merged", "merged_untouched")))
         self.assertIsNone(found["areas"]["tests"])
 
+    def test_what_claude_refused_for_quota_is_neither_right_nor_wrong(self):
+        found = improve.measure([run("a"), run("b", "failed", "quota")], SEARCH)
+        self.assertEqual((1, 1, 1, {}), tuple(found[k] for k in ("tasks", "right_first_time", "refused", "causes")))
+        self.assertEqual(0, found["areas"]["correction"]["failed_tasks"])
+
+    def test_a_fix_is_followed_until_real_tasks_show_it(self):
+        register = {**empty(), "treated": {"proposal_invalid": {"at": "2026-12-24T08:00:00Z", "what": "Aviso nuevo"}}}
+        improve.check(register)
+        before = [run(f"b{n}", "failed", "proposal_invalid") for n in range(4)]
+
+        def step(after):
+            runs = [{**r, "at": improve.parse_moment(r["at"], "at") if type(r["at"]) is str else r["at"]}
+                    for r in before + after]
+            fixes = improve.treated(register, runs)
+            return (fixes["proposal_invalid"]["state"],
+                    improve.next_step(improve.measure(runs, SEARCH), register, [], fixes)["action"])
+        late = {"at": "2026-12-24T09:00:00Z"}
+        self.assertEqual(("wait", "collect"), step([]))
+        self.assertEqual(("wait", "collect"), step([run("q", "failed", "quota", **late) for _ in range(12)]))
+        self.assertEqual(("holds", "collect"), step([run(f"a{n}", **late) for n in range(improve.MIN_AFTER)]))
+        self.assertEqual(("worse", "plan"), step([run(f"a{n}", "failed", "proposal_invalid", **late) for n in range(2)]))
+        for broken in ({"other": {"at": "2026-12-24T08:00:00Z", "what": "x"}}, {"quota": {"at": "ayer", "what": "x"}},
+                       {"quota": {}}):
+            with self.subTest(broken), self.assertRaises(ValueError):
+                improve.check({**empty(), "treated": broken})
+
     def test_nothing_measured_is_not_zero(self):
         found = improve.measure([], SEARCH)["areas"]
         self.assertIsNone(found["review"]["median_hours_to_merge"])
@@ -335,6 +362,20 @@ class Pieces(unittest.TestCase):
         self.assertEqual(actions_minutes.count(jobs)["minutes"], 2.0)
         with self.assertRaises(ValueError):
             actions_minutes.since("ayer", read)
+
+
+class Daily(unittest.TestCase):
+    def test_a_quiet_day_is_zero_an_unknown_job_is_null_and_today_is_left_out(self):
+        def read(path):
+            if "/jobs" in path:
+                number = path.split("/runs/")[1].split("/")[0]
+                return {"jobs": [{"name": "unit", "conclusion": "success", "labels": ["ubuntu-latest"],
+                                  "started_at": "2026-12-25T08:00:00Z",
+                                  "completed_at": None if number == "2" else "2026-12-25T08:01:30Z"}]}
+            return {"workflow_runs": [{"id": n, "created_at": f"2026-12-{day}T08:00:00Z"}
+                                      for n, day in ((1, 25), (2, 27), (3, 28))]}
+        self.assertEqual({"2026-12-25": 2.0, "2026-12-26": 0.0, "2026-12-27": None},
+                         actions_minutes.daily("2026-12-25", datetime.date(2026, 12, 28), read))
 
 
 if __name__ == "__main__":

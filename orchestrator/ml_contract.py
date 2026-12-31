@@ -21,7 +21,7 @@ from .redaction import has_secret
 ORIGINS = ("generated", "public", "owner")
 LICENSES = ("own", "CC0-1.0", "CC-BY-4.0")
 COLUMN_TYPES = ("integer", "number")
-FAMILIES = ("seasonal_naive", "train_mean", "linear")
+FAMILIES = ("seasonal_naive", "recent_mean", "train_mean", "linear")
 METRICS = ("mae", "rmse", "bias")
 CALENDAR = ("trend", "season_sin", "season_cos")  # known in advance for any week
 MAX_ROWS, MAX_SECONDS, MAX_MODELS, MAX_LAG = 5000, 600, 6, 520

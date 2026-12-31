@@ -1,8 +1,10 @@
 {
  "schema": 1,
  "provoked": {
-  "s-change-1": "A8: encargo hecho para fallar"
+  "s-change-1": "A8: encargo hecho para fallar",
+  "x-fault-1": "26/12/2026: fallo provocado para probar la corrección con Opus; su corrección la rechazó Claude por cuota"
  },
+ "treated": {},
  "changes": [
   {
    "plan": {

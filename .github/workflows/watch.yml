@@ -1,5 +1,6 @@
 # Once a day, whether DVS is alive. It is independent of Claude: if the sessions stop, this still runs.
-# Red means that something is broken or stopped. It only reads, and it has no secrets.
+# Red means that something is broken or stopped. It only reads. Its one secret is the address where
+# it says that DVS is alive: if ilert hears nothing for 56 hours, it calls the owner (docs/avisos.md).
 name: Vigilante
 on:
   schedule:
@@ -33,3 +34,13 @@ jobs:
             3) echo "::warning title=DVS::Algo no se ha podido comprobar" ;;
             *) echo "::error title=DVS::Algo está roto o parado. Detalle en el resumen de esta ejecución"; exit 1 ;;
           esac
+      # Skipped when the step above is red. No ping, whether DVS is broken or this never ran, ends in a call.
+      - name: Tell ilert that DVS is alive
+        env:
+          BEAT: ${{ secrets.ILERT_BEAT_URL }}
+        run: |
+          if [ -z "$BEAT" ]; then
+            echo "::notice title=Avisos::Sin ILERT_BEAT_URL: no hay llamada si DVS se para"
+          else
+            curl -fsS -m 20 --retry 3 -o /dev/null "$BEAT" || echo "::warning title=Avisos::ilert no ha recibido el latido"
+          fi

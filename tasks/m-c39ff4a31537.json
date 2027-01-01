@@ -1,0 +1,195 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 100, \"label\": 0, \"weight\": 1}, {\"score\": 200, \"label\": 1, \"weight\": 1}, {\"score\": 300, \"label\": 0, \"weight\": 1}, {\"score\": 400, \"label\": 1, \"weight\": 1}, {\"score\": 500, \"label\": 0, \"weight\": 1}, {\"score\": 900, \"label\": 1, \"weight\": 1}], \"query\": [0, 100, 150, 250, 300, 700, 1000]}",
+        "name": "violators",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 100, \"to\": 100, \"value\": \"0/1\"}, {\"from\": 200, \"to\": 500, \"value\": \"1/2\"}, {\"from\": 900, \"to\": 900, \"value\": \"1/1\"}], \"brier_after\": \"1/6\", \"brier_before\": \"17/75\", \"predictions\": [\"0/1\", \"0/1\", \"1/4\", \"1/2\", \"1/2\", \"3/4\", \"1/1\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 10, \"label\": 0, \"weight\": 1}, {\"score\": 20, \"label\": 1, \"weight\": 1}, {\"score\": 30, \"label\": 0, \"weight\": 1}, {\"score\": 40, \"label\": 1, \"weight\": 1}, {\"score\": 50, \"label\": 1, \"weight\": 1}], \"query\": [25, 40, 45]}",
+        "name": "equal-means",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 10, \"to\": 10, \"value\": \"0/1\"}, {\"from\": 20, \"to\": 30, \"value\": \"1/2\"}, {\"from\": 40, \"to\": 50, \"value\": \"1/1\"}], \"brier_after\": \"1/10\", \"brier_before\": \"5571/10000\", \"predictions\": [\"1/2\", \"1/1\", \"1/1\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 100, \"label\": 1, \"weight\": 1}, {\"score\": 200, \"label\": 1, \"weight\": 1}, {\"score\": 300, \"label\": 1, \"weight\": 1}, {\"score\": 400, \"label\": 0, \"weight\": 10}, {\"score\": 800, \"label\": 1, \"weight\": 1}], \"query\": [600]}",
+        "name": "cascade",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 100, \"to\": 400, \"value\": \"3/13\"}, {\"from\": 800, \"to\": 800, \"value\": \"1/1\"}], \"brier_after\": \"15/91\", \"brier_before\": \"179/700\", \"predictions\": [\"8/13\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 500, \"label\": 1, \"weight\": 3}, {\"score\": 500, \"label\": 0, \"weight\": 1}, {\"score\": 500, \"label\": 0, \"weight\": 1}, {\"score\": 700, \"label\": 1, \"weight\": 2}, {\"score\": 700, \"label\": 0, \"weight\": 1}], \"query\": [600, 501]}",
+        "name": "pooled",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 500, \"to\": 500, \"value\": \"3/5\"}, {\"from\": 700, \"to\": 700, \"value\": \"2/3\"}], \"brier_after\": \"7/30\", \"brier_before\": \"6/25\", \"predictions\": [\"19/30\", \"1801/3000\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 0, \"label\": 1, \"weight\": 7}], \"query\": [0, 1000]}",
+        "name": "one",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 0, \"to\": 0, \"value\": \"1/1\"}], \"brier_after\": \"0/1\", \"brier_before\": \"1/1\", \"predictions\": [\"1/1\", \"1/1\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"points\": [{\"score\": 900, \"label\": 0, \"weight\": 1}, {\"score\": 100, \"label\": 1, \"weight\": 1}, {\"score\": 500, \"label\": 1, \"weight\": 1}], \"query\": []}",
+        "name": "unsorted",
+        "stdout": [
+          "{\"blocks\": [{\"from\": 100, \"to\": 900, \"value\": \"2/3\"}], \"brier_after\": \"2/9\", \"brier_before\": \"187/300\", \"predictions\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"points\": [], \"query\": []}",
+        "name": "empty"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"points\": [{\"score\": 1, \"label\": 0, \"weight\": 0}], \"query\": []}",
+        "name": "weight"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"points\": [{\"score\": 1, \"label\": true, \"weight\": 1}], \"query\": []}",
+        "name": "label-bool"
+      }
+    ],
+    "module": "orchestrator.calibration",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-04",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/calibration.py",
+    "tests/orchestrator/test_calibration.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.calibration FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: points (1 to 2000 objects with keys score (integer 0 to 1000), label (0 or 1) and weight (integer, at least 1)) and query (list of integers 0 to 1000)",
+      "Points with the same score are first pooled: weights add up and the value is the weighted share of label 1",
+      "In score order, adjacent blocks are merged (weighted share) as long as a block's value is greater than or equal to the value of the next one, so the final values are strictly increasing. from and to of a block are its smallest and largest score",
+      "The prediction for a score inside [from, to] of a block is its value; between two blocks it is the linear interpolation between (to, value) of the first and (from, value) of the second; below the first from it is the first value and above the last to the last value",
+      "brier_before is the weight-averaged (score / 1000 - label) squared over the points; brier_after is the weight-averaged (prediction for its score - label) squared",
+      "Every number of the result that is a value, prediction or Brier score is a string \"numerator/denominator\" in lowest terms, also \"0/1\" and \"1/1\". Output keys: blocks (objects with from, to, value), predictions (in query order), brier_before and brier_after",
+      "tests/orchestrator/test_calibration.py has unittest tests of these rules that fail without the module and import orchestrator.calibration"
+    ],
+    "allowed_paths": [
+      "orchestrator/calibration.py",
+      "tests/orchestrator/test_calibration.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-c39ff4a31537",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/calibration.py, tests/orchestrator/test_calibration.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Calibrate prediction scores with isotonic regression, using exact fractions",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-c39ff4a31537",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-c39ff4a31537"
+}

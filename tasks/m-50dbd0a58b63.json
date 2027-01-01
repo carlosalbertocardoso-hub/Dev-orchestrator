@@ -1,0 +1,228 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.2.2\", \"1.2.3\", \"1.9.0\", \"2.0.0-alpha\", \"2.0.0\", \"1.10.0\"], \"range\": \"^1.2.3\"}",
+        "name": "caret",
+        "stdout": [
+          "{\"best\": \"1.10.0\", \"matching\": [\"1.2.3\", \"1.9.0\", \"1.10.0\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"0.2.3\", \"0.2.9\", \"0.3.0\", \"0.3.0-rc\", \"0.0.3\", \"0.0.4\"], \"range\": \"^0.2.3 || ^0.0.3\"}",
+        "name": "caret-zero",
+        "stdout": [
+          "{\"best\": \"0.2.9\", \"matching\": [\"0.0.3\", \"0.2.3\", \"0.2.9\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.4.0\", \"1.4.9\", \"1.5.0\", \"1.5.0-0\", \"1.3.9\"], \"range\": \"~1.4.0\"}",
+        "name": "tilde",
+        "stdout": [
+          "{\"best\": \"1.4.9\", \"matching\": [\"1.4.0\", \"1.4.9\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.2.3-alpha.3\", \"1.2.3-alpha.7\", \"3.4.5-alpha.9\", \"3.4.5\", \"1.2.2\"], \"range\": \">1.2.3-alpha.3\"}",
+        "name": "gate",
+        "stdout": [
+          "{\"best\": \"3.4.5\", \"matching\": [\"1.2.3-alpha.7\", \"3.4.5\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.0.0-b\", \"2.0.0-b\", \"2.0.0\"], \"range\": \">=1.0.0-a <2.0.0 || >=2.0.0\"}",
+        "name": "gate-per-alternative",
+        "stdout": [
+          "{\"best\": \"2.0.0\", \"matching\": [\"1.0.0-b\", \"2.0.0\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.0.0-alpha\", \"1.0.0-alpha.1\", \"1.0.0-alpha.beta\", \"1.0.0-beta\", \"1.0.0-beta.2\", \"1.0.0-beta.11\", \"1.0.0-rc.1\", \"1.0.0\"], \"range\": \">=1.0.0-0\"}",
+        "name": "precedence",
+        "stdout": [
+          "{\"best\": \"1.0.0\", \"matching\": [\"1.0.0-alpha\", \"1.0.0-alpha.1\", \"1.0.0-alpha.beta\", \"1.0.0-beta\", \"1.0.0-beta.2\", \"1.0.0-beta.11\", \"1.0.0-rc.1\", \"1.0.0\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.0.0+b\", \"1.0.0+a\", \"1.0.0\"], \"range\": \"=1.0.0+zzz\"}",
+        "name": "build",
+        "stdout": [
+          "{\"best\": \"1.0.0+b\", \"matching\": [\"1.0.0\", \"1.0.0+a\", \"1.0.0+b\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"0.1.2-beta.1\", \"0.1.2-beta.3\", \"0.1.2\", \"0.1.3-beta.1\"], \"range\": \"~0.1.2-beta.2\"}",
+        "name": "tilde-pre",
+        "stdout": [
+          "{\"best\": \"0.1.2\", \"matching\": [\"0.1.2-beta.3\", \"0.1.2\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"versions\": [\"1.0.0\"], \"range\": \">1.0.0 <1.0.0\"}",
+        "name": "nothing",
+        "stdout": [
+          "{\"best\": null, \"matching\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"versions\": [\"1.02.0\"], \"range\": \"1.0.0\"}",
+        "name": "leading-zero"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"versions\": [\"1.0.0\"], \"range\": \"1.0.0 ||\"}",
+        "name": "empty-alternative"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"versions\": [\"1.0.0\"], \"range\": \">= 1.0.0\"}",
+        "name": "spaced"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"versions\": [\"1.0.0-01\"], \"range\": \"1.0.0\"}",
+        "name": "numeric-pre"
+      }
+    ],
+    "module": "orchestrator.version_pick",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-03",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/version_pick.py",
+    "tests/orchestrator/test_version_pick.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.version_pick FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: versions (list of different strings) and range (non-blank string). A version is MAJOR.MINOR.PATCH, optionally -PRERELEASE and then optionally +BUILD. Numbers have no leading zeros; PRERELEASE and BUILD are non-empty identifiers of ASCII letters, digits and hyphens separated by dots; an all-digit PRERELEASE identifier has no leading zeros. Any other string, in versions or in range, is invalid",
+      "range is one or more alternatives separated by ||; an alternative is one or more comparators separated by spaces and must not be empty. A comparator is a version preceded by one of >=, >, <=, <, =, ^, ~ or nothing, with no space between; nothing means =",
+      "Order is Semantic Versioning 2.0.0 precedence: numbers compare numerically; a version with a prerelease is lower than the same without; prerelease identifiers compare left to right, numeric ones numerically and lower than alphanumeric ones, alphanumeric ones in ASCII order, and a shorter list is lower when all before are equal. BUILD never counts: = matches any build",
+      "^V means >=V and lower than the first prerelease (-0) of: the next major if MAJOR > 0, else the next minor if MINOR > 0, else the next patch. ~V means >=V and lower than the -0 prerelease of the next minor",
+      "A version satisfies an alternative if it satisfies every comparator in it and, when the version has a prerelease, at least one comparator written in that alternative has a version with the same MAJOR.MINOR.PATCH and a prerelease (the version written after ^ or ~ counts; the upper bounds they add do not)",
+      "Output keys: matching (the versions satisfying any alternative, each once, lowest first, equal precedence in string order) and best (the last of matching, or null)",
+      "tests/orchestrator/test_version_pick.py has unittest tests of these rules that fail without the module and import orchestrator.version_pick"
+    ],
+    "allowed_paths": [
+      "orchestrator/version_pick.py",
+      "tests/orchestrator/test_version_pick.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-50dbd0a58b63",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/version_pick.py, tests/orchestrator/test_version_pick.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Pick the versions of a package that satisfy a version range",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-50dbd0a58b63",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-50dbd0a58b63"
+}

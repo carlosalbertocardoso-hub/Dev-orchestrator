@@ -59,6 +59,16 @@ class CycleTest(unittest.TestCase):
         self.assertEqual({"last_7_days": 2, "previous_7_days": 2},
                          cycle.review(register(finding("a"), reminders=said), TODAY)["reminders"])
 
+    def test_the_messages_of_the_owner_are_asked_for_until_the_day_is_noted(self):
+        for more, due in (({}, True), ({"heard": None}, True), ({"heard": "2026-12-24"}, True),
+                          ({"heard": "2026-12-25"}, False)):
+            with self.subTest(more=more):
+                report = cycle.review({**register(finding("a")), **more}, TODAY)
+                self.assertIs(due, report["hear"]["due"])
+                self.assertIs(due, "Sin leer los mensajes" in cycle.text(report))
+        with self.assertRaises(ValueError):
+            cycle.check({**register(), "heard": "ayer"})
+
     def test_the_text_says_what_to_do(self):
         for rows, words in (([finding("a")], "Siguiente: Falta a"), ([], "Siguiente: el crítico"),
                             ([finding("a", state="doing", check_on="2026-12-25")], "comprobar lo anterior"),

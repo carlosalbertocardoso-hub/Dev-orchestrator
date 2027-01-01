@@ -4,7 +4,7 @@
 
 REGISTER.json is kept outside the repository, because it may hold commercial facts:
 
-    {"schema": 1, "criticised": null | "2026-12-25",
+    {"schema": 1, "criticised": null | "2026-12-25", "heard": null | "2026-12-25",
      "findings": [{"id": "no-growth", "text": "...", "harm": "income" | "autonomy" | "quality", "date": "2026-12-25",
                    "by": ["claude-opus"], "state": "open" | "doing" | "owner" | "done" | "dropped",
                    "check_on": null | "2027-01-08", "proof": null | "...", "closed": null | "2027-01-09"}],
@@ -14,8 +14,9 @@ REGISTER.json is kept outside the repository, because it may hold commercial fac
 is done or the reason to drop it. A thing being done has a day to look at its result; one that the owner decides, a
 day to ask again; an open one may have a day before which it waits. `reminders` are the times the owner had to say
 what DVS should have seen: the measure of the autonomy is that they stop. A reminder about something closed is
-refused until it is opened again. The program orders and checks; it finds nothing by itself, starts nothing and calls
-no model. Exit code: 0 accepted, 2 refused.
+refused until it is opened again. `heard` is the last day the messages of the owner were read, in the chat and in
+every thread; it may be left out, and then, or while it is behind, the report asks for them first. The program orders
+and checks; it finds nothing by itself, starts nothing and calls no model. Exit code: 0 accepted, 2 refused.
 """
 
 import argparse
@@ -33,10 +34,11 @@ WEEK = datetime.timedelta(days=7)
 
 
 def check(register):
-    require(type(register) is dict and set(register) == {"schema", "criticised", "findings", "reminders"}
+    require(type(register) is dict and set(register) - {"heard"} == {"schema", "criticised", "findings", "reminders"}
             and register["schema"] == 1 and type(register["findings"]) is list
             and type(register["reminders"]) is list, "register_shape")
     require(register["criticised"] is None or parse_date(register["criticised"]), "criticised")
+    require(register.get("heard") is None or parse_date(register["heard"]), "heard")
     names = {}
     for f in register["findings"]:
         require(type(f) is dict and set(f) == {"id", "text", "harm", "date", "by", "state", "check_on", "proof",
@@ -64,7 +66,7 @@ def check(register):
 
 
 def review(register, today):
-    """{late, doing, owner, ask_again, criticise, next, reminders}. The same register and day give the same answer."""
+    """{hear, late, doing, owner, ask_again, criticise, next, reminders}. Same register and day, same answer."""
     check(register)
     found = register["findings"]
 
@@ -77,7 +79,10 @@ def review(register, today):
     # What the owner had to say goes first within its harm; then what more critics saw; then the oldest.
     ready.sort(key=lambda f: (HARM.index(f["harm"]), f["id"] not in told, -len(f["by"]), f["date"], f["id"]))
     days = [parse_date(r["date"]) for r in register["reminders"]]
-    return {"date": today.isoformat(), "late": late, "doing": having("doing", False),
+    heard = register.get("heard")
+    # A step that leaves no trace is skipped without anyone knowing (it happened on 2027-01-01).
+    return {"date": today.isoformat(), "hear": {"due": heard is None or parse_date(heard) < today, "since": heard},
+            "late": late, "doing": having("doing", False),
             "owner": having("owner", False), "ask_again": having("owner", True),
             "criticise": criticised is None or parse_date(criticised) <= today - WEEK or not ready,
             # Neither a result to look at nor what the owner has not answered stops the rest.
@@ -91,6 +96,9 @@ def text(report):
     lines = [f"Ciclo de DVS, {report['date']}",
              f"Veces que el propietario tuvo que recordar algo: {said['last_7_days']} en 7 días, "
              f"{said['previous_7_days']} en los 7 anteriores."]
+    if report["hear"]["due"]:
+        lines.append(f"- Sin leer los mensajes del propietario desde el {report['hear']['since'] or 'principio'}: "
+                     "leerlos, apuntar sus correcciones y poner el día en `heard`.")
     lines += [f"- Toca comprobar el resultado: {f['text']}" for f in report["late"]]
     lines += [f"- En marcha hasta el {f['check_on']}: {f['text']}" for f in report["doing"]]
     lines += [f"- Lo decide el propietario: {f['text']}" for f in report["owner"]]

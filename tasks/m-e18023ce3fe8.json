@@ -1,0 +1,221 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 10, \"week_limit\": 100, \"promotions\": [], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 6}, {\"id\": \"b\", \"at\": 299, \"cost\": 5}, {\"id\": \"c\", \"at\": 300, \"cost\": 5}, {\"id\": \"d\", \"at\": 300, \"cost\": 1}]}",
+        "name": "window-edge",
+        "stdout": [
+          "{\"accepted_charge\": 12, \"results\": [{\"accepted\": true, \"charged\": 6, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 300}, {\"accepted\": true, \"charged\": 5, \"id\": \"c\", \"retry_at\": null}, {\"accepted\": true, \"charged\": 1, \"id\": \"d\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 100, \"week_limit\": 10, \"promotions\": [], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 8}, {\"id\": \"b\", \"at\": 5000, \"cost\": 3}, {\"id\": \"c\", \"at\": 10079, \"cost\": 3}, {\"id\": \"d\", \"at\": 10080, \"cost\": 3}]}",
+        "name": "week",
+        "stdout": [
+          "{\"accepted_charge\": 11, \"results\": [{\"accepted\": true, \"charged\": 8, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 10080}, {\"accepted\": false, \"charged\": null, \"id\": \"c\", \"retry_at\": 10080}, {\"accepted\": true, \"charged\": 3, \"id\": \"d\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 10, \"week_limit\": 100, \"promotions\": [[100, 200]], \"requests\": [{\"id\": \"a\", \"at\": 99, \"cost\": 7}, {\"id\": \"b\", \"at\": 100, \"cost\": 5}, {\"id\": \"c\", \"at\": 101, \"cost\": 1}, {\"id\": \"d\", \"at\": 200, \"cost\": 1}]}",
+        "name": "promo-price",
+        "stdout": [
+          "{\"accepted_charge\": 10, \"results\": [{\"accepted\": true, \"charged\": 7, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": true, \"charged\": 3, \"id\": \"b\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"c\", \"retry_at\": 399}, {\"accepted\": false, \"charged\": null, \"id\": \"d\", \"retry_at\": 399}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 10, \"week_limit\": 100, \"promotions\": [[50, 60]], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 6}, {\"id\": \"b\", \"at\": 10, \"cost\": 8}, {\"id\": \"c\", \"at\": 10, \"cost\": 9}]}",
+        "name": "retry-promo",
+        "stdout": [
+          "{\"accepted_charge\": 6, \"results\": [{\"accepted\": true, \"charged\": 6, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 50}, {\"accepted\": false, \"charged\": null, \"id\": \"c\", \"retry_at\": 300}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 5, \"week_limit\": 100, \"promotions\": [[0, 10]], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 10}, {\"id\": \"b\", \"at\": 9, \"cost\": 2}, {\"id\": \"c\", \"at\": 11, \"cost\": 6}]}",
+        "name": "promo-ends",
+        "stdout": [
+          "{\"accepted_charge\": 5, \"results\": [{\"accepted\": true, \"charged\": 5, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 300}, {\"accepted\": false, \"charged\": null, \"id\": \"c\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 5, \"week_limit\": 100, \"promotions\": [[1000, 2000]], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 100}, {\"id\": \"b\", \"at\": 5000, \"cost\": 11}, {\"id\": \"c\", \"at\": 0, \"cost\": 9}]}",
+        "name": "never",
+        "stdout": [
+          "{\"accepted_charge\": 0, \"results\": [{\"accepted\": false, \"charged\": null, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"c\", \"retry_at\": 1000}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 50, \"week_limit\": 20, \"promotions\": [], \"requests\": [{\"id\": \"a\", \"at\": 10000, \"cost\": 15}, {\"id\": \"b\", \"at\": 10001, \"cost\": 10}, {\"id\": \"c\", \"at\": 10002, \"cost\": 5}]}",
+        "name": "retry-week",
+        "stdout": [
+          "{\"accepted_charge\": 20, \"results\": [{\"accepted\": true, \"charged\": 15, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 10080}, {\"accepted\": true, \"charged\": 5, \"id\": \"c\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 10, \"week_limit\": 100, \"promotions\": [], \"requests\": [{\"id\": \"a\", \"at\": 0, \"cost\": 10}, {\"id\": \"b\", \"at\": 1, \"cost\": 10}, {\"id\": \"c\", \"at\": 300, \"cost\": 10}]}",
+        "name": "rejected-free",
+        "stdout": [
+          "{\"accepted_charge\": 20, \"results\": [{\"accepted\": true, \"charged\": 10, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 300}, {\"accepted\": true, \"charged\": 10, \"id\": \"c\", \"retry_at\": null}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"window_limit\": 10, \"week_limit\": 100, \"promotions\": [], \"requests\": [{\"id\": \"b\", \"at\": 20, \"cost\": 6}, {\"id\": \"a\", \"at\": 10, \"cost\": 6}, {\"id\": \"c\", \"at\": 10, \"cost\": 4}]}",
+        "name": "unsorted",
+        "stdout": [
+          "{\"accepted_charge\": 10, \"results\": [{\"accepted\": true, \"charged\": 6, \"id\": \"a\", \"retry_at\": null}, {\"accepted\": true, \"charged\": 4, \"id\": \"c\", \"retry_at\": null}, {\"accepted\": false, \"charged\": null, \"id\": \"b\", \"retry_at\": 310}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"window_limit\": 10, \"week_limit\": 10, \"promotions\": [[0, 10], [9, 20]], \"requests\": []}",
+        "name": "overlap"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"window_limit\": 10, \"week_limit\": 10, \"promotions\": [[5, 5]], \"requests\": []}",
+        "name": "empty-period"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"window_limit\": 10, \"week_limit\": 10, \"promotions\": [], \"requests\": [{\"id\": \"a\", \"at\": 1.0, \"cost\": 1}]}",
+        "name": "float"
+      }
+    ],
+    "module": "orchestrator.quota_window",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-02",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/quota_window.py",
+    "tests/orchestrator/test_quota_window.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.quota_window FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: window_limit and week_limit (integers 1 to 10000000), promotions (list of [start, end] integer pairs with 0 <= start < end <= 10000000; two periods may touch but not overlap) and requests (at most 500 objects with keys id (non-blank string, unique), at (integer 0 to 10000000, minutes since a Monday at 00:00) and cost (integer 1 to 10000000))",
+      "Requests are processed by at, and in list order when at is equal. A request made at minute t is charged ceil(cost / 2) if start <= t < end for some promotion, and cost otherwise",
+      "It is accepted if both hold: its charge plus the charges of accepted requests with at in (t - 300, t] is at most window_limit, and its charge plus the charges of accepted requests of the same week (at // 10080) is at most week_limit. A rejected request counts for nothing",
+      "retry_at of a rejected request is the smallest integer minute after its at when the same request would be accepted, counting only the requests accepted before it in processing order and using the price of that minute; null if there is no such minute",
+      "Output keys: results (in processing order, objects with id, accepted, charged (null if rejected) and retry_at (null if accepted)) and accepted_charge (sum of all charges)",
+      "tests/orchestrator/test_quota_window.py has unittest tests of these rules that fail without the module and import orchestrator.quota_window"
+    ],
+    "allowed_paths": [
+      "orchestrator/quota_window.py",
+      "tests/orchestrator/test_quota_window.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-e18023ce3fe8",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/quota_window.py, tests/orchestrator/test_quota_window.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Decide which requests fit a rolling five hour limit and a weekly limit with half price periods",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-e18023ce3fe8",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-e18023ce3fe8"
+}

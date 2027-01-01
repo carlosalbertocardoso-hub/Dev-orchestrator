@@ -1,0 +1,213 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-03-01\", \"value\": 8}, {\"day\": \"2026-03-02\", \"value\": 16}, {\"day\": \"2026-03-03\", \"value\": 24}, {\"day\": \"2026-03-04\", \"value\": 9}, {\"day\": \"2026-03-05\", \"value\": 17}, {\"day\": \"2026-03-06\", \"value\": 25}, {\"day\": \"2026-03-07\", \"value\": 10}, {\"day\": \"2026-03-08\", \"value\": 18}, {\"day\": \"2026-03-09\", \"value\": 26}, {\"day\": \"2026-03-10\", \"value\": 11}, {\"day\": \"2026-03-11\", \"value\": 19}, {\"day\": \"2026-03-12\", \"value\": 27}, {\"day\": \"2026-03-13\", \"value\": 35}, {\"day\": \"2026-03-14\", \"value\": 20}, {\"day\": \"2026-03-15\", \"value\": 28}, {\"day\": \"2026-03-16\", \"value\": 36}, {\"day\": \"2026-03-17\", \"value\": 21}, {\"day\": \"2026-03-18\", \"value\": 29}, {\"day\": \"2026-03-19\", \"value\": 37}, {\"day\": \"2026-03-20\", \"value\": 22}, {\"day\": \"2026-03-21\", \"value\": 30}, {\"day\": \"2026-03-22\", \"value\": 38}, {\"day\": \"2026-03-23\", \"value\": 23}, {\"day\": \"2026-03-24\", \"value\": 31}, {\"day\": \"2026-03-25\", \"value\": 39}, {\"day\": \"2026-03-26\", \"value\": 47}, {\"day\": \"2026-03-27\", \"value\": 32}, {\"day\": \"2026-03-28\", \"value\": 40}, {\"day\": \"2026-03-29\", \"value\": 48}, {\"day\": \"2026-03-30\", \"value\": 33}, {\"day\": \"2026-03-31\", \"value\": 41}], \"horizon\": 2, \"folds\": 3, \"test_days\": 5, \"embargo\": 1}",
+        "name": "month",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-03-21\", \"skipped\": false, \"start\": \"2026-03-17\", \"test\": 5, \"train\": 13}, {\"end\": \"2026-03-26\", \"skipped\": false, \"start\": \"2026-03-22\", \"test\": 5, \"train\": 18}, {\"end\": \"2026-03-31\", \"skipped\": false, \"start\": \"2026-03-27\", \"test\": 5, \"train\": 23}], \"mae\": {\"drift\": \"24081/1870\", \"last\": \"164/15\", \"mean\": \"45979/3510\", \"season7\": \"62/5\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-02-01\", \"value\": 1}, {\"day\": \"2026-02-02\", \"value\": 4}, {\"day\": \"2026-02-03\", \"value\": 9}, {\"day\": \"2026-02-05\", \"value\": 25}, {\"day\": \"2026-02-08\", \"value\": 23}, {\"day\": \"2026-02-09\", \"value\": 40}, {\"day\": \"2026-02-10\", \"value\": 18}, {\"day\": \"2026-02-15\", \"value\": 20}, {\"day\": \"2026-02-16\", \"value\": 10}, {\"day\": \"2026-02-22\", \"value\": 33}, {\"day\": \"2026-02-23\", \"value\": 37}, {\"day\": \"2026-02-24\", \"value\": 2}, {\"day\": \"2026-02-28\", \"value\": 5}, {\"day\": \"2026-03-02\", \"value\": 30}, {\"day\": \"2026-03-09\", \"value\": 12}], \"horizon\": 3, \"folds\": 4, \"test_days\": 7, \"embargo\": 2}",
+        "name": "gaps",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-02-16\", \"skipped\": false, \"start\": \"2026-02-10\", \"test\": 3, \"train\": 3}, {\"end\": \"2026-02-23\", \"skipped\": false, \"start\": \"2026-02-17\", \"test\": 2, \"train\": 7}, {\"end\": \"2026-03-02\", \"skipped\": false, \"start\": \"2026-02-24\", \"test\": 3, \"train\": 9}, {\"end\": \"2026-03-09\", \"skipped\": false, \"start\": \"2026-03-03\", \"test\": 1, \"train\": 12}], \"mae\": {\"drift\": \"172076/9315\", \"last\": \"98/9\", \"mean\": \"4867/378\", \"season7\": \"113/9\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-03-01\", \"value\": 8}, {\"day\": \"2026-03-02\", \"value\": 16}, {\"day\": \"2026-03-03\", \"value\": 24}, {\"day\": \"2026-03-04\", \"value\": 9}, {\"day\": \"2026-03-05\", \"value\": 17}, {\"day\": \"2026-03-06\", \"value\": 25}, {\"day\": \"2026-03-07\", \"value\": 10}, {\"day\": \"2026-03-08\", \"value\": 18}, {\"day\": \"2026-03-09\", \"value\": 26}, {\"day\": \"2026-03-10\", \"value\": 11}, {\"day\": \"2026-03-11\", \"value\": 19}, {\"day\": \"2026-03-12\", \"value\": 27}, {\"day\": \"2026-03-13\", \"value\": 35}, {\"day\": \"2026-03-14\", \"value\": 20}, {\"day\": \"2026-03-15\", \"value\": 28}, {\"day\": \"2026-03-16\", \"value\": 36}, {\"day\": \"2026-03-17\", \"value\": 21}, {\"day\": \"2026-03-18\", \"value\": 29}, {\"day\": \"2026-03-19\", \"value\": 37}, {\"day\": \"2026-03-20\", \"value\": 22}, {\"day\": \"2026-03-21\", \"value\": 30}, {\"day\": \"2026-03-22\", \"value\": 38}, {\"day\": \"2026-03-23\", \"value\": 23}, {\"day\": \"2026-03-24\", \"value\": 31}, {\"day\": \"2026-03-25\", \"value\": 39}, {\"day\": \"2026-03-26\", \"value\": 47}, {\"day\": \"2026-03-27\", \"value\": 32}, {\"day\": \"2026-03-28\", \"value\": 40}, {\"day\": \"2026-03-29\", \"value\": 48}, {\"day\": \"2026-03-30\", \"value\": 33}, {\"day\": \"2026-03-31\", \"value\": 41}], \"horizon\": 1, \"folds\": 2, \"test_days\": 7, \"embargo\": 0}",
+        "name": "no-embargo",
+        "stdout": [
+          "{\"best\": \"season7\", \"folds\": [{\"end\": \"2026-03-24\", \"skipped\": false, \"start\": \"2026-03-18\", \"test\": 7, \"train\": 16}, {\"end\": \"2026-03-31\", \"skipped\": false, \"start\": \"2026-03-25\", \"test\": 7, \"train\": 23}], \"mae\": {\"drift\": \"1909/132\", \"last\": \"167/14\", \"mean\": \"423/32\", \"season7\": \"83/7\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-02-01\", \"value\": 1}, {\"day\": \"2026-02-02\", \"value\": 4}, {\"day\": \"2026-02-03\", \"value\": 9}, {\"day\": \"2026-02-05\", \"value\": 25}, {\"day\": \"2026-02-08\", \"value\": 23}, {\"day\": \"2026-02-09\", \"value\": 40}, {\"day\": \"2026-02-10\", \"value\": 18}, {\"day\": \"2026-02-15\", \"value\": 20}, {\"day\": \"2026-02-16\", \"value\": 10}, {\"day\": \"2026-02-22\", \"value\": 33}, {\"day\": \"2026-02-23\", \"value\": 37}, {\"day\": \"2026-02-24\", \"value\": 2}, {\"day\": \"2026-02-28\", \"value\": 5}, {\"day\": \"2026-03-02\", \"value\": 30}, {\"day\": \"2026-03-09\", \"value\": 12}], \"horizon\": 1, \"folds\": 3, \"test_days\": 10, \"embargo\": 0}",
+        "name": "uneven-folds",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-02-17\", \"skipped\": false, \"start\": \"2026-02-08\", \"test\": 5, \"train\": 4}, {\"end\": \"2026-02-27\", \"skipped\": false, \"start\": \"2026-02-18\", \"test\": 3, \"train\": 9}, {\"end\": \"2026-03-09\", \"skipped\": false, \"start\": \"2026-02-28\", \"test\": 3, \"train\": 12}], \"mae\": {\"drift\": \"307/11\", \"last\": \"13/1\", \"mean\": \"1741/132\", \"season7\": \"183/11\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-02-01\", \"value\": 1}, {\"day\": \"2026-02-02\", \"value\": 4}, {\"day\": \"2026-02-03\", \"value\": 9}, {\"day\": \"2026-02-05\", \"value\": 25}, {\"day\": \"2026-02-08\", \"value\": 23}, {\"day\": \"2026-02-09\", \"value\": 40}, {\"day\": \"2026-02-10\", \"value\": 18}, {\"day\": \"2026-02-15\", \"value\": 20}, {\"day\": \"2026-02-16\", \"value\": 10}, {\"day\": \"2026-02-22\", \"value\": 33}, {\"day\": \"2026-02-23\", \"value\": 37}, {\"day\": \"2026-02-24\", \"value\": 2}, {\"day\": \"2026-02-28\", \"value\": 5}, {\"day\": \"2026-03-02\", \"value\": 30}, {\"day\": \"2026-03-09\", \"value\": 12}], \"horizon\": 1, \"folds\": 5, \"test_days\": 6, \"embargo\": 10}",
+        "name": "some-skipped",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-02-13\", \"skipped\": true, \"start\": \"2026-02-08\", \"test\": 3, \"train\": 0}, {\"end\": \"2026-02-19\", \"skipped\": false, \"start\": \"2026-02-14\", \"test\": 2, \"train\": 2}, {\"end\": \"2026-02-25\", \"skipped\": false, \"start\": \"2026-02-20\", \"test\": 3, \"train\": 5}, {\"end\": \"2026-03-03\", \"skipped\": false, \"start\": \"2026-02-26\", \"test\": 2, \"train\": 7}, {\"end\": \"2026-03-09\", \"skipped\": false, \"start\": \"2026-03-04\", \"test\": 1, \"train\": 9}], \"mae\": {\"drift\": \"44227/1260\", \"last\": \"47/4\", \"mean\": \"827/60\", \"season7\": \"25/2\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-01-01\", \"value\": 1}, {\"day\": \"2026-01-02\", \"value\": 2}], \"horizon\": 5, \"folds\": 2, \"test_days\": 1, \"embargo\": 0}",
+        "name": "all-skipped",
+        "stdout": [
+          "{\"best\": null, \"folds\": [{\"end\": \"2026-01-01\", \"skipped\": true, \"start\": \"2026-01-01\", \"test\": 1, \"train\": 0}, {\"end\": \"2026-01-02\", \"skipped\": true, \"start\": \"2026-01-02\", \"test\": 1, \"train\": 0}], \"mae\": {\"drift\": null, \"last\": null, \"mean\": null, \"season7\": null}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-01-01\", \"value\": 4}, {\"day\": \"2026-01-02\", \"value\": 4}, {\"day\": \"2026-01-03\", \"value\": 4}, {\"day\": \"2026-01-04\", \"value\": 4}, {\"day\": \"2026-01-05\", \"value\": 4}, {\"day\": \"2026-01-06\", \"value\": 4}, {\"day\": \"2026-01-07\", \"value\": 4}, {\"day\": \"2026-01-08\", \"value\": 4}, {\"day\": \"2026-01-09\", \"value\": 4}, {\"day\": \"2026-01-10\", \"value\": 4}, {\"day\": \"2026-01-11\", \"value\": 4}, {\"day\": \"2026-01-12\", \"value\": 4}, {\"day\": \"2026-01-13\", \"value\": 4}, {\"day\": \"2026-01-14\", \"value\": 4}, {\"day\": \"2026-01-15\", \"value\": 4}, {\"day\": \"2026-01-16\", \"value\": 4}, {\"day\": \"2026-01-17\", \"value\": 4}, {\"day\": \"2026-01-18\", \"value\": 4}, {\"day\": \"2026-01-19\", \"value\": 4}], \"horizon\": 1, \"folds\": 2, \"test_days\": 3, \"embargo\": 0}",
+        "name": "constant",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-01-16\", \"skipped\": false, \"start\": \"2026-01-14\", \"test\": 3, \"train\": 12}, {\"end\": \"2026-01-19\", \"skipped\": false, \"start\": \"2026-01-17\", \"test\": 3, \"train\": 15}], \"mae\": {\"drift\": \"0/1\", \"last\": \"0/1\", \"mean\": \"0/1\", \"season7\": \"0/1\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"series\": [{\"day\": \"2026-03-09\", \"value\": 12}, {\"day\": \"2026-03-02\", \"value\": 30}, {\"day\": \"2026-02-28\", \"value\": 5}, {\"day\": \"2026-02-24\", \"value\": 2}, {\"day\": \"2026-02-23\", \"value\": 37}, {\"day\": \"2026-02-22\", \"value\": 33}, {\"day\": \"2026-02-16\", \"value\": 10}, {\"day\": \"2026-02-15\", \"value\": 20}, {\"day\": \"2026-02-10\", \"value\": 18}, {\"day\": \"2026-02-09\", \"value\": 40}, {\"day\": \"2026-02-08\", \"value\": 23}, {\"day\": \"2026-02-05\", \"value\": 25}, {\"day\": \"2026-02-03\", \"value\": 9}, {\"day\": \"2026-02-02\", \"value\": 4}, {\"day\": \"2026-02-01\", \"value\": 1}], \"horizon\": 3, \"folds\": 4, \"test_days\": 7, \"embargo\": 2}",
+        "name": "shuffled",
+        "stdout": [
+          "{\"best\": \"last\", \"folds\": [{\"end\": \"2026-02-16\", \"skipped\": false, \"start\": \"2026-02-10\", \"test\": 3, \"train\": 3}, {\"end\": \"2026-02-23\", \"skipped\": false, \"start\": \"2026-02-17\", \"test\": 2, \"train\": 7}, {\"end\": \"2026-03-02\", \"skipped\": false, \"start\": \"2026-02-24\", \"test\": 3, \"train\": 9}, {\"end\": \"2026-03-09\", \"skipped\": false, \"start\": \"2026-03-03\", \"test\": 1, \"train\": 12}], \"mae\": {\"drift\": \"172076/9315\", \"last\": \"98/9\", \"mean\": \"4867/378\", \"season7\": \"113/9\"}}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"series\": [{\"day\": \"2026-01-01\", \"value\": 1}, {\"day\": \"2026-01-01\", \"value\": 1}], \"horizon\": 1, \"folds\": 1, \"test_days\": 1, \"embargo\": 0}",
+        "name": "repeated-day"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"series\": [{\"day\": \"2026-02-30\", \"value\": 1}], \"horizon\": 1, \"folds\": 1, \"test_days\": 1, \"embargo\": 0}",
+        "name": "bad-day"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"series\": [{\"day\": \"2026-03-01\", \"value\": 8}, {\"day\": \"2026-03-02\", \"value\": 16}, {\"day\": \"2026-03-03\", \"value\": 24}, {\"day\": \"2026-03-04\", \"value\": 9}, {\"day\": \"2026-03-05\", \"value\": 17}, {\"day\": \"2026-03-06\", \"value\": 25}, {\"day\": \"2026-03-07\", \"value\": 10}, {\"day\": \"2026-03-08\", \"value\": 18}, {\"day\": \"2026-03-09\", \"value\": 26}, {\"day\": \"2026-03-10\", \"value\": 11}, {\"day\": \"2026-03-11\", \"value\": 19}, {\"day\": \"2026-03-12\", \"value\": 27}, {\"day\": \"2026-03-13\", \"value\": 35}, {\"day\": \"2026-03-14\", \"value\": 20}, {\"day\": \"2026-03-15\", \"value\": 28}, {\"day\": \"2026-03-16\", \"value\": 36}, {\"day\": \"2026-03-17\", \"value\": 21}, {\"day\": \"2026-03-18\", \"value\": 29}, {\"day\": \"2026-03-19\", \"value\": 37}, {\"day\": \"2026-03-20\", \"value\": 22}, {\"day\": \"2026-03-21\", \"value\": 30}, {\"day\": \"2026-03-22\", \"value\": 38}, {\"day\": \"2026-03-23\", \"value\": 23}, {\"day\": \"2026-03-24\", \"value\": 31}, {\"day\": \"2026-03-25\", \"value\": 39}, {\"day\": \"2026-03-26\", \"value\": 47}, {\"day\": \"2026-03-27\", \"value\": 32}, {\"day\": \"2026-03-28\", \"value\": 40}, {\"day\": \"2026-03-29\", \"value\": 48}, {\"day\": \"2026-03-30\", \"value\": 33}, {\"day\": \"2026-03-31\", \"value\": 41}], \"horizon\": 0, \"folds\": 1, \"test_days\": 1, \"embargo\": 0}",
+        "name": "horizon-zero"
+      }
+    ],
+    "module": "orchestrator.backtest",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-05",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/backtest.py",
+    "tests/orchestrator/test_backtest.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.backtest FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: series (1 to 2000 objects with keys day (YYYY-MM-DD, no day twice, any order, gaps allowed) and value (integer)), horizon (integer 1 to 365), folds (1 to 20), test_days (1 to 365) and embargo (0 to 365)",
+      "There are folds test windows of test_days consecutive calendar days each, one after another without gaps, the newest one ending on the latest day of the series. A fold tests the observations inside its window",
+      "A fold trains only on observations of days d with d + horizon + embargo < first day of its window (strictly before). A fold with no training or no test observation is skipped and counts for no error",
+      "Forecasts for a test observation use only the training observations of its fold. last: the value of the latest one. mean: their average. season7: the value of the latest one on the same weekday as the test day, or last if there is none. drift: last + slope * (test day - day of latest training observation, in calendar days), where slope is (latest value - earliest value) / (calendar days between them), or 0 with one training observation",
+      "mae of each model is the average absolute error over all test observations of all folds that were not skipped (pooled, not an average of fold averages). best is the model with the lowest mae; on a tie the first of last, mean, season7, drift. With every fold skipped the four mae and best are null",
+      "Output keys: folds (oldest first, objects with start, end, train, test (counts) and skipped), mae (object with last, mean, season7, drift; each a string \"numerator/denominator\" in lowest terms, also \"0/1\" and \"7/1\", or null) and best",
+      "tests/orchestrator/test_backtest.py has unittest tests of these rules that fail without the module and import orchestrator.backtest"
+    ],
+    "allowed_paths": [
+      "orchestrator/backtest.py",
+      "tests/orchestrator/test_backtest.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-2f6eac618fce",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/backtest.py, tests/orchestrator/test_backtest.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Evaluate four simple forecasts on time series folds without leaking the future",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-2f6eac618fce",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-2f6eac618fce"
+}

@@ -1,0 +1,219 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 100, \"vat\": 21}, {\"id\": \"b\", \"cents\": 100, \"vat\": 21}, {\"id\": \"c\", \"cents\": 100, \"vat\": 21}], \"discount_cents\": 100, \"withholding\": 0, \"payments\": 3}",
+        "name": "thirds",
+        "stdout": [
+          "{\"base\": 200, \"installments\": [81, 81, 80], \"lines\": [{\"base\": 66, \"id\": \"a\", \"vat\": 14}, {\"base\": 67, \"id\": \"b\", \"vat\": 14}, {\"base\": 67, \"id\": \"c\", \"vat\": 14}], \"total\": 242, \"vat\": 42, \"vat_by_rate\": {\"21\": 42}, \"withholding\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 33, \"vat\": 21}, {\"id\": \"b\", \"cents\": 33, \"vat\": 21}, {\"id\": \"c\", \"cents\": 33, \"vat\": 21}, {\"id\": \"d\", \"cents\": 5, \"vat\": 10}], \"discount_cents\": 0, \"withholding\": 15, \"payments\": 4}",
+        "name": "per-rate",
+        "stdout": [
+          "{\"base\": 104, \"installments\": [28, 28, 27, 27], \"lines\": [{\"base\": 33, \"id\": \"a\", \"vat\": 7}, {\"base\": 33, \"id\": \"b\", \"vat\": 7}, {\"base\": 33, \"id\": \"c\", \"vat\": 7}, {\"base\": 5, \"id\": \"d\", \"vat\": 1}], \"total\": 110, \"vat\": 22, \"vat_by_rate\": {\"10\": 1, \"21\": 21}, \"withholding\": 16}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 50, \"vat\": 21}, {\"id\": \"b\", \"cents\": 5, \"vat\": 10}, {\"id\": \"c\", \"cents\": 125, \"vat\": 4}], \"discount_cents\": 0, \"withholding\": 0, \"payments\": 1}",
+        "name": "half-up",
+        "stdout": [
+          "{\"base\": 180, \"installments\": [197], \"lines\": [{\"base\": 50, \"id\": \"a\", \"vat\": 11}, {\"base\": 5, \"id\": \"b\", \"vat\": 1}, {\"base\": 125, \"id\": \"c\", \"vat\": 5}], \"total\": 197, \"vat\": 17, \"vat_by_rate\": {\"10\": 1, \"21\": 11, \"4\": 5}, \"withholding\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 2, \"vat\": 0}, {\"id\": \"b\", \"cents\": 5, \"vat\": 0}, {\"id\": \"c\", \"cents\": 3, \"vat\": 0}], \"discount_cents\": 5, \"withholding\": 0, \"payments\": 1}",
+        "name": "remainder-weight",
+        "stdout": [
+          "{\"base\": 5, \"installments\": [5], \"lines\": [{\"base\": 1, \"id\": \"a\", \"vat\": 0}, {\"base\": 2, \"id\": \"b\", \"vat\": 0}, {\"base\": 2, \"id\": \"c\", \"vat\": 0}], \"total\": 5, \"vat\": 0, \"vat_by_rate\": {\"0\": 0}, \"withholding\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 9999, \"vat\": 21}, {\"id\": \"b\", \"cents\": 1234, \"vat\": 10}, {\"id\": \"c\", \"cents\": 777, \"vat\": 4}, {\"id\": \"d\", \"cents\": 1, \"vat\": 0}, {\"id\": \"e\", \"cents\": 4321, \"vat\": 21}], \"discount_cents\": 1000, \"withholding\": 7, \"payments\": 7}",
+        "name": "mixed",
+        "stdout": [
+          "{\"base\": 15332, \"installments\": [2461, 2461, 2461, 2461, 2461, 2461, 2461], \"lines\": [{\"base\": 9387, \"id\": \"a\", \"vat\": 1971}, {\"base\": 1159, \"id\": \"b\", \"vat\": 116}, {\"base\": 729, \"id\": \"c\", \"vat\": 29}, {\"base\": 1, \"id\": \"d\", \"vat\": 0}, {\"base\": 4056, \"id\": \"e\", \"vat\": 852}], \"total\": 17227, \"vat\": 2968, \"vat_by_rate\": {\"0\": 0, \"10\": 116, \"21\": 2823, \"4\": 29}, \"withholding\": 1073}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 10, \"vat\": 21}, {\"id\": \"b\", \"cents\": 20, \"vat\": 4}], \"discount_cents\": 30, \"withholding\": 15, \"payments\": 2}",
+        "name": "all-discounted",
+        "stdout": [
+          "{\"base\": 0, \"installments\": [0, 0], \"lines\": [{\"base\": 0, \"id\": \"a\", \"vat\": 0}, {\"base\": 0, \"id\": \"b\", \"vat\": 0}], \"total\": 0, \"vat\": 0, \"vat_by_rate\": {\"21\": 0, \"4\": 0}, \"withholding\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 1000, \"vat\": 21}, {\"id\": \"b\", \"cents\": 1, \"vat\": 10}], \"discount_cents\": 0, \"withholding\": 0, \"payments\": 12}",
+        "name": "twelve",
+        "stdout": [
+          "{\"base\": 1001, \"installments\": [101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 101, 100], \"lines\": [{\"base\": 1000, \"id\": \"a\", \"vat\": 210}, {\"base\": 1, \"id\": \"b\", \"vat\": 0}], \"total\": 1211, \"vat\": 210, \"vat_by_rate\": {\"10\": 0, \"21\": 210}, \"withholding\": 0}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 150, \"vat\": 0}, {\"id\": \"b\", \"cents\": 1, \"vat\": 21}], \"discount_cents\": 0, \"withholding\": 100, \"payments\": 3}",
+        "name": "withholding-over",
+        "stdout": [
+          "{\"base\": 151, \"installments\": [0, 0, 0], \"lines\": [{\"base\": 150, \"id\": \"a\", \"vat\": 0}, {\"base\": 1, \"id\": \"b\", \"vat\": 0}], \"total\": 0, \"vat\": 0, \"vat_by_rate\": {\"0\": 0, \"21\": 0}, \"withholding\": 151}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 10, \"vat\": 21}], \"discount_cents\": 11, \"withholding\": 0, \"payments\": 1}",
+        "name": "too-much"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 10, \"vat\": 7}], \"discount_cents\": 0, \"withholding\": 0, \"payments\": 1}",
+        "name": "rate"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"lines\": [], \"discount_cents\": 0, \"withholding\": 0, \"payments\": 1}",
+        "name": "no-lines"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"lines\": [{\"id\": \"a\", \"cents\": 10, \"vat\": 0}], \"discount_cents\": 0, \"withholding\": 0, \"payments\": 13}",
+        "name": "thirteen"
+      }
+    ],
+    "module": "orchestrator.invoice_split",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-07",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/invoice_split.py",
+    "tests/orchestrator/test_invoice_split.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.invoice_split FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: lines (1 to 100 objects with keys id (non-blank string, unique), cents (integer 1 to 100000000) and vat (0, 4, 10 or 21)), discount_cents (integer 0 to the sum of cents), withholding (integer percentage 0 to 100) and payments (integer 1 to 12)",
+      "Sharing an amount by weights uses largest remainder: each gets the floor of amount * weight / total weight, and the cents left go one each to the largest remainders; on equal remainders the larger weight first, then the earlier in the list. An amount or a total weight of 0 gives 0 to all",
+      "The discount is shared over all lines weighted by cents; base of a line is cents minus its share",
+      "VAT is computed once per rate: rate percent of the sum of the bases of that rate, rounded to the nearest cent with halves up. That amount is then shared over the lines of that rate weighted by base",
+      "withholding is that percentage of the sum of all bases, rounded the same way. total = base + vat - withholding. installments has payments integers that add up to total, differing by at most 1, with the extra cents in the first ones",
+      "Output keys: lines (id, base, vat, in input order), vat_by_rate (object whose keys are the rates present, as strings), base, vat, withholding, total and installments",
+      "tests/orchestrator/test_invoice_split.py has unittest tests of these rules that fail without the module and import orchestrator.invoice_split"
+    ],
+    "allowed_paths": [
+      "orchestrator/invoice_split.py",
+      "tests/orchestrator/test_invoice_split.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-493ad725bb0d",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/invoice_split.py, tests/orchestrator/test_invoice_split.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Split an invoice discount, tax and instalments into exact cents",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-493ad725bb0d",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-493ad725bb0d"
+}

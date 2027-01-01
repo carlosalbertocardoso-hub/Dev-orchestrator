@@ -118,7 +118,7 @@
    "what": "Cambios de GitHub: Actions, seguridad y cobros",
    "url": "https://github.blog/changelog/",
    "every_days": 14,
-   "read_at": "2026-12-17"
+   "read_at": "2027-01-01"
   }
  ],
  "functions": [
@@ -288,7 +288,12 @@
    "released": "2026-12-04",
    "found_at": "2026-12-30",
    "by": "dvs",
-   "outcome": null
+   "outcome": {
+    "what": "discarded",
+    "at": "2027-01-01",
+    "reason": "Probado en ModelScope como crítico: 3 de 6 en dos pasadas, se pedían 4",
+    "again": "2027-03-01"
+   }
   },
   {
    "id": "auto-mode-change",
@@ -326,7 +331,12 @@
    "released": "2026-12-21",
    "found_at": "2026-12-31",
    "by": "dvs",
-   "outcome": null
+   "outcome": {
+    "what": "adopted",
+    "at": "2027-01-01",
+    "reason": "Avisado el 31/12; nada más que hacer hasta que acabe el 3/1",
+    "again": null
+   }
   },
   {
    "id": "rules-pile-up",

@@ -1,0 +1,215 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 9, \"label\": 1}, {\"score\": 9, \"label\": 0}, {\"score\": 7, \"label\": 1}, {\"score\": 7, \"label\": 1}, {\"score\": 7, \"label\": 0}, {\"score\": 3, \"label\": 0}, {\"score\": 3, \"label\": 1}, {\"score\": 1, \"label\": 0}], \"gain\": 3, \"loss\": 2}",
+        "name": "ties",
+        "stdout": [
+          "{\"auc\": \"5/8\", \"average_precision\": \"159/280\", \"profit\": 6, \"selected\": 7, \"threshold\": 3}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 5, \"label\": 1}, {\"score\": 4, \"label\": 0}, {\"score\": 3, \"label\": 1}], \"gain\": 1, \"loss\": 1}",
+        "name": "tie-profit",
+        "stdout": [
+          "{\"auc\": \"1/2\", \"average_precision\": \"5/6\", \"profit\": 1, \"selected\": 1, \"threshold\": 5}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 5, \"label\": 0}, {\"score\": 4, \"label\": 0}, {\"score\": 3, \"label\": 1}], \"gain\": 1, \"loss\": 5}",
+        "name": "select-none",
+        "stdout": [
+          "{\"auc\": \"0/1\", \"average_precision\": \"1/3\", \"profit\": 0, \"selected\": 0, \"threshold\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": -2, \"label\": 1}, {\"score\": -2, \"label\": 0}, {\"score\": -2, \"label\": 0}], \"gain\": 2, \"loss\": 1}",
+        "name": "all-same",
+        "stdout": [
+          "{\"auc\": \"1/2\", \"average_precision\": \"1/3\", \"profit\": 0, \"selected\": 0, \"threshold\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 2, \"label\": 0}, {\"score\": 1, \"label\": 1}, {\"score\": 0, \"label\": 0}], \"gain\": 1, \"loss\": 0}",
+        "name": "free",
+        "stdout": [
+          "{\"auc\": \"1/2\", \"average_precision\": \"1/2\", \"profit\": 1, \"selected\": 2, \"threshold\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 1, \"label\": 0}, {\"score\": 2, \"label\": 0}], \"gain\": 1, \"loss\": 1}",
+        "name": "no-positive",
+        "stdout": [
+          "{\"auc\": null, \"average_precision\": null, \"profit\": 0, \"selected\": 0, \"threshold\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 1, \"label\": 1}, {\"score\": 2, \"label\": 1}], \"gain\": 1, \"loss\": 1}",
+        "name": "no-negative",
+        "stdout": [
+          "{\"auc\": null, \"average_precision\": \"1/1\", \"profit\": 2, \"selected\": 2, \"threshold\": 1}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [], \"gain\": 1, \"loss\": 1}",
+        "name": "empty",
+        "stdout": [
+          "{\"auc\": null, \"average_precision\": null, \"profit\": 0, \"selected\": 0, \"threshold\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"items\": [{\"score\": 1, \"label\": 1}], \"gain\": 0, \"loss\": 0}",
+        "name": "zero-gain",
+        "stdout": [
+          "{\"auc\": null, \"average_precision\": \"1/1\", \"profit\": 0, \"selected\": 0, \"threshold\": null}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"items\": [{\"score\": 1, \"label\": 2}], \"gain\": 1, \"loss\": 1}",
+        "name": "label-two"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"items\": [], \"gain\": -1, \"loss\": 1}",
+        "name": "negative-gain"
+      }
+    ],
+    "module": "orchestrator.rank_metrics",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-06",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/rank_metrics.py",
+    "tests/orchestrator/test_rank_metrics.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.rank_metrics FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: items (at most 2000 objects with keys score (integer) and label (0 or 1)), gain and loss (integers 0 to 1000000)",
+      "auc is the share of (positive, negative) pairs where the positive has the higher score, a tie counting one half; null without a positive or without a negative",
+      "average_precision: go through the distinct scores from highest to lowest, adding all items of each score at once; for each one add (positives of that score) times (positives so far / items so far); divide the total by the number of positives. null without positives",
+      "Selecting with threshold T means taking every item with score >= T; profit = gain * selected positives - loss * selected negatives. threshold is the distinct score, or null for selecting nothing, with the highest profit; on a tie the one that selects fewest items",
+      "Output keys: auc and average_precision (strings \"numerator/denominator\" in lowest terms, also \"0/1\" and \"1/1\", or null), threshold, profit and selected (number of items selected)",
+      "tests/orchestrator/test_rank_metrics.py has unittest tests of these rules that fail without the module and import orchestrator.rank_metrics"
+    ],
+    "allowed_paths": [
+      "orchestrator/rank_metrics.py",
+      "tests/orchestrator/test_rank_metrics.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-721e1cdd0e40",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/rank_metrics.py, tests/orchestrator/test_rank_metrics.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Measure how well scores rank positives and choose the most profitable threshold",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-721e1cdd0e40",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-721e1cdd0e40"
+}

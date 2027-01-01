@@ -8,9 +8,26 @@ from orchestrator import duplicates
 ROOT = Path(__file__).resolve().parents[2]
 # Copies that already existed on 2027-01-01. This list only gets shorter.
 KNOWN = (
-    {"claims", "http_headers", "quality_gate", "task_preflight"},
-    {"experience", "funnel", "ledger_experience", "priority", "queue_times", "unit_economics"},
-    {"improve", "modelscope", "novelties", "radar"},
+    {
+        "claims:_unique_object",
+        "http_headers:_unique_object",
+        "quality_gate:_unique_object",
+        "task_preflight:_unique_object",
+    },
+    {
+        "experience:_unique_object",
+        "funnel:_unique_object",
+        "ledger_experience:_unique_object",
+        "priority:_unique_object",
+        "queue_times:_unique",
+        "unit_economics:_unique_object",
+    },
+    {
+        "improve:save",
+        "modelscope:save",
+        "novelties:save",
+        "radar:save",
+    },
 )
 
 
@@ -22,7 +39,7 @@ class RepeatedCodeTests(unittest.TestCase):
         }
         new = [
             group for group in duplicates.find(sources)["groups"]
-            if not any({item.split(":")[0] for item in group} <= known for known in KNOWN)
+            if not any(set(group) <= known for known in KNOWN)
         ]
         self.assertEqual(new, [], "import the existing function instead of copying it")
 

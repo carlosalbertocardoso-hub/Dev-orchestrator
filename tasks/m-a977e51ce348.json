@@ -1,0 +1,206 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 0, \"id\": \"aq\", \"task\": \"a\", \"type\": \"queued\", \"at\": 1, \"cause\": null}, {\"seq\": 1, \"id\": \"as\", \"task\": \"a\", \"type\": \"started\", \"at\": 1, \"cause\": null}, {\"seq\": 2, \"id\": \"ae\", \"task\": \"a\", \"type\": \"failed\", \"at\": 1, \"cause\": \"answer\"}, {\"seq\": 10, \"id\": \"a-r1q\", \"task\": \"a-r1\", \"type\": \"queued\", \"at\": 2, \"cause\": null}, {\"seq\": 11, \"id\": \"a-r1s\", \"task\": \"a-r1\", \"type\": \"started\", \"at\": 2, \"cause\": null}, {\"seq\": 12, \"id\": \"a-r1e\", \"task\": \"a-r1\", \"type\": \"failed\", \"at\": 2, \"cause\": \"answer\"}, {\"seq\": 20, \"id\": \"a-r2q\", \"task\": \"a-r2\", \"type\": \"queued\", \"at\": 3, \"cause\": null}, {\"seq\": 21, \"id\": \"a-r2s\", \"task\": \"a-r2\", \"type\": \"started\", \"at\": 3, \"cause\": null}, {\"seq\": 22, \"id\": \"a-r2e\", \"task\": \"a-r2\", \"type\": \"passed\", \"at\": 3, \"cause\": null}, {\"seq\": 30, \"id\": \"x\", \"task\": \"a-r3\", \"type\": \"queued\", \"at\": 4, \"cause\": null}]}",
+        "name": "repair",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [], \"ignored\": [\"x\"], \"paused_days\": [], \"states\": {\"a\": \"failed\", \"a-r1\": \"failed\", \"a-r2\": \"passed\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 0, \"id\": \"aq\", \"task\": \"a\", \"type\": \"queued\", \"at\": 1, \"cause\": null}, {\"seq\": 1, \"id\": \"as\", \"task\": \"a\", \"type\": \"started\", \"at\": 1, \"cause\": null}, {\"seq\": 2, \"id\": \"ae\", \"task\": \"a\", \"type\": \"failed\", \"at\": 1, \"cause\": \"answer\"}, {\"seq\": 10, \"id\": \"a-r1q\", \"task\": \"a-r1\", \"type\": \"queued\", \"at\": 2, \"cause\": null}, {\"seq\": 11, \"id\": \"a-r1s\", \"task\": \"a-r1\", \"type\": \"started\", \"at\": 2, \"cause\": null}, {\"seq\": 12, \"id\": \"a-r1e\", \"task\": \"a-r1\", \"type\": \"failed\", \"at\": 2, \"cause\": \"answer\"}, {\"seq\": 20, \"id\": \"bq\", \"task\": \"b\", \"type\": \"queued\", \"at\": 3, \"cause\": null}, {\"seq\": 21, \"id\": \"bs\", \"task\": \"b\", \"type\": \"started\", \"at\": 3, \"cause\": null}, {\"seq\": 22, \"id\": \"be\", \"task\": \"b\", \"type\": \"passed\", \"at\": 3, \"cause\": null}]}",
+        "name": "same-root",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [\"a\"], \"ignored\": [], \"paused_days\": [], \"states\": {\"a\": \"failed\", \"a-r1\": \"failed\", \"b\": \"passed\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 0, \"id\": \"aq\", \"task\": \"a\", \"type\": \"queued\", \"at\": 1, \"cause\": null}, {\"seq\": 1, \"id\": \"as\", \"task\": \"a\", \"type\": \"started\", \"at\": 1, \"cause\": null}, {\"seq\": 2, \"id\": \"ae\", \"task\": \"a\", \"type\": \"failed\", \"at\": 1, \"cause\": \"answer\"}, {\"seq\": 10, \"id\": \"bq\", \"task\": \"b\", \"type\": \"queued\", \"at\": 2, \"cause\": null}, {\"seq\": 11, \"id\": \"bs\", \"task\": \"b\", \"type\": \"started\", \"at\": 2, \"cause\": null}, {\"seq\": 12, \"id\": \"be\", \"task\": \"b\", \"type\": \"failed\", \"at\": 2, \"cause\": \"answer\"}, {\"seq\": 20, \"id\": \"cq\", \"task\": \"c\", \"type\": \"queued\", \"at\": 3, \"cause\": null}, {\"seq\": 21, \"id\": \"cs\", \"task\": \"c\", \"type\": \"started\", \"at\": 3, \"cause\": null}, {\"seq\": 22, \"id\": \"ce\", \"task\": \"c\", \"type\": \"passed\", \"at\": 3, \"cause\": null}, {\"seq\": 30, \"id\": \"late\", \"task\": \"c\", \"type\": \"started\", \"at\": 1440, \"cause\": null}, {\"seq\": 31, \"id\": \"end\", \"task\": \"c\", \"type\": \"passed\", \"at\": 1441, \"cause\": null}]}",
+        "name": "paused",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [\"a\", \"b\"], \"ignored\": [\"cs\", \"ce\"], \"paused_days\": [0], \"states\": {\"a\": \"failed\", \"b\": \"failed\", \"c\": \"passed\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 0, \"id\": \"aq\", \"task\": \"a\", \"type\": \"queued\", \"at\": 1, \"cause\": null}, {\"seq\": 1, \"id\": \"as\", \"task\": \"a\", \"type\": \"started\", \"at\": 1, \"cause\": null}, {\"seq\": 2, \"id\": \"ae\", \"task\": \"a\", \"type\": \"failed\", \"at\": 1, \"cause\": \"quota\"}, {\"seq\": 5, \"id\": \"r\", \"task\": \"a-r1\", \"type\": \"queued\", \"at\": 2, \"cause\": null}, {\"seq\": 6, \"id\": \"bq\", \"task\": \"b\", \"type\": \"queued\", \"at\": 2, \"cause\": null}, {\"seq\": 7, \"id\": \"bs\", \"task\": \"b\", \"type\": \"started\", \"at\": 3, \"cause\": null}, {\"seq\": 8, \"id\": \"c0\", \"task\": \"b\", \"type\": \"cleared\", \"at\": 4, \"cause\": null}, {\"seq\": 9, \"id\": \"c1\", \"task\": \"a\", \"type\": \"cleared\", \"at\": 5, \"cause\": null}, {\"seq\": 10, \"id\": \"c2\", \"task\": \"a\", \"type\": \"cleared\", \"at\": 6, \"cause\": null}, {\"seq\": 11, \"id\": \"bs2\", \"task\": \"b\", \"type\": \"started\", \"at\": 7, \"cause\": null}]}",
+        "name": "quota",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [\"a\"], \"ignored\": [\"r\", \"bs\", \"c0\", \"c2\"], \"paused_days\": [], \"states\": {\"a\": \"failed\", \"b\": \"started\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 1, \"id\": \"aq\", \"task\": \"a\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 2, \"id\": \"bq\", \"task\": \"b\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 3, \"id\": \"as\", \"task\": \"a\", \"type\": \"started\", \"at\": 0, \"cause\": null}, {\"seq\": 4, \"id\": \"bs\", \"task\": \"b\", \"type\": \"started\", \"at\": 0, \"cause\": null}, {\"seq\": 5, \"id\": \"af\", \"task\": \"a\", \"type\": \"failed\", \"at\": 1, \"cause\": \"quota\"}, {\"seq\": 6, \"id\": \"bf\", \"task\": \"b\", \"type\": \"failed\", \"at\": 2, \"cause\": \"quota\"}, {\"seq\": 7, \"id\": \"cq\", \"task\": \"c\", \"type\": \"queued\", \"at\": 3, \"cause\": null}, {\"seq\": 8, \"id\": \"k\", \"task\": \"a\", \"type\": \"cleared\", \"at\": 4, \"cause\": null}, {\"seq\": 9, \"id\": \"cs\", \"task\": \"c\", \"type\": \"started\", \"at\": 5, \"cause\": null}]}",
+        "name": "two-quota",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [\"a\", \"b\"], \"ignored\": [\"cs\"], \"paused_days\": [], \"states\": {\"a\": \"failed\", \"b\": \"failed\", \"c\": \"queued\"}, \"stopped_by\": [\"b\"]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 3, \"id\": \"e\", \"task\": \"a\", \"type\": \"passed\", \"at\": 9, \"cause\": null}, {\"seq\": 2, \"id\": \"s\", \"task\": \"a\", \"type\": \"started\", \"at\": 5, \"cause\": null}, {\"seq\": 1, \"id\": \"q\", \"task\": \"a\", \"type\": \"queued\", \"at\": 5, \"cause\": null}, {\"seq\": 2, \"id\": \"s\", \"task\": \"a\", \"type\": \"started\", \"at\": 5, \"cause\": null}, {\"seq\": 4, \"id\": \"z\", \"task\": \"a\", \"type\": \"started\", \"at\": 1, \"cause\": null}]}",
+        "name": "out-of-order",
+        "stdout": [
+          "{\"duplicates\": 1, \"failed_roots\": [], \"ignored\": [\"z\"], \"paused_days\": [], \"states\": {\"a\": \"passed\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"events\": [{\"seq\": 1, \"id\": \"q\", \"task\": \"a-r1\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 2, \"id\": \"w\", \"task\": \"b-r0\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 3, \"id\": \"y\", \"task\": \"b-r01\", \"type\": \"queued\", \"at\": 0, \"cause\": null}]}",
+        "name": "orphan-repair",
+        "stdout": [
+          "{\"duplicates\": 0, \"failed_roots\": [], \"ignored\": [\"q\"], \"paused_days\": [], \"states\": {\"b-r0\": \"queued\", \"b-r01\": \"queued\"}, \"stopped_by\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"events\": [{\"seq\": 1, \"id\": \"q\", \"task\": \"a\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 1, \"id\": \"q\", \"task\": \"a\", \"type\": \"queued\", \"at\": 1, \"cause\": null}]}",
+        "name": "conflict"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"events\": [{\"seq\": 1, \"id\": \"q\", \"task\": \"a\", \"type\": \"queued\", \"at\": 0, \"cause\": null}, {\"seq\": 1, \"id\": \"p\", \"task\": \"b\", \"type\": \"queued\", \"at\": 0, \"cause\": null}]}",
+        "name": "seq"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"events\": [{\"seq\": 1, \"id\": \"q\", \"task\": \"a\", \"type\": \"queued\", \"at\": 0, \"cause\": \"answer\"}]}",
+        "name": "cause"
+      }
+    ],
+    "module": "orchestrator.replay",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-09",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/replay.py",
+    "tests/orchestrator/test_replay.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.replay FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input key: events (at most 1000 objects with keys seq (integer >= 0), id and task (non-blank strings), type (queued, started, passed, failed or cleared), at (integer >= 0, minutes) and cause (answer or quota for failed, null for every other type))",
+      "A later event whose id was seen before (in list order) is a duplicate if all its keys are equal, and is only counted; with any difference the input is invalid. Two events that are not duplicates may not have the same seq",
+      "The remaining events are applied ordered by at and then seq. An event that is not allowed changes nothing and its event id is listed in ignored, in the order applied",
+      "A task name ending in -rN (N a positive integer without leading zeros) is repair N of the task without that ending, its root; any other name is its own root",
+      "queued is allowed for a task never queued; a repair also needs N <= 2 and that the previous one (the root for N = 1, else repair N-1) has failed with cause answer. started is allowed for a queued task when the queue is not stopped or paused. passed and failed are allowed for a started task, even if the queue is stopped or paused",
+      "A failure with cause quota stops the queue until an allowed cleared event for that task; with several, all must be cleared. cleared is allowed only for a task that currently stops the queue and does not change its state",
+      "When tasks of two different roots have failed with cause answer on the same day (at // 1440), the queue is paused for the rest of that day",
+      "Output keys: states (object task -> queued, started, passed or failed), ignored, duplicates (count), stopped_by (tasks that still stop the queue, sorted), paused_days (days that were paused, ascending) and failed_roots (sorted roots with some failed task and no passed task)",
+      "tests/orchestrator/test_replay.py has unittest tests of these rules that fail without the module and import orchestrator.replay"
+    ],
+    "allowed_paths": [
+      "orchestrator/replay.py",
+      "tests/orchestrator/test_replay.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-a977e51ce348",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/replay.py, tests/orchestrator/test_replay.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Rebuild the state of a task queue from events that arrive repeated and out of order",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-a977e51ce348",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-a977e51ce348"
+}

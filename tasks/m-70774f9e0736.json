@@ -1,0 +1,200 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 1, \"tasks\": [{\"id\": \"a\", \"minutes\": 5, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"b\", \"minutes\": 2, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"c\", \"minutes\": 9, \"priority\": 0, \"files\": [], \"after\": [\"b\"]}, {\"id\": \"d\", \"minutes\": 7, \"priority\": 0, \"files\": [], \"after\": []}]}",
+        "name": "chain-tail",
+        "stdout": [
+          "{\"idle_minutes\": 0, \"makespan\": 23, \"plan\": [{\"end\": 2, \"id\": \"b\", \"start\": 0, \"worker\": 1}, {\"end\": 11, \"id\": \"c\", \"start\": 2, \"worker\": 1}, {\"end\": 18, \"id\": \"d\", \"start\": 11, \"worker\": 1}, {\"end\": 23, \"id\": \"a\", \"start\": 18, \"worker\": 1}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 3, \"tasks\": [{\"id\": \"a\", \"minutes\": 10, \"priority\": 5, \"files\": [\"x\"], \"after\": []}, {\"id\": \"b\", \"minutes\": 3, \"priority\": 5, \"files\": [\"x\", \"y\"], \"after\": []}, {\"id\": \"c\", \"minutes\": 4, \"priority\": 1, \"files\": [\"y\"], \"after\": []}, {\"id\": \"d\", \"minutes\": 2, \"priority\": 0, \"files\": [\"x\"], \"after\": []}]}",
+        "name": "file-lock",
+        "stdout": [
+          "{\"idle_minutes\": 26, \"makespan\": 15, \"plan\": [{\"end\": 10, \"id\": \"a\", \"start\": 0, \"worker\": 1}, {\"end\": 4, \"id\": \"c\", \"start\": 0, \"worker\": 2}, {\"end\": 13, \"id\": \"b\", \"start\": 10, \"worker\": 1}, {\"end\": 15, \"id\": \"d\", \"start\": 13, \"worker\": 1}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"a\", \"minutes\": 4, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"b\", \"minutes\": 4, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"c\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": [\"a\"]}, {\"id\": \"d\", \"minutes\": 1, \"priority\": 9, \"files\": [], \"after\": [\"b\"]}, {\"id\": \"e\", \"minutes\": 6, \"priority\": 0, \"files\": [], \"after\": [\"a\", \"b\"]}]}",
+        "name": "same-minute",
+        "stdout": [
+          "{\"idle_minutes\": 4, \"makespan\": 10, \"plan\": [{\"end\": 4, \"id\": \"a\", \"start\": 0, \"worker\": 1}, {\"end\": 4, \"id\": \"b\", \"start\": 0, \"worker\": 2}, {\"end\": 5, \"id\": \"d\", \"start\": 4, \"worker\": 1}, {\"end\": 10, \"id\": \"e\", \"start\": 4, \"worker\": 2}, {\"end\": 6, \"id\": \"c\", \"start\": 5, \"worker\": 1}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"long\", \"minutes\": 100, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"hot\", \"minutes\": 1, \"priority\": 9, \"files\": [], \"after\": []}, {\"id\": \"mid\", \"minutes\": 50, \"priority\": 1, \"files\": [], \"after\": []}, {\"id\": \"k\", \"minutes\": 3, \"priority\": 0, \"files\": [], \"after\": [\"hot\"]}]}",
+        "name": "priority-first",
+        "stdout": [
+          "{\"idle_minutes\": 48, \"makespan\": 101, \"plan\": [{\"end\": 1, \"id\": \"hot\", \"start\": 0, \"worker\": 1}, {\"end\": 50, \"id\": \"mid\", \"start\": 0, \"worker\": 2}, {\"end\": 101, \"id\": \"long\", \"start\": 1, \"worker\": 1}, {\"end\": 53, \"id\": \"k\", \"start\": 50, \"worker\": 2}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"z\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"y\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": [\"z\"]}, {\"id\": \"x\", \"minutes\": 30, \"priority\": 0, \"files\": [], \"after\": [\"y\"]}, {\"id\": \"b\", \"minutes\": 20, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"c\", \"minutes\": 20, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"a\", \"minutes\": 10, \"priority\": 0, \"files\": [], \"after\": []}]}",
+        "name": "deep-tail",
+        "stdout": [
+          "{\"idle_minutes\": 2, \"makespan\": 42, \"plan\": [{\"end\": 1, \"id\": \"z\", \"start\": 0, \"worker\": 1}, {\"end\": 20, \"id\": \"b\", \"start\": 0, \"worker\": 2}, {\"end\": 2, \"id\": \"y\", \"start\": 1, \"worker\": 1}, {\"end\": 32, \"id\": \"x\", \"start\": 2, \"worker\": 1}, {\"end\": 40, \"id\": \"c\", \"start\": 20, \"worker\": 2}, {\"end\": 42, \"id\": \"a\", \"start\": 32, \"worker\": 1}]}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"workers\": 4, \"tasks\": []}",
+        "name": "empty",
+        "stdout": [
+          "{\"idle_minutes\": 0, \"makespan\": 0, \"plan\": []}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"a\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": [\"b\"]}, {\"id\": \"b\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": [\"a\"]}]}",
+        "name": "cycle"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"a\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": [\"q\"]}]}",
+        "name": "unknown"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"workers\": true, \"tasks\": []}",
+        "name": "bool"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"workers\": 2, \"tasks\": [{\"id\": \"a\", \"minutes\": 1, \"priority\": 0, \"files\": [], \"after\": []}, {\"id\": \"a\", \"minutes\": 2, \"priority\": 0, \"files\": [], \"after\": []}]}",
+        "name": "twice"
+      }
+    ],
+    "module": "orchestrator.lease_plan",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-01",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/lease_plan.py",
+    "tests/orchestrator/test_lease_plan.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.lease_plan FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: workers (integer 1 to 8) and tasks (at most 200 objects with keys id (non-blank string, unique), minutes (integer 1 to 1000), priority (integer 0 to 9), files (list of different non-blank strings) and after (list of different ids of tasks that must end first)). An unknown id in after or a dependency cycle is invalid",
+      "Time starts at minute 0. At minute 0 and at every minute where a running task ends: first every task ending at that minute frees its worker and its files; then, while a worker is free and some task is eligible, one task starts. Eligible: not started, every task in after has ended, and it shares no file with a running task",
+      "Among eligible tasks the one chosen has the highest priority; on a tie the longest tail; on a tie the smallest id. The tail of a task is its minutes plus the largest tail among the tasks that name it in after (0 if none). The chosen task takes the free worker with the lowest number; workers are numbered from 1",
+      "A task that waits for a file never stops another eligible task from starting",
+      "Output keys: plan (objects with id, worker, start, end, sorted by start then worker), makespan (the largest end, 0 with no tasks) and idle_minutes (workers * makespan minus the sum of all minutes)",
+      "tests/orchestrator/test_lease_plan.py has unittest tests of these rules that fail without the module and import orchestrator.lease_plan"
+    ],
+    "allowed_paths": [
+      "orchestrator/lease_plan.py",
+      "tests/orchestrator/test_lease_plan.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-70774f9e0736",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/lease_plan.py, tests/orchestrator/test_lease_plan.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Simulate which worker runs each task when tasks have dependencies and lock files",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-70774f9e0736",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-70774f9e0736"
+}

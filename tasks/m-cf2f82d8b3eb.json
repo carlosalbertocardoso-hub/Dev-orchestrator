@@ -1,0 +1,259 @@
+{
+  "acceptance": {
+    "cli": [
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-01\", \"amount\": 10, \"unit\": \"business\", \"holidays\": [\"2027-01-06\"], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "business",
+        "stdout": [
+          "{\"due\": \"2027-01-18\", \"moved\": false, \"natural_days\": 17, \"warning_from\": \"2027-01-13\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-01\", \"amount\": 10, \"unit\": \"business\", \"holidays\": [\"2027-01-06\"], \"skip_august\": false, \"saturday_working\": true}",
+        "name": "business-saturday",
+        "stdout": [
+          "{\"due\": \"2027-01-14\", \"moved\": false, \"natural_days\": 13, \"warning_from\": \"2027-01-11\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-07-28\", \"amount\": 5, \"unit\": \"business\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "business-august",
+        "stdout": [
+          "{\"due\": \"2027-09-03\", \"moved\": false, \"natural_days\": 37, \"warning_from\": \"2027-07-30\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-03-18\", \"amount\": 20, \"unit\": \"natural\", \"holidays\": [\"2027-04-07\", \"2027-04-08\"], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "natural-move",
+        "stdout": [
+          "{\"due\": \"2027-04-09\", \"moved\": true, \"natural_days\": 22, \"warning_from\": \"2027-04-02\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-07-20\", \"amount\": 20, \"unit\": \"natural\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "natural-august",
+        "stdout": [
+          "{\"due\": \"2027-09-09\", \"moved\": false, \"natural_days\": 51, \"warning_from\": \"2027-09-06\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-08-10\", \"amount\": 1, \"unit\": \"natural\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "natural-start-august",
+        "stdout": [
+          "{\"due\": \"2027-09-01\", \"moved\": false, \"natural_days\": 22, \"warning_from\": \"2027-08-10\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-31\", \"amount\": 1, \"unit\": \"months\", \"holidays\": [], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "month-end",
+        "stdout": [
+          "{\"due\": \"2027-03-01\", \"moved\": true, \"natural_days\": 29, \"warning_from\": \"2027-02-24\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2028-01-31\", \"amount\": 1, \"unit\": \"months\", \"holidays\": [], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "month-leap",
+        "stdout": [
+          "{\"due\": \"2028-02-29\", \"moved\": false, \"natural_days\": 29, \"warning_from\": \"2028-02-24\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-07-15\", \"amount\": 1, \"unit\": \"months\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "month-skip",
+        "stdout": [
+          "{\"due\": \"2027-09-15\", \"moved\": false, \"natural_days\": 62, \"warning_from\": \"2027-09-10\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-08-31\", \"amount\": 1, \"unit\": \"months\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "month-from-august",
+        "stdout": [
+          "{\"due\": \"2027-09-30\", \"moved\": false, \"natural_days\": 30, \"warning_from\": \"2027-09-27\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-05-31\", \"amount\": 4, \"unit\": \"months\", \"holidays\": [], \"skip_august\": true, \"saturday_working\": false}",
+        "name": "month-over-august",
+        "stdout": [
+          "{\"due\": \"2027-11-01\", \"moved\": true, \"natural_days\": 154, \"warning_from\": \"2027-10-27\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-11-30\", \"amount\": 15, \"unit\": \"months\", \"holidays\": [\"2029-03-01\", \"2029-02-28\"], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "month-year",
+        "stdout": [
+          "{\"due\": \"2029-03-02\", \"moved\": true, \"natural_days\": 458, \"warning_from\": \"2029-02-23\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 0,
+        "input": "{\"start\": \"2027-01-04\", \"amount\": 2, \"unit\": \"business\", \"holidays\": [], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "warning-start",
+        "stdout": [
+          "{\"due\": \"2027-01-06\", \"moved\": false, \"natural_days\": 2, \"warning_from\": \"2027-01-04\"}"
+        ]
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-04\", \"amount\": 2, \"unit\": \"weeks\", \"holidays\": [], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "bad-unit"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-04\", \"amount\": 2, \"unit\": \"business\", \"holidays\": [\"2027-01-06\", \"2027-01-06\"], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "twice"
+      },
+      {
+        "args": [],
+        "exit": 2,
+        "input": "{\"start\": \"2027-01-04\", \"amount\": 0, \"unit\": \"natural\", \"holidays\": [], \"skip_august\": false, \"saturday_working\": false}",
+        "name": "zero"
+      }
+    ],
+    "module": "orchestrator.deadline",
+    "never_echo": [],
+    "sandbox_paths": [
+      "orchestrator",
+      "tests"
+    ],
+    "suite": "tests/orchestrator"
+  },
+  "context_files": {
+    "orchestrator/data_contract.py": "401785a835fca6bdc7ff0856b82908df856f5e4933922ae0f99bb1a4f8b181d5"
+  },
+  "expires_at": "2027-01-14T00:00:00Z",
+  "limits": {
+    "baseline_tests": 712,
+    "max_file_bytes": 12000,
+    "max_total_bytes": 24000,
+    "min_new_tests": 3
+  },
+  "manifest_version": 1,
+  "measure": {
+    "case": "exam1-08",
+    "expect": "solved",
+    "number": 1,
+    "variant": "sonnet-base"
+  },
+  "output_files": [
+    "orchestrator/deadline.py",
+    "tests/orchestrator/test_deadline.py"
+  ],
+  "route_evidence_run": 51255798935,
+  "spec": {
+    "acceptance_criteria": [
+      "python3 -m orchestrator.deadline FILE reads one JSON object from FILE with orchestrator.data_contract.read_json, prints exactly one line, json.dumps(result, sort_keys=True), and exits 0",
+      "Invalid input prints nothing on stdout, a short message without a traceback on stderr, and exits 2. Invalid means: unreadable file, bad JSON, a repeated key, a missing or extra key in any object, a wrong type (a boolean or a float is never an integer), or anything another criterion calls invalid",
+      "Input keys: start (YYYY-MM-DD, year 1900 to 2200), amount (integer 1 to 1000), unit (business, natural or months), holidays (list of different dates YYYY-MM-DD), skip_august and saturday_working (booleans). These are rules of an internal tool, not legal advice",
+      "A day is not working if it is a Sunday, a Saturday when saturday_working is false, a holiday, or any day of August when skip_august is true",
+      "business: the amount-th working day after start. natural: count amount days after start, every day counting except August days when skip_august is true",
+      "months: move amount months forward from the month of start, where August is not counted as a month when skip_august is true (so one month after any day of July or of August is September); keep the day of month of start, or the last day of the month if it has fewer days",
+      "In natural and months, if the resulting day is not working, due is the next working day and moved is true; otherwise moved is false (business is never moved)",
+      "warning_from is the third working day strictly before due, and never earlier than start (start if there are not three working days after start and before due). natural_days is the number of calendar days from start to due",
+      "Output keys: due, moved, natural_days and warning_from",
+      "tests/orchestrator/test_deadline.py has unittest tests of these rules that fail without the module and import orchestrator.deadline"
+    ],
+    "allowed_paths": [
+      "orchestrator/deadline.py",
+      "tests/orchestrator/test_deadline.py",
+      "orchestrator/data_contract.py"
+    ],
+    "artifact_references": [],
+    "base_sha": "17c0d1f3c7c8d80bbc3bdb7dae618024d50f6291",
+    "branch": "orch/m-cf2f82d8b3eb",
+    "budget": {
+      "additional_usage_cents": null,
+      "api_budget_cents": 0,
+      "api_used_cents": null,
+      "chatgpt_codex_subscription_units": null,
+      "claude_subscription_units": null
+    },
+    "complexity": "medium",
+    "context": "Use only the listed files.",
+    "coordinator": "dot",
+    "excluded_paths": [
+      ".env.example",
+      ".github"
+    ],
+    "executor": "claude-code",
+    "expected_result": "Only these files: orchestrator/deadline.py, tests/orchestrator/test_deadline.py",
+    "fallback_policy": "block",
+    "impact": "low",
+    "max_iterations": 1,
+    "max_turns": 8,
+    "objective": "Compute the due date of an internal term counted in business days, natural days or months",
+    "permissions": [
+      "read",
+      "write"
+    ],
+    "preferred_model": "claude-sonnet-5-6",
+    "prompt_version": 1,
+    "provider_costs": [
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "anthropic"
+      },
+      {
+        "actual_cents": null,
+        "estimated_cents": null,
+        "provider": "openai"
+      }
+    ],
+    "repository": "carlosalbertocardoso-hub/Dev-orchestrator",
+    "required_capabilities": [
+      "code",
+      "tests"
+    ],
+    "restrictions": [
+      "Add only the listed new files",
+      "Do not change dependencies",
+      "No network access",
+      "Every file ends with a newline and holds only printable characters, newlines and tabs; write any other character, also in tests and patterns, as an escape such as \\u00a0",
+      "No file may hold anything shaped like a password, key or token, not even an invented one in a test: a name such as password, secret or token followed by = or : and a value is refused"
+    ],
+    "reversibility": "reversible",
+    "reviewer": "codex",
+    "risk": "low",
+    "stop_conditions": [
+      "The source differs from the context",
+      "A change outside the outputs is needed"
+    ],
+    "task_id": "m-cf2f82d8b3eb",
+    "task_type": "development",
+    "timeout_seconds": 480,
+    "traits": [],
+    "verification_commands": [
+      "python3 -m unittest discover -s tests/orchestrator"
+    ],
+    "xhigh_justification": null
+  },
+  "task_id": "m-cf2f82d8b3eb"
+}

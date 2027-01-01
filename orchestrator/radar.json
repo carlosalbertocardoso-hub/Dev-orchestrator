@@ -431,6 +431,54 @@
     "reason": "15 de 20 sin inventar; cumple la regla escrita antes",
     "again": null
    }
+  },
+  {
+   "id": "second-critic-qwen4",
+   "need": "function:criticise",
+   "title": "Un segundo crítico que no sea Claude",
+   "what": "Qwen4-35B-A3B en ModelScope critica DVS con el mismo caso del examen de agentes.",
+   "moves": "quality",
+   "benefit": "Las decisiones dejarían de contrastarse solo con un proveedor.",
+   "evidence": [
+    {
+     "source": "Prueba propia, caso de crítica con clave de 6 puntos, 2 pasadas",
+     "date": "2027-01-01",
+     "kind": "own_real",
+     "paid": false,
+     "claim": "3 de 6 en cada pasada, en 44 a 51 s; se pedían 4. Claude Sonnet dio 4 a 6, gpt-oss-20b 1."
+    }
+   ],
+   "counterevidence": [
+    "No llega a la marca. Al caso se le quitó el sector de cada proyecto y puntuó la sesión que lo lanzó. Los modelos grandes probados no tienen proveedor en ModelScope."
+   ],
+   "terms": {
+    "commercial": "not_needed",
+    "url": null,
+    "read_at": null
+   },
+   "data": {
+    "what": "Descripción general de DVS, sin datos personales ni comerciales.",
+    "available": true,
+    "personal": false
+   },
+   "monthly_cost_eur": 0,
+   "impact": 2,
+   "effort": 1,
+   "risk": "Dar por criticado algo que el modelo no ha visto.",
+   "exit": "No usarlo.",
+   "test": {
+    "what": "El caso de crítica, 2 pasadas.",
+    "pass": "4 de 6 o más en las dos.",
+    "days": 1,
+    "cost_eur": 0
+   },
+   "created_at": "2027-01-01",
+   "status": "rejected",
+   "decision": {
+    "at": "2027-01-01",
+    "reason": "3 de 6 en las dos pasadas; se pedían 4",
+    "again": "2027-03-01"
+   }
   }
  ]
 }

@@ -182,5 +182,57 @@ class Cli(unittest.TestCase):
         self.assertEqual([r["id"] for r in json.loads(out)], ["ga4", "gsc-export", "gsc-openseo"])
 
 
+class Boundaries(unittest.TestCase):
+    """Limits that a deliberate error could move without any other test noticing."""
+
+    def dataset(self, code=None, **changes):
+        data = changed(DATASET, **changes)
+        if code is None:
+            return dc.check_dataset(data)
+        with self.assertRaisesRegex(ValueError, f"^{code}$"):
+            dc.check_dataset(data)
+
+    def test_ratio_and_rank_limits(self):
+        self.dataset(values=[dc.value("ctr", 1)])
+        self.dataset("value_ratio", values=[dc.value("ctr", 1.5)])
+        self.dataset(values=[dc.value("position", 1)])
+        self.dataset("value_rank", values=[dc.value("position", 0.5)])
+        self.dataset("value_keys", values=[{**dc.value("clicks", 1), "extra": 1}])
+
+    def test_periods(self):
+        self.dataset(period_start="2026-11-28")
+        self.dataset(collected_at="2026-11-27T10:00:00+01:00", complete=False, limits=["partial"])
+        self.dataset("dataset_period_in_the_future", collected_at="2026-11-26T10:00:00+01:00")
+        self.dataset("dataset_limits", limits=[7])
+
+    def test_connector_limits(self):
+        self.assertEqual(dc.check_connector(changed(CONNECTOR, retention_days=1))["retention_days"], 1)
+        for code, changes in (("connector_retention", {"retention_days": 0}),
+                              ("connector_retention", {"retention_days": "30"}),
+                              ("connector_scopes", {"scopes": []}),
+                              ("connector_cost", {"cost": {"known": "yes", "limit_eur": 0}})):
+            with self.assertRaisesRegex(ValueError, f"^{code}$"):
+                dc.check_connector(changed(CONNECTOR, **changes))
+        self.assertEqual(dc.blockers(changed(CONNECTOR, verified_at="2026-12-24"), TODAY), [])
+
+    def test_periods_compared_must_not_share_a_day(self):
+        def period(start, end, clicks):
+            return changed(DATASET, period_start=start, period_end=end, values=[dc.value("clicks", clicks)])
+        before = period("2026-11-01", "2026-11-07", 1)
+        self.assertEqual(dc.compare(before, period("2026-11-08", "2026-11-14", 3))["clicks"]["relative"], 2.0)
+        with self.assertRaisesRegex(ValueError, "^not_comparable_periods$"):
+            dc.compare(before, period("2026-11-07", "2026-11-13", 3))
+
+    def test_connectors_file_and_zero_age(self):
+        with tempfile.TemporaryDirectory() as place:
+            path = Path(place, "connectors.json")
+            path.write_text('{"connectors": []}')
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(dc.main(["connectors", "--file", str(path), "--max-age-days", "0"]), 0)
+            path.write_text('{"connectors": [], "extra": 1}')
+            with self.assertRaisesRegex(ValueError, "^connectors_file$"):
+                dc.load_connectors(path)
+
+
 if __name__ == "__main__":
     unittest.main()

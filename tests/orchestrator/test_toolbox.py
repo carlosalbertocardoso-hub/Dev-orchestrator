@@ -1,3 +1,6 @@
+import contextlib
+import io
+import json
 import subprocess
 import sys
 import tempfile
@@ -50,6 +53,36 @@ class SkillSelectionTests(unittest.TestCase):
         self.assertEqual("gpu", assign(dict(base, traits=["gpu"]))["accelerator"])
         tpu = assign(dict(base, traits=["tpu"]))
         self.assertEqual(("blocked", "tpu"), (tpu["status"], tpu["accelerator"]))
+
+
+class CatalogEntryTests(unittest.TestCase):
+    def load(self, entries):
+        with tempfile.TemporaryDirectory() as place:
+            path = Path(place, "catalog.json")
+            path.write_text(json.dumps({"skills": entries}))
+            return toolbox.load(path)
+
+    def test_a_broken_entry_is_refused(self):
+        good = toolbox.load()[0]
+        self.assertEqual(self.load([good]), [good])
+        for bad in ({**good, "extra": 1}, {**good, "category": "made-up"}, {**good, "decision": "maybe"},
+                    {**good, "surfaces": ["nowhere"]}, {**good, "reason": ""}, {**good, "evidence": ""}):
+            with self.assertRaises(ValueError):
+                self.load([bad])
+        with self.assertRaises(ValueError):
+            self.load([good, good])
+
+    def test_adopted_ones_come_first_and_only_two_are_loaded(self):
+        base = {**toolbox.load()[0], "category": "prompt", "surfaces": ["codex"], "origin": "own"}
+        entries = [{**base, "id": name, "decision": decision}
+                   for name, decision in (("later", "on_demand"), ("a", "adopt"), ("b", "adopt"))]
+        self.assertEqual(toolbox.choose("prompt", "codex", entries), ["a", "b"])
+        self.assertEqual(toolbox.choose("prompt", "codex", entries[:2]), ["a", "later"])
+
+    def test_command_exit_codes(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(toolbox.main([]), 1)
+            self.assertEqual(toolbox.main(["prompt", "dispatcher"]), 0)
 
 
 if __name__ == "__main__":

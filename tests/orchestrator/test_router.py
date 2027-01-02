@@ -223,5 +223,36 @@ class TraceTests(unittest.TestCase):
                 self.assertEqual(main([str(Path(folder, "missing.json"))]), 1)
 
 
+class CatalogShapeTests(unittest.TestCase):
+    def refused(self, change):
+        catalog = validated_catalog()
+        change(catalog)
+        self.assertEqual(route(task(), catalog)["block_reason"], "invalid_catalog")
+
+    def test_a_policy_with_the_wrong_types_is_refused(self):
+        self.refused(lambda c: c["policy"].update(tiers=[1, 2]))
+        self.refused(lambda c: c["policy"].update(context_levels=[]))
+        self.refused(lambda c: c["policy"].update(max_attempts=0))
+        self.refused(lambda c: c["policy"].update(task_types=["development"]))
+        self.refused(lambda c: c["policy"].update(agent_preference=["codex"]))
+        self.refused(lambda c: c["policy"].update(agent_preference={"development": [1]}))
+        self.refused(lambda c: c["routes"][0].update(agent=""))
+        self.refused(lambda c: c["routes"][0].update(quota_pool=7))
+
+    def test_one_attempt_is_a_valid_maximum(self):
+        catalog = validated_catalog()
+        catalog["policy"]["max_attempts"] = 1
+        self.assertIsNotNone(chosen(route(task(), catalog)))
+
+    def test_the_trace_numbers_attempts_and_says_why_the_others_lost(self):
+        decision = route(task(), validated_catalog(), [failed("claude-code-balanced")])
+        self.assertEqual((decision["schema_version"], decision["attempt"]), (1, 2))
+        self.assertEqual([e["attempt"] for e in decision["escalations"]], [1])
+        first = route(task(), validated_catalog())
+        losers = [r for r in first["rejected"] if r["reasons"] == ["lower_priority"]]
+        self.assertTrue(losers)
+        self.assertNotIn(chosen(first), [r["route_id"] for r in losers])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 import unittest
 from dataclasses import fields
 
-from orchestrator.policies import validate
+from orchestrator.policies import TRAITS, validate
 from orchestrator.task_spec import Budget, Limits, ProviderCost, TaskSpec
 from test_task_spec import task
 
@@ -147,3 +147,37 @@ class PolicyTests(unittest.TestCase):
         for changes in (dict(task_id="a\nb"), dict(branch="a\nb"), dict(repository="owner/repo\n"),
                         dict(allowed_paths=("src\n",)), dict(objective="a\nb")):
             self.check_blocked(**changes)
+
+
+class BoundaryTests(unittest.TestCase):
+    """Limits that a deliberate error could move without any other test noticing."""
+
+    BIG = 2**63 - 1
+
+    def errors(self, limits=Limits(), **changes):
+        return validate(task(**changes), claude_available=True, limits=limits)
+
+    def test_the_smallest_limits_are_valid(self):
+        self.assertEqual(self.errors(limits=Limits(1, 1, 1), max_turns=1, timeout_seconds=1, max_iterations=1), ())
+        self.assertEqual(self.errors(prompt_version=1), ())
+
+    def test_the_largest_integer_is_the_last_one_accepted(self):
+        self.assertEqual(self.errors(prompt_version=self.BIG), ())
+        self.assertEqual(self.errors(prompt_version=self.BIG + 1), ("invalid prompt_version",))
+        for amount, invalid in ((0, False), (self.BIG, False), (self.BIG + 1, True)):
+            costs = tuple(ProviderCost(c.provider, amount, amount) for c in task().provider_costs)
+            self.assertEqual("invalid provider_costs" in self.errors(provider_costs=costs), invalid, amount)
+        for amount, expected in ((0, ()), (self.BIG, ()), (self.BIG + 1, ("invalid budget",))):
+            self.assertEqual(self.errors(budget=Budget(claude_subscription_units=amount)), expected, amount)
+
+    def test_traits(self):
+        self.assertEqual(self.errors(traits=("mechanical",)), ())
+        self.assertIn("invalid traits", self.errors(traits=("made-up",)))
+        other = sorted(TRAITS - {"mechanical"})
+        self.assertEqual(self.errors(traits=tuple(other[:2])), ())
+        self.assertIn("invalid traits", self.errors(traits=("mechanical", other[0])))
+
+    def test_repository_and_branch_parts(self):
+        self.assertIn("invalid repository", self.errors(repository="owner/.git"))
+        for branch in ("feature/.hidden", "feature/x.lock", "x.lock/y"):
+            self.assertIn("invalid branch", self.errors(branch=branch), branch)
